@@ -101,7 +101,7 @@ Future<PaqueteListo> paqueteDePrueba(Directory carpeta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v1.sql').readAsStringSync(),
+    File('assets/esquema_movil_v2.sql').readAsStringSync(),
   );
   await sembrar(base);
   await base.cerrar();
@@ -117,14 +117,14 @@ Future<BaseLocal> baseConEsquema(String ruta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v1.sql').readAsStringSync(),
+    File('assets/esquema_movil_v2.sql').readAsStringSync(),
   );
   return base;
 }
 
 Future<void> sembrar(BaseLocal base) async {
   await base.ejecutar(
-    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '1')",
+    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '2')",
   );
   await base.ejecutar(
     "INSERT INTO tipos_usuario (id, nombre) VALUES (2, 'Arquitecto'), (3, 'Contratista')",
@@ -216,7 +216,7 @@ class ClienteFalso implements ClienteMovil {
     return PaqueteDescargado(
       archivoGz: archivo,
       sha256: paquete.sha256,
-      esquema: 1,
+      esquema: 2,
       generadoEn: '2026-11-13T15:00:00Z',
     );
   }
@@ -288,6 +288,14 @@ class ClienteFalso implements ClienteMovil {
     required String token,
     required int presupuestoId,
   }) async => const [80, 75, 76, 88];
+
+  @override
+  Future<int> subirAdjuntoRecepcion({
+    required String token,
+    required String idCliente,
+    required String rutaArchivo,
+    required String nombre,
+  }) async => 200;
 
   @override
   Future<RespuestaSincronizacion> sincronizar({

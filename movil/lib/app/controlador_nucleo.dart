@@ -241,6 +241,7 @@ mixin ControladorNucleo on ControladorBase {
         }
       }
       await LimpiezaLocal.borrarDescargas(carpeta);
+      await LimpiezaLocal.borrarAdjuntos(carpeta);
     }
     _token = null;
     _expira = null;

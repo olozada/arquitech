@@ -104,6 +104,36 @@ public sealed class RecepcionServicio : IRecepcionServicio
         return ResultadoCompra<(byte[], string, string)>.Ok((bytes, TipoAdjunto(nombre), nombre));
     }
 
+    public async Task<ResultadoCompra<bool>> AdjuntarAsync(
+        Guid idCliente, int usuarioId, Stream adjunto, string nombre, string carpeta, CancellationToken cancellationToken)
+    {
+        var recepcion = await _context.Recepciones.SingleOrDefaultAsync(item => item.IdCliente == idCliente, cancellationToken);
+        if (recepcion is null)
+        {
+            return ResultadoCompra<bool>.NoEncontrado("La recepción no está disponible.");
+        }
+
+        if (recepcion.UsuarioId != usuarioId)
+        {
+            return ResultadoCompra<bool>.Prohibido("No tiene acceso a esta recepción.");
+        }
+
+        if (recepcion.Adjunto is not null)
+        {
+            return ResultadoCompra<bool>.Ok(false);
+        }
+
+        var escrito = await EscribirAdjuntoAsync(adjunto, nombre, carpeta, cancellationToken);
+        if (escrito.Error is not null)
+        {
+            return ResultadoCompra<bool>.Invalido(escrito.Error);
+        }
+
+        recepcion.Adjunto = escrito.Ruta;
+        await _context.SaveChangesAsync(cancellationToken);
+        return ResultadoCompra<bool>.Ok(true);
+    }
+
     private async Task<ResultadoCompra<RecepcionDto>> AjusteInternoAsync(
         int recepcionId, RecepcionSolicitud solicitud, int usuarioId, CancellationToken cancellationToken)
     {
@@ -199,21 +229,13 @@ public sealed class RecepcionServicio : IRecepcionServicio
         string? ruta = null;
         if (adjunto is not null)
         {
-            if (adjunto.Length > 10_000_000)
+            var escrito = await EscribirAdjuntoAsync(adjunto, nombreAdjunto, carpeta, cancellationToken);
+            if (escrito.Error is not null)
             {
-                return ResultadoCompra<RecepcionDto>.Invalido("El soporte no puede superar 10 MB.");
+                return ResultadoCompra<RecepcionDto>.Invalido(escrito.Error);
             }
 
-            Directory.CreateDirectory(carpeta);
-            var extension = Path.GetExtension(nombreAdjunto ?? "").ToLowerInvariant();
-            if (extension is not (".pdf" or ".jpg" or ".jpeg" or ".png" or ".webp"))
-            {
-                return ResultadoCompra<RecepcionDto>.Invalido("El soporte debe ser PDF o imagen.");
-            }
-
-            ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}{extension}");
-            await using var archivo = File.Create(ruta);
-            await adjunto.CopyToAsync(archivo, cancellationToken);
+            ruta = escrito.Ruta;
         }
 
         var recepcion = new Recepcion
@@ -276,6 +298,27 @@ public sealed class RecepcionServicio : IRecepcionServicio
 
         var existe = await _context.OrdenesCompra.AnyAsync(item => item.Id == ordenId, cancellationToken);
         return existe ? "No tiene acceso a esta obra." : "La orden de compra no está disponible.";
+    }
+
+    private static async Task<(string? Ruta, string? Error)> EscribirAdjuntoAsync(
+        Stream adjunto, string? nombre, string carpeta, CancellationToken cancellationToken)
+    {
+        if (adjunto.Length > 10_000_000)
+        {
+            return (null, "El soporte no puede superar 10 MB.");
+        }
+
+        var extension = Path.GetExtension(nombre ?? "").ToLowerInvariant();
+        if (extension is not (".pdf" or ".jpg" or ".jpeg" or ".png" or ".webp"))
+        {
+            return (null, "El soporte debe ser PDF o imagen.");
+        }
+
+        Directory.CreateDirectory(carpeta);
+        var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}{extension}");
+        await using var archivo = File.Create(ruta);
+        await adjunto.CopyToAsync(archivo, cancellationToken);
+        return (ruta, null);
     }
 
     private static string TipoAdjunto(string nombre) =>

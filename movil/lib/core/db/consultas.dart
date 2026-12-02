@@ -376,6 +376,7 @@ String nombrePerfil(int tipoUsuarioId) {
     2 => 'Arquitecto',
     3 => 'Contratista',
     4 => 'Revisor',
+    5 => 'Almacenista',
     _ => 'Perfil $tipoUsuarioId',
   };
 }

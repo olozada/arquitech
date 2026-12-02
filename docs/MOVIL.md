@@ -1,6 +1,6 @@
 # App móvil (`movil/`)
 
-Flutter (Android e iOS) para perfiles **Arquitecto, Contratista y Revisor**. La app trabaja **offline** contra una base SQLite cifrada; el servidor es autoritativo tras cada sincronización.
+Flutter (Android e iOS) para perfiles **Arquitecto, Contratista, Revisor y Almacenista**. La app trabaja **offline** contra una base SQLite cifrada; el servidor es autoritativo tras cada sincronización. El administrador no entra. El Almacenista solo ve **Recepciones**, **Pendientes** y **Cuenta**: no recibe actas ni presupuestos, y en su paquete no viaja ningún precio.
 
 ## Arquitectura
 
@@ -9,21 +9,23 @@ movil/lib/
   app/              Configuración, router, controlador de sesión
   core/             API (Dio), DB (SQLCipher), errores, dinero
   sincronizacion/   Cola (outbox), sincronizador, workmanager (Android)
-  funciones/        Pantallas: auth, actas, presupuestos, pendientes, cuenta
+  funciones/        Pantallas: auth, actas, presupuestos, pendientes, cuenta, recepciones
 assets/
-  esquema_movil_v1.sql       Copia del generador de paquete en el backend
-  esquema_pendientes_v1.sql  Operaciones fallidas (sobreviven al reemplazo del paquete)
+  esquema_movil_v2.sql       Copia del generador de paquete en el backend
+  esquema_pendientes_v2.sql  Operaciones fallidas y fotos de soporte pendientes
 ```
 
 - **Paquete:** `GET /api/movil/v1/paquete` → gzip + SHA-256 → SQLite cifrado en el dispositivo.
-- **Cola:** comandos de negocio (`AgregarLinea`, `EditarLinea`, …) en `outbox`, con compactación local.
+- **Cola:** comandos de negocio (`AgregarLinea`, `EditarLinea`, …, `RegistrarRecepcion`) en `outbox`, con compactación local. `RegistrarRecepcion` no se fusiona: cada recepción es un hecho.
 - **Sync:** `POST /api/movil/v1/sincronizar` por lotes. El campo `requiereNuevoPaquete` es informativo; el cliente **siempre** descarga un paquete nuevo al terminar si la outbox y los envíos quedaron en cero (aunque el servidor no haya aplicado cambios locales o todas las operaciones salgan rechazadas). Si aún hay operaciones en cola, no reemplaza la base y muestra el aviso correspondiente. `sincronizar()` ignora llamadas concurrentes (`sincronizando`/`ocupado`) y marca `sincronizando` antes del primer `await`.
 
 Detalle de reglas y API: `MODULO_MOVIL_FLUTTER.md` en la raíz del repo (no versionado si así lo indica el equipo).
 
 ## Esquema local
 
-Versión `user_version = 1`. Tablas principales: `actas`, `acta_detalles`, `outbox`, `presupuestos` (solo arquitecto), catálogos de apoyo. El backend valida que `movil/assets/esquema_movil_v1.sql` coincida con su recurso embebido.
+Versión `user_version = 2` (`meta.version_esquema = 2`). Tablas principales: `actas`, `acta_detalles`, `outbox` (`entidad` `acta` o `recepcion`; `numero_acta` opcional), `presupuestos` (solo arquitecto), `ordenes_compra`, `orden_compra_detalles` (`recibido_conforme` del servidor y `recibido_local` de lo aún no enviado), `recepciones`, `recepcion_detalles` y catálogos de apoyo. Para el Almacenista las tablas de actas y presupuestos van vacías; para los demás perfiles, las de compras. El backend valida que `movil/assets/esquema_movil_v2.sql` coincida con su recurso embebido. Un cliente con esquema 1 recibe la pantalla de actualización.
+
+La foto del soporte es opcional. Se copia a `adjuntos/<id_cliente>.<ext>` (misma carpeta excluida de respaldo que la base) y queda en `adjuntos_pendientes`, que sobrevive al reemplazo del paquete. Cuando la recepción ya fue aplicada, el sincronizador hace `POST /api/movil/v1/recepciones/{idCliente}/adjunto`. Un 200 borra el archivo; un 404 espera a la siguiente sincronización; otros errores suman intentos. A los 5 intentos la foto aparece en Pendientes para reintentar o descartarla. Los adjuntos pendientes no impiden descargar el paquete nuevo.
 
 ## Seguridad en el dispositivo
 
@@ -37,7 +39,7 @@ Versión `user_version = 1`. Tablas principales: `actas`, `acta_detalles`, `outb
 | Privacidad visual | Android release: `FLAG_SECURE` en `MainActivity` (no capturas ni recientes). iOS/Android: velo `VeloPrivacidad` en `inactive`/`paused`. |
 | API en release | Login rechaza `API_URL` sin `https://` (mismo aviso que URL vacía). |
 | UI Material | Dependencia `material_ui` en pub.dev: paquete oficial del equipo Flutter (`flutter/packages`, descripción “official Flutter Material UI Library”); se mantiene en lugar de `package:flutter/material.dart`. |
-| Revocación | Respuesta `dispositivo_revocado` → borrado de bases, outbox, pendientes y claves; pantalla de login. |
+| Revocación | Respuesta `dispositivo_revocado` → borrado de bases, outbox, pendientes, carpeta `adjuntos/` y claves; pantalla de login. |
 | Cierre de sesión | Opcional en servidor; siempre borra datos locales (con aviso si hay cola pendiente). |
 
 ## Desarrollo y QA

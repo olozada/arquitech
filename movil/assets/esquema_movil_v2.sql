@@ -41,7 +41,34 @@ CREATE TABLE presupuestos (id INTEGER PRIMARY KEY, construccion_id INTEGER NOT N
   nombre TEXT NOT NULL, version INTEGER, estado TEXT NOT NULL, total TEXT, actualizado_en TEXT,
   detalle_json TEXT NOT NULL, validacion_json TEXT, seguimiento_json TEXT);
 
--- Cola local (vacía al generar)
+-- Cola local (vacía al generar). entidad: acta | recepcion
 CREATE TABLE outbox (id_operacion TEXT PRIMARY KEY, secuencia INTEGER NOT NULL UNIQUE, tipo TEXT NOT NULL,
-  numero_acta INTEGER NOT NULL, local_id TEXT, payload_json TEXT NOT NULL, creada_en TEXT NOT NULL,
+  entidad TEXT NOT NULL DEFAULT 'acta',
+  numero_acta INTEGER, local_id TEXT, payload_json TEXT NOT NULL, creada_en TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'pendiente', intentos INTEGER NOT NULL DEFAULT 0, resultado_json TEXT);
+
+-- Compras (con filas solo para el Almacenista)
+CREATE TABLE ordenes_compra (id INTEGER PRIMARY KEY, numero INTEGER NOT NULL, numero_texto TEXT NOT NULL,
+  proveedor TEXT NOT NULL, construccion_id INTEGER NOT NULL, fecha TEXT NOT NULL, fecha_entrega TEXT,
+  lugar_entrega TEXT, observacion TEXT, estado INTEGER NOT NULL);
+CREATE INDEX ix_oc_construccion ON ordenes_compra(construccion_id);
+
+CREATE TABLE orden_compra_detalles (id INTEGER PRIMARY KEY, orden_compra_id INTEGER NOT NULL REFERENCES ordenes_compra(id),
+  insumo_id INTEGER NOT NULL, descripcion TEXT NOT NULL, unidad TEXT,
+  cantidad TEXT NOT NULL,
+  recibido_conforme TEXT NOT NULL,
+  recibido_local TEXT NOT NULL DEFAULT '0');
+CREATE INDEX ix_ocd_orden ON orden_compra_detalles(orden_compra_id);
+
+CREATE TABLE recepciones (local_id TEXT PRIMARY KEY,
+  id INTEGER UNIQUE,
+  orden_compra_id INTEGER NOT NULL, tipo_soporte INTEGER NOT NULL, numero_soporte TEXT NOT NULL,
+  fecha_soporte TEXT NOT NULL, observacion TEXT, fecha_registro TEXT NOT NULL,
+  tiene_adjunto INTEGER NOT NULL DEFAULT 0,
+  estado_local TEXT NOT NULL DEFAULT 'sincronizado');
+CREATE INDEX ix_rec_orden ON recepciones(orden_compra_id);
+
+CREATE TABLE recepcion_detalles (recepcion_local_id TEXT NOT NULL REFERENCES recepciones(local_id),
+  orden_compra_detalle_id INTEGER, insumo_id INTEGER NOT NULL, descripcion TEXT NOT NULL,
+  cantidad_conforme TEXT NOT NULL, cantidad_rechazada TEXT NOT NULL, motivo_rechazo INTEGER NOT NULL,
+  observacion TEXT);

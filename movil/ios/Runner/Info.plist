@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Arquitectos</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para adjuntar la remisión o factura recibida</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para adjuntar la remisión o factura recibida</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Desbloquee Arquitectos para ver las actas de la obra.</string>
 	<key>CFBundleExecutable</key>

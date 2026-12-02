@@ -205,6 +205,27 @@ class ClienteDio implements ClienteMovil {
   }
 
   @override
+  Future<int> subirAdjuntoRecepcion({
+    required String token,
+    required String idCliente,
+    required String rutaArchivo,
+    required String nombre,
+  }) async {
+    final respuesta = await _enviar(
+      () => _dio.post<Object?>(
+        '/api/movil/v1/recepciones/$idCliente/adjunto',
+        data: FormData.fromMap({
+          'archivo': MultipartFile.fromFileSync(rutaArchivo, filename: nombre),
+        }),
+        options: _opciones(token).copyWith(
+          validateStatus: (estado) => estado != null && estado < 500,
+        ),
+      ),
+    );
+    return respuesta.statusCode ?? 0;
+  }
+
+  @override
   Future<List<int>> descargarPdfActa({
     required String token,
     required int numeroActa,

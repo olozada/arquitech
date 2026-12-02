@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Arquitectos.Application.Actas;
+using Arquitectos.Application.Compras;
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
@@ -19,6 +20,7 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
 
     private readonly ArquitectosDbContext _context;
     private readonly IOperacionesLineaActa _operaciones;
+    private readonly IRecepcionServicio _recepciones;
     private readonly OpcionesMovil _opciones;
     private readonly TimeProvider _reloj;
     private readonly ILogger<SincronizadorMovil> _logger;
@@ -26,12 +28,14 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
     public SincronizadorMovil(
         ArquitectosDbContext context,
         IOperacionesLineaActa operaciones,
+        IRecepcionServicio recepciones,
         IOptions<OpcionesMovil> opciones,
         TimeProvider reloj,
         ILogger<SincronizadorMovil> logger)
     {
         _context = context;
         _operaciones = operaciones;
+        _recepciones = recepciones;
         _opciones = opciones.Value;
         _reloj = reloj;
         _logger = logger;
@@ -53,7 +57,7 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             return ResultadoSincronizacion.NoAutorizado("La sesión no es válida.");
         }
 
-        if (!PerfilesUsuario.EsOperativo(usuario.TipoUsuarioId))
+        if (!PerfilesUsuario.UsaMovil(usuario.TipoUsuarioId))
         {
             return ResultadoSincronizacion.Prohibido("La aplicación móvil no está disponible para el administrador.");
         }
@@ -274,6 +278,21 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
     {
         try
         {
+            if (actor.TipoUsuarioId == PerfilesUsuario.Almacenista && operacion.Tipo != "RegistrarRecepcion")
+            {
+                return Rechazar(operacion, "Operación no permitida para su perfil.");
+            }
+
+            if (actor.TipoUsuarioId != PerfilesUsuario.Almacenista && operacion.Tipo == "RegistrarRecepcion")
+            {
+                return Rechazar(operacion, "Operación no permitida para su perfil.");
+            }
+
+            if (operacion.Tipo == "RegistrarRecepcion")
+            {
+                return await RegistrarRecepcionAsync(operacion, actor, cancellationToken);
+            }
+
             var aplicado = operacion.Tipo switch
             {
                 "AgregarLinea" => await _operaciones.AgregarAsync(
@@ -294,6 +313,53 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             _context.ChangeTracker.Clear();
             return new ResultadoLineaMovil(operacion.IdOperacion, "Rechazada", null, operacion.IdCliente, null, "No se pudo guardar la operación.", null);
         }
+    }
+
+    private async Task<ResultadoLineaMovil> RegistrarRecepcionAsync(
+        OperacionMovilSolicitud operacion,
+        ActorActa actor,
+        CancellationToken cancellationToken)
+    {
+        var pedido = operacion.Recepcion;
+        if (pedido is null)
+        {
+            return Rechazar(operacion, "Debe indicar la recepción.");
+        }
+
+        var solicitud = new RecepcionSolicitud
+        {
+            TipoSoporte = pedido.TipoSoporte,
+            NumeroSoporte = pedido.NumeroSoporte,
+            FechaSoporte = pedido.FechaSoporte,
+            Observacion = pedido.Observacion,
+            IdCliente = pedido.IdCliente,
+            Detalles = pedido.Lineas.Select(linea => new LineaRecepcionSolicitud
+            {
+                OrdenCompraDetalleId = linea.OrdenCompraDetalleId,
+                InsumoId = linea.InsumoId,
+                CantidadConforme = linea.CantidadConforme,
+                CantidadRechazada = linea.CantidadRechazada,
+                MotivoRechazo = linea.MotivoRechazo,
+                Observacion = linea.Observacion
+            }).ToList()
+        };
+        var resultado = await _recepciones.RegistrarAsync(
+            pedido.OrdenCompraId, solicitud, actor.Id, null, null, "", cancellationToken);
+        _logger.LogInformation(
+            "Recepción móvil {IdCliente} de la orden {OrdenId} para el usuario {UsuarioId}. Líneas {Lineas}. Cantidades conforme {Conforme}.",
+            pedido.IdCliente,
+            pedido.OrdenCompraId,
+            actor.Id,
+            pedido.Lineas.Count,
+            string.Join(',', pedido.Lineas.Select(linea => linea.CantidadConforme.ToString(CultureInfo.InvariantCulture))));
+        if (resultado.Estado == EstadoCompra.Ok)
+        {
+            return new ResultadoLineaMovil(
+                operacion.IdOperacion, "Aplicada", null, pedido.IdCliente, null, null, null, resultado.Valor?.Id);
+        }
+
+        return new ResultadoLineaMovil(
+            operacion.IdOperacion, "Rechazada", null, pedido.IdCliente, null, resultado.Mensaje, null);
     }
 
     private async Task<ResultadoActa<LineaAplicadaDto>> EditarOEliminarAsync(

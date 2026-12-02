@@ -53,6 +53,14 @@ abstract final class Mensajes {
       'Hay operaciones pendientes del usuario anterior. Si continúa, se perderán.';
   static const dispositivoReingreso =
       'Cierre sesión y vuelva a ingresar con usuario y contraseña para registrar el teléfono.';
+  static const soporteNumero = 'Debe indicar el número del soporte.';
+  static const soporteLargo =
+      'El número del soporte no puede superar 40 caracteres.';
+  static const soporteFecha = 'La fecha del soporte no es válida.';
+  static const recepcionVacia = 'Debe indicar las cantidades recibidas.';
+  static const cantidadLinea = 'Cada línea debe tener una cantidad.';
+  static const cantidadesNegativas = 'Las cantidades no pueden ser negativas.';
+  static const motivoRechazo = 'Debe indicar el motivo del rechazo.';
 }
 
 String? errorContrasena(

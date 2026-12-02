@@ -3,6 +3,7 @@ using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Actas;
 using Arquitectos.Infrastructure.Auditoria;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Movil;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
@@ -85,6 +86,7 @@ public sealed class SincronizadorMovilConcurrenciaTests : IAsyncLifetime
         _sincronizador = new SincronizadorMovil(
             _contexto,
             operaciones,
+            new RecepcionServicio(_contexto),
             Options.Create(new OpcionesMovil { VersionEsquema = 1, MaxOperacionesLote = 500 }),
             TimeProvider.System,
             NullLogger<SincronizadorMovil>.Instance);

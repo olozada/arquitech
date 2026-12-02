@@ -52,6 +52,14 @@ class _ClienteSincronizar implements ClienteMovil {
   }) async => throw UnimplementedError();
 
   @override
+  Future<int> subirAdjuntoRecepcion({
+    required String token,
+    required String idCliente,
+    required String rutaArchivo,
+    required String nombre,
+  }) async => 200;
+
+  @override
   Future<RespuestaSincronizacion> sincronizar({
     required String token,
     required String dispositivoId,

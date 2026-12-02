@@ -11,7 +11,7 @@ namespace Arquitectos.Api.Controllers.Movil;
 
 [ApiController]
 [Route("api/movil/v1/paquete")]
-[Authorize(Policy = Politicas.PerfilOperativo)]
+[Authorize(Policy = Politicas.UsuarioMovil)]
 [ExigirVersionApp]
 public sealed class PaqueteMovilController : ControllerBase
 {

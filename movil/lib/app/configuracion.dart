@@ -16,7 +16,7 @@ class ConfiguracionApp {
     required this.urlApi,
     required this.versionApp,
     this.buildApp = '',
-    this.versionEsquema = 1,
+    this.versionEsquema = 2,
     this.maxOperacionesLote = 500,
     this.esRelease = false,
   });
@@ -38,7 +38,7 @@ class ConfiguracionApp {
       buildApp: buildApp,
       versionEsquema: const int.fromEnvironment(
         'VERSION_ESQUEMA',
-        defaultValue: 1,
+        defaultValue: 2,
       ),
       maxOperacionesLote: const int.fromEnvironment(
         'MAX_OPS_LOTE',

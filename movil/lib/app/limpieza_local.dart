@@ -59,6 +59,15 @@ class LimpiezaLocal {
     }
   }
 
+  static Future<void> borrarAdjuntos(Directory raiz) async {
+    final adjuntos = Directory(
+      '${raiz.path}${Platform.pathSeparator}adjuntos',
+    );
+    if (await adjuntos.exists()) {
+      await adjuntos.delete(recursive: true);
+    }
+  }
+
   static Future<void> borrarDescargas(Directory raiz) async {
     final descargas = Directory(
       '${raiz.path}${Platform.pathSeparator}descargas',

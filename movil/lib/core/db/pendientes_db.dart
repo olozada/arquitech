@@ -22,11 +22,21 @@ class PendientesDb {
       final base = await abrir.abrir(archivo.path, clave: clave);
       await aplicarEsquema(
         base,
-        await rootBundle.loadString('assets/esquema_pendientes_v1.sql'),
+        await rootBundle.loadString('assets/esquema_pendientes_v2.sql'),
       );
       await base.cerrar();
     }
     final base = await abrir.abrir(archivo.path, clave: clave);
+    await base.ejecutar('''
+CREATE TABLE IF NOT EXISTS adjuntos_pendientes (
+  id_cliente TEXT PRIMARY KEY,
+  ruta_local TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  intentos INTEGER NOT NULL DEFAULT 0,
+  ultimo_error TEXT,
+  creado_en TEXT NOT NULL
+)
+''');
     _abierta = base;
     return base;
   }
@@ -95,6 +105,90 @@ INSERT OR REPLACE INTO operaciones_fallidas (
       [idOperacion],
     );
   }
+
+  Future<void> guardarAdjunto({
+    required String idCliente,
+    required String rutaLocal,
+    required String nombre,
+    required String creadoEn,
+  }) async {
+    await _abierta!.ejecutar(
+      '''
+INSERT OR REPLACE INTO adjuntos_pendientes (id_cliente, ruta_local, nombre, intentos, creado_en)
+VALUES (?, ?, ?, 0, ?)
+''',
+      [idCliente, rutaLocal, nombre, creadoEn],
+    );
+  }
+
+  Future<List<AdjuntoPendiente>> listarAdjuntos() async {
+    final base = _abierta;
+    if (base == null) {
+      return const [];
+    }
+    final filas = await base.consultar('''
+SELECT id_cliente, ruta_local, nombre, intentos, ultimo_error, creado_en
+FROM adjuntos_pendientes
+ORDER BY creado_en
+''');
+    return filas
+        .map(
+          (fila) => AdjuntoPendiente(
+            idCliente: fila['id_cliente']?.toString() ?? '',
+            rutaLocal: fila['ruta_local']?.toString() ?? '',
+            nombre: fila['nombre']?.toString() ?? '',
+            intentos: fila['intentos'] is int
+                ? fila['intentos']! as int
+                : int.parse(fila['intentos'].toString()),
+            ultimoError: fila['ultimo_error']?.toString(),
+            creadoEn: fila['creado_en']?.toString() ?? '',
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> borrarAdjunto(String idCliente) async {
+    await _abierta!.ejecutar(
+      'DELETE FROM adjuntos_pendientes WHERE id_cliente = ?',
+      [idCliente],
+    );
+  }
+
+  Future<void> registrarFalloAdjunto(String idCliente, String error) async {
+    await _abierta!.ejecutar(
+      '''
+UPDATE adjuntos_pendientes
+SET intentos = intentos + 1, ultimo_error = ?
+WHERE id_cliente = ?
+''',
+      [error, idCliente],
+    );
+  }
+
+  Future<void> reiniciarAdjunto(String idCliente) async {
+    await _abierta!.ejecutar(
+      'UPDATE adjuntos_pendientes SET intentos = 0, ultimo_error = NULL WHERE id_cliente = ?',
+      [idCliente],
+    );
+  }
+}
+
+class AdjuntoPendiente {
+  const AdjuntoPendiente({
+    required this.idCliente,
+    required this.rutaLocal,
+    required this.nombre,
+    required this.intentos,
+    this.ultimoError,
+    required this.creadoEn,
+  });
+
+  final String idCliente;
+  final String rutaLocal;
+  final String nombre;
+  final int intentos;
+  final String? ultimoError;
+  final String creadoEn;
 }
 
 class OperacionFallidaRegistro {

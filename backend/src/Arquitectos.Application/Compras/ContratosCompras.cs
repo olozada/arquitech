@@ -313,6 +313,9 @@ public interface IRecepcionServicio
         int recepcionId, RecepcionSolicitud solicitud, int usuarioId, CancellationToken cancellationToken);
 
     Task<ResultadoCompra<(byte[] Contenido, string Tipo, string Nombre)>> AdjuntoAsync(int id, int usuarioId, CancellationToken cancellationToken);
+
+    Task<ResultadoCompra<bool>> AdjuntarAsync(
+        Guid idCliente, int usuarioId, Stream adjunto, string nombre, string carpeta, CancellationToken cancellationToken);
 }
 
 public interface IParametroComprasServicio

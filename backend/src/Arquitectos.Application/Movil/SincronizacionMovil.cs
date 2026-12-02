@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Arquitectos.Domain.Entidades;
 
 namespace Arquitectos.Application.Movil;
 
@@ -31,7 +32,43 @@ public sealed class OperacionMovilSolicitud
 
     public LineaMovilSolicitud? Linea { get; set; }
 
+    public RecepcionMovilSolicitud? Recepcion { get; set; }
+
     public DateTime CreadaEn { get; set; }
+}
+
+public sealed class RecepcionMovilSolicitud
+{
+    public Guid IdCliente { get; set; }
+
+    public int OrdenCompraId { get; set; }
+
+    public TipoSoporteRecepcion TipoSoporte { get; set; }
+
+    public string NumeroSoporte { get; set; } = "";
+
+    public DateOnly FechaSoporte { get; set; }
+
+    public string? Observacion { get; set; }
+
+    public List<LineaRecepcionMovilSolicitud> Lineas { get; set; } = [];
+}
+
+public sealed class LineaRecepcionMovilSolicitud
+{
+    public int? OrdenCompraDetalleId { get; set; }
+
+    public int InsumoId { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public decimal CantidadConforme { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public decimal CantidadRechazada { get; set; }
+
+    public MotivoRechazoRecepcion MotivoRechazo { get; set; }
+
+    public string? Observacion { get; set; }
 }
 
 public sealed class LineaMovilSolicitud
@@ -79,7 +116,8 @@ public sealed record ResultadoLineaMovil(
     Guid? IdCliente,
     string? RowVersion,
     string? Mensaje,
-    LineaServidorMovil? LineaServidor);
+    LineaServidorMovil? LineaServidor,
+    int? RecepcionId = null);
 
 public sealed record SincronizacionMovilRespuesta(
     IReadOnlyList<ResultadoLineaMovil> Resultados,

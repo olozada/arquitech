@@ -14,4 +14,7 @@ public static class PerfilesUsuario
 
     public static bool EsOperativo(int tipoUsuarioId) =>
         tipoUsuarioId is Arquitecto or Contratista or Revisor;
+
+    public static bool UsaMovil(int tipoUsuarioId) =>
+        EsOperativo(tipoUsuarioId) || tipoUsuarioId == Almacenista;
 }

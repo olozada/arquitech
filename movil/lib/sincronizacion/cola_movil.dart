@@ -48,6 +48,9 @@ class FilaCola {
               Map<String, Object?>.from(mapa['linea']! as Map),
             )
           : null,
+      recepcion: mapa['recepcion'] is Map
+          ? Map<String, Object?>.from(mapa['recepcion']! as Map)
+          : null,
     );
   }
 
@@ -145,6 +148,34 @@ ORDER BY secuencia
     );
   }
 
-  int _entero(Object? valor) =>
-      valor is int ? valor : int.parse(valor.toString());
+  int _entero(Object? valor) {
+    if (valor == null) {
+      return 0;
+    }
+    return valor is int ? valor : int.parse(valor.toString());
+  }
+
+  Future<void> encolarRecepcion({
+    required BaseLocal base,
+    required String idCliente,
+    required Map<String, Object?> recepcion,
+    required DateTime creadaEn,
+  }) async {
+    final id = _uuid.v4();
+    final secuencia = await siguienteSecuencia(base);
+    await base.ejecutar(
+      '''
+INSERT INTO outbox (
+  id_operacion, secuencia, tipo, entidad, numero_acta, local_id, payload_json, creada_en, estado, intentos
+) VALUES (?, ?, 'RegistrarRecepcion', 'recepcion', NULL, ?, ?, ?, 'pendiente', 0)
+''',
+      [
+        id,
+        secuencia,
+        idCliente,
+        jsonEncode({'recepcion': recepcion}),
+        creadaEn.toUtc().toIso8601String(),
+      ],
+    );
+  }
 }

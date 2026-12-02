@@ -20,6 +20,8 @@ class UsuarioMovil {
   final int? revisorId;
 
   bool get esArquitecto => tipoUsuarioId == 2;
+
+  bool get esAlmacenista => tipoUsuarioId == 5;
 }
 
 class Credenciales {
@@ -103,6 +105,13 @@ abstract class ClienteMovil {
     required String dispositivoId,
     required String rutaArchivoGz,
     void Function(int recibidos, int? total)? onProgreso,
+  });
+
+  Future<int> subirAdjuntoRecepcion({
+    required String token,
+    required String idCliente,
+    required String rutaArchivo,
+    required String nombre,
   });
 
   Future<RespuestaSincronizacion> sincronizar({

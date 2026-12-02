@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
+
+import 'package:decimal/decimal.dart';
 
 import '../app/configuracion.dart';
 import '../core/api/cliente_movil.dart';
@@ -50,6 +53,7 @@ class SincronizadorMovil {
           operaciones: lote.map((fila) => fila.aOperacion()).toList(),
         );
         await _procesarResultados(base, lote, respuesta);
+        await _subirAdjuntos(base, token);
         return respuesta.requiereNuevoPaquete;
       } on DispositivoRevocado {
         rethrow;
@@ -127,7 +131,9 @@ class SincronizadorMovil {
           );
           await transaccion(base, () async {
             await cola.quitarOperacion(base, fila.idOperacion);
-            if (resultado.estado == 'Conflicto' &&
+            if (fila.tipo == 'RegistrarRecepcion') {
+              await _rechazarRecepcion(base, fila.localId);
+            } else if (resultado.estado == 'Conflicto' &&
                 resultado.lineaServidor != null) {
               await _reemplazarConServidor(base, fila.localId, resultado);
             }
@@ -145,6 +151,16 @@ class SincronizadorMovil {
   ) async {
     final localId = fila.localId;
     if (localId == null) {
+      return;
+    }
+    if (fila.tipo == 'RegistrarRecepcion') {
+      await base.ejecutar(
+        '''
+UPDATE recepciones SET id = ?, estado_local = 'sincronizado'
+WHERE local_id = ?
+''',
+        [resultado.recepcionId, localId],
+      );
       return;
     }
     if (fila.tipo == 'EliminarLinea') {
@@ -204,5 +220,95 @@ WHERE local_id = ?
         localId,
       ],
     );
+  }
+
+  Future<void> _rechazarRecepcion(BaseLocal base, String? localId) async {
+    if (localId == null) {
+      return;
+    }
+    final lineas = await base.consultar(
+      '''
+SELECT orden_compra_detalle_id, cantidad_conforme
+FROM recepcion_detalles WHERE recepcion_local_id = ?
+''',
+      [localId],
+    );
+    for (final linea in lineas) {
+      final detalle = linea['orden_compra_detalle_id'];
+      if (detalle == null) {
+        continue;
+      }
+      final actual = await base.consultar(
+        'SELECT recibido_local FROM orden_compra_detalles WHERE id = ?',
+        [detalle],
+      );
+      if (actual.isEmpty) {
+        continue;
+      }
+      final saldo =
+          Decimal.parse(actual.first['recibido_local'].toString()) -
+          Decimal.parse(linea['cantidad_conforme'].toString());
+      final texto = saldo < Decimal.zero ? '0' : saldo.toString();
+      await base.ejecutar(
+        'UPDATE orden_compra_detalles SET recibido_local = ? WHERE id = ?',
+        [texto, detalle],
+      );
+    }
+    await base.ejecutar(
+      "UPDATE recepciones SET estado_local = 'rechazado' WHERE local_id = ?",
+      [localId],
+    );
+  }
+
+  Future<void> _subirAdjuntos(BaseLocal base, String token) async {
+    final fotos = await pendientes.listarAdjuntos();
+    for (final foto in fotos) {
+      final filas = await base.consultar(
+        'SELECT id, estado_local FROM recepciones WHERE local_id = ?',
+        [foto.idCliente],
+      );
+      if (filas.isEmpty ||
+          filas.first['id'] == null ||
+          filas.first['estado_local']?.toString() != 'sincronizado') {
+        continue;
+      }
+      try {
+        final codigo = await cliente.subirAdjuntoRecepcion(
+          token: token,
+          idCliente: foto.idCliente,
+          rutaArchivo: foto.rutaLocal,
+          nombre: foto.nombre,
+        );
+        if (codigo == 200) {
+          final archivo = File(foto.rutaLocal);
+          if (await archivo.exists()) {
+            await archivo.delete();
+          }
+          await pendientes.borrarAdjunto(foto.idCliente);
+          continue;
+        }
+        if (codigo == 404) {
+          continue;
+        }
+        await pendientes.registrarFalloAdjunto(
+          foto.idCliente,
+          'No se pudo subir el soporte ($codigo).',
+        );
+      } on DispositivoRevocado {
+        rethrow;
+      } on ActualizacionRequerida {
+        rethrow;
+      } on ErrorServidor catch (error) {
+        if (error.estado == 404) {
+          continue;
+        }
+        await pendientes.registrarFalloAdjunto(
+          foto.idCliente,
+          error.mensaje,
+        );
+      } catch (error) {
+        await pendientes.registrarFalloAdjunto(foto.idCliente, error.toString());
+      }
+    }
   }
 }

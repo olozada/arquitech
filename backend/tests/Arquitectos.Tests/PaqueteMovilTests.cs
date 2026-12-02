@@ -29,7 +29,7 @@ public sealed class EsquemaMovilTests
         }
 
         Assert.NotNull(directorio);
-        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v1.sql"));
+        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v2.sql"));
         Assert.Equal(EsquemaPaqueteMovil.Leer(), asset);
     }
 }
@@ -101,7 +101,8 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
 
         await using (var propio = await AbrirAsync(arquitecto.Sqlite))
         {
-            Assert.Equal(1L, await EscalarAsync(propio, "PRAGMA user_version"));
+            Assert.Equal(2L, await EscalarAsync(propio, "PRAGMA user_version"));
+            Assert.Equal(0L, await EscalarAsync(propio, "SELECT COUNT(*) FROM ordenes_compra"));
             Assert.Equal(Canonicas(), await TablasAsync(propio));
             Assert.DoesNotContain(await ColumnasAsync(propio), nombre => nombre.Contains("hash", StringComparison.OrdinalIgnoreCase) || nombre.Contains("password", StringComparison.OrdinalIgnoreCase) || nombre.Contains("contrasena", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(["Linea propia", "Linea reciente"], await TextosAsync(propio, "SELECT descripcion FROM acta_detalles ORDER BY descripcion"));
@@ -329,7 +330,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         var cuerpo = respuesta.StatusCode == HttpStatusCode.OK ? "" : await respuesta.Content.ReadAsStringAsync();
         Assert.True(respuesta.StatusCode == HttpStatusCode.OK, cuerpo);
         Assert.Equal("application/gzip", respuesta.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("1", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
+        Assert.Equal("2", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
         var sha = respuesta.Headers.GetValues("X-Paquete-Sha256").Single();
         var bytes = await respuesta.Content.ReadAsByteArrayAsync();
         Assert.Equal(bytes.Length, respuesta.Content.Headers.ContentLength);
@@ -463,8 +464,12 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         "insumos",
         "items_presupuesto_acta",
         "meta",
+        "orden_compra_detalles",
+        "ordenes_compra",
         "outbox",
         "presupuestos",
+        "recepcion_detalles",
+        "recepciones",
         "revisores",
         "tipos_usuario",
         "unidades_medida",

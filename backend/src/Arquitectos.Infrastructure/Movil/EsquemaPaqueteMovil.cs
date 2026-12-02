@@ -4,7 +4,7 @@ namespace Arquitectos.Infrastructure.Movil;
 
 internal static class EsquemaPaqueteMovil
 {
-    public const string Recurso = "Arquitectos.Infrastructure.Movil.esquema_movil_v1.sql";
+    public const string Recurso = "Arquitectos.Infrastructure.Movil.esquema_movil_v2.sql";
 
     public static string Leer()
     {
