@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Manual web — Arquitectos</title>
+  <style>
+    @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+    * { box-sizing: border-box; }
+    html { font-size: 11pt; color-scheme: light; background: #fff; }
+    body {
+      margin: 0;
+      color: #1c2b2a;
+      background: #fff;
+      font-family: "Segoe UI", "Calibri", sans-serif;
+      line-height: 1.45;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    h1, h2, h3 { font-weight: 650; line-height: 1.2; color: #134e4a; page-break-after: avoid; }
+    h1 { font-size: 18pt; margin: 0 0 8px; }
+    h2 { font-size: 13.5pt; margin: 16px 0 6px; border-bottom: 1px solid #d7d1c6; padding-bottom: 3px; }
+    h3 { font-size: 11.5pt; margin: 12px 0 4px; color: #115e59; }
+    p { margin: 0 0 7px; }
+    ol, ul { margin: 4px 0 8px; padding-left: 1.2em; }
+    li { margin: 0 0 3px; }
+    a { color: #0f766e; text-decoration: none; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; page-break-inside: avoid; font-size: 10pt; }
+    th, td { border: 1px solid #d7d1c6; padding: 5px 7px; vertical-align: top; text-align: left; }
+    th { background: #f4f1ea; color: #134e4a; font-weight: 650; }
+    .portada {
+      page-break-after: always;
+      min-height: 250mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #134e4a;
+      color: #f7f4ee;
+      margin: -16mm -15mm -18mm;
+      padding: 28mm 22mm 22mm;
+    }
+    .portada h1 { color: #fff; font-size: 32pt; margin: 0 0 8px; letter-spacing: -0.4px; }
+    .portada .marca { letter-spacing: 0.18em; text-transform: uppercase; font-size: 10pt; color: #99f6e4; margin: 0 0 18px; }
+    .portada .bajada { font-size: 14pt; max-width: 28em; color: #e7e5e4; margin: 0; }
+    .portada .pie { font-size: 10.5pt; color: #d6d3d1; }
+    .perfil { page-break-before: always; }
+    .kicker { margin: 0 0 2px; font-size: 9pt; letter-spacing: 0.12em; text-transform: uppercase; color: #0f766e; }
+    .nota, .aviso {
+      border-left: 3px solid #0f766e;
+      background: #f4fbf9;
+      padding: 7px 10px;
+      margin: 8px 0 10px;
+      page-break-inside: avoid;
+    }
+    .aviso { border-left-color: #b45309; background: #fffbeb; }
+    ol.pasos { margin: 6px 0 10px; padding-left: 1.35em; }
+    ol.pasos > li { margin: 0 0 5px; padding-left: 0.2em; }
+    ol.pasos > li::marker { color: #0f766e; font-weight: 700; }
+    .indice { list-style: none; padding: 0; }
+    .indice li { display: flex; gap: 8px; border-bottom: 1px dotted #d7d1c6; padding: 4px 0; }
+    .indice span { color: #0f766e; min-width: 2.2em; }
+    .si { color: #0f766e; font-weight: 650; }
+    .no { color: #78716c; }
+    code { font-family: Consolas, monospace; font-size: 0.92em; }
+    figure.pantalla { margin: 8px 0 12px; page-break-inside: avoid; }
+    figure.pantalla img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #d7d1c6;
+      border-radius: 6px;
+    }
+    figure.pantalla figcaption { margin-top: 4px; font-size: 9.5pt; color: #57534e; }
+  </style>
+</head>
+<body>
+  <section class="portada">
+    <div>
+      <p class="marca">Arquitectos</p>
+      <h1>Manual de la aplicación web</h1>
+      <p class="bajada">Flujos de trabajo de cada perfil: administrador, arquitecto, contratista y revisor.</p>
+    </div>
+    <p class="pie">Noviembre de 2026 · Uso en oficina. La toma de actas en campo está en el manual de la app móvil.</p>
+  </section>
+
+  <section>
+    <p class="kicker">Contenido</p>
+    <h1>Cómo está organizado</h1>
+    <p>Este manual describe lo que cada persona puede hacer en el navegador. El menú de la izquierda cambia según el perfil. La barra superior siempre muestra el nombre, el perfil, el acceso a la contraseña y el botón <strong>Salir</strong>.</p>
+    <ol class="indice">
+      <li><span>1</span> Entrar, salir y cambiar la contraseña</li>
+      <li><span>2</span> Qué puede hacer cada perfil</li>
+      <li><span>3</span> El recorrido de un acta</li>
+      <li><span>4</span> Administrador</li>
+      <li><span>5</span> Arquitecto</li>
+      <li><span>6</span> Contratista</li>
+      <li><span>7</span> Revisor</li>
+      <li><span>8</span> Avisos habituales</li>
+    </ol>
+    <div class="nota">
+      En una pantalla estrecha el menú se oculta. Ábralo con el botón de la esquina superior izquierda y ciérrelo tocando fuera del panel.
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">1 · Todos los perfiles</p>
+    <h1>Entrar, salir y cambiar la contraseña</h1>
+    <h2>Ingresar</h2>
+    <ol class="pasos">
+      <li>Abra la dirección de la aplicación que le entregó el administrador.</li>
+      <li>Escriba el <strong>Usuario</strong> y la <strong>Contraseña</strong>.</li>
+      <li>Pulse <strong>Ingresar</strong>.</li>
+    </ol>
+    <figure class="pantalla">
+      <img src="pantallas/01-login.png" alt="Pantalla de ingreso con los campos Usuario y Contraseña y el botón Ingresar." />
+      <figcaption>Ingreso. El administrador llega al tablero; los demás perfiles, al listado de actas.</figcaption>
+    </figure>
+    <p>Si los datos no coinciden, la pantalla muestra un aviso y no abre la sesión. El administrador ve el tablero al entrar. Arquitecto, contratista y revisor llegan directo al listado de actas.</p>
+    <p>Si es la primera vez o el administrador le asignó una clave temporal, el sistema lo lleva a <strong>Cambiar contraseña</strong> antes de continuar.</p>
+    <h2>Salir</h2>
+    <p>Pulse <strong>Salir</strong> en la barra superior. La sesión se cierra en ese navegador. Vuelva a ingresar con usuario y contraseña.</p>
+    <h2>Cambiar la contraseña</h2>
+    <p>En la barra superior, abra <strong>Contraseña</strong>. También está en el menú, como <strong>Cambiar contraseña</strong>.</p>
+    <ol class="pasos">
+      <li>Escriba la contraseña actual.</li>
+      <li>Escriba la nueva y confírmela. Las dos deben coincidir.</li>
+      <li>Pulse <strong>Guardar</strong>.</li>
+    </ol>
+    <p>La nueva contraseña necesita al menos 10 caracteres, con letras y números, y no puede ser igual al usuario.</p>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">2 · Mapa de permisos</p>
+    <h1>Qué puede hacer cada perfil</h1>
+    <table>
+      <thead>
+        <tr>
+          <th>Tarea</th>
+          <th>Administrador</th>
+          <th>Arquitecto</th>
+          <th>Contratista</th>
+          <th>Revisor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tablero, informes, catálogos, usuarios e historial</td>
+          <td class="si">Sí</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Crear un acta y cambiar fechas, personas y comentario</td>
+          <td class="si">Sí</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Cerrar y volver a abrir un acta</td>
+          <td class="si">Sí</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Agregar, modificar y eliminar ítems propios del acta</td>
+          <td class="si">Sí, de cualquier perfil</td>
+          <td class="si">Solo los del arquitecto</td>
+          <td class="si">Solo los del contratista</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Aprobar o rechazar cada ítem</td>
+          <td class="no">No en esa pantalla</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="si">Sí</td>
+        </tr>
+        <tr>
+          <td>Imprimir el PDF del acta</td>
+          <td class="si">Sí</td>
+          <td class="si">Sí</td>
+          <td class="si">Sí</td>
+          <td class="si">Sí</td>
+        </tr>
+        <tr>
+          <td>Armar presupuestos, insumos, mano de obra y análisis de precios</td>
+          <td class="si">Sí</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Consultar presupuesto, seguimiento, Excel y PDF</td>
+          <td class="si">Todas las obras</td>
+          <td class="si">Obras donde ya figura en un acta</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+        <tr>
+          <td>Revocar un teléfono de la app móvil</td>
+          <td class="si">Sí</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+          <td class="no">No</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="nota">
+      Cada persona operativa solo ve las actas en las que está nombrada: el arquitecto, las suyas; el contratista, las suyas; el revisor, las suyas. El administrador ve todas.
+    </div>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">3 · Flujo compartido</p>
+    <h1>El recorrido de un acta</h1>
+    <p>Un acta reúne el trabajo de un periodo, con un arquitecto, un revisor y un contratista. Los ítems llevan el perfil de quien los registró. El total solo suma los ítems aprobados: un ítem rechazado vale cero.</p>
+    <ol class="pasos">
+      <li>El <strong>administrador</strong> crea el acta: fechas, arquitecto, revisor, contratista y, si hace falta, los primeros ítems. Esos ítems quedan marcados como perfil Arquitecto.</li>
+      <li>El <strong>arquitecto</strong> abre el acta, agrega o corrige los ítems de su perfil y pulsa <strong>Guardar</strong>.</li>
+      <li>El <strong>contratista</strong> hace lo mismo con los ítems de su perfil. No puede tocar los del arquitecto.</li>
+      <li>El <strong>revisor</strong> abre el acta y, en cada fila, pulsa <strong>Aprobar</strong> o <strong>Rechazar</strong>. Después pulsa <strong>Guardar</strong>.</li>
+      <li>Cualquiera de los cuatro puede pulsar <strong>Imprimir</strong> para abrir el PDF.</li>
+      <li>Cuando el periodo queda cerrado, el <strong>administrador</strong> pulsa <strong>Cerrar acta</strong>. Nadie puede agregar ni cambiar ítems. Si hay que corregir, el administrador pulsa <strong>Abrir acta</strong>.</li>
+    </ol>
+    <div class="aviso">
+      Un acta cerrada se puede consultar e imprimir. No admite ítems nuevos ni cambios. El aviso en pantalla lo dice de forma explícita.
+    </div>
+    <h2>Qué se escribe en cada ítem</h2>
+    <p>Al pulsar <strong>Agregar ítems</strong> se abre un cuadro con estos datos:</p>
+    <ul>
+      <li><strong>Construcción.</strong> La obra a la que pertenece la línea.</li>
+      <li><strong>Ítem presupuesto.</strong> Aparece si esa obra tiene un presupuesto. Al elegirlo se completan concepto, unidad, descripción y precio. Puede dejarlo en <strong>Sin ligar</strong>.</li>
+      <li><strong>Concepto, unidad de medida e insumo.</strong></li>
+      <li><strong>Precio, cantidad y descripción.</strong></li>
+    </ul>
+    <p>Pulse <strong>Agregar</strong> para dejar la línea en la tabla. Todavía no está en el servidor: hay que pulsar <strong>Guardar</strong> o <strong>Registrar</strong>. Para corregir una línea propia, pulse <strong>Seleccionar</strong>, cambie los datos y pulse <strong>Modificar</strong>. <strong>Eliminar</strong> quita esa línea al guardar.</p>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">4 · Perfil administrador</p>
+    <h1>Administrador</h1>
+    <p>El administrador arma los catálogos, crea las actas, cierra los periodos, construye los presupuestos y revisa el tablero. Al entrar ve el <strong>Tablero</strong>.</p>
+    <p>Menú:</p>
+    <ul>
+      <li><strong>Dashboard</strong></li>
+      <li><strong>Administración:</strong> arquitectos, revisores, contratistas, proveedores, construcciones, conceptos, insumos, unidades de medida, materiales por proveedor, usuarios y cambiar contraseña</li>
+      <li><strong>Actas</strong></li>
+      <li><strong>Informes:</strong> reporte de actas y reporte por materiales</li>
+      <li><strong>Presupuestos:</strong> presupuestos de obra, insumos, mano de obra y análisis de precios</li>
+    </ul>
+    <p>En la barra superior, además, están <strong>Usuarios</strong> e <strong>Historial</strong>.</p>
+    <figure class="pantalla">
+      <img src="pantallas/03-admin-menu.png" alt="Menú del administrador con Administración, Actas e Informes desplegados." />
+      <figcaption>Menú del administrador. Administración e Informes despliegan sus opciones. Presupuestos agrupa presupuestos de obra, insumos, mano de obra y análisis de precios.</figcaption>
+    </figure>
+
+    <h2>Tablero</h2>
+    <figure class="pantalla">
+      <img src="pantallas/02-admin-tablero.png" alt="Tablero del administrador con filtros, el botón Exportar y las tarjetas de valor ejecutado, actas, promedio y obras." />
+      <figcaption>Tablero. Los filtros y los atajos de periodo cambian las tarjetas. Exportar descarga el Excel.</figcaption>
+    </figure>
+    <p>Resume las actas de un rango de fechas. Arriba elija desde, hasta, construcción, contratista, arquitecto, revisor y estado (abierta o cerrada). Los atajos de periodo cubren el mes, el trimestre, el año y los últimos doce meses. <strong>Exportar</strong> descarga un Excel con las mismas cifras.</p>
+    <p>Las tarjetas comparan el periodo elegido con el periodo anterior equivalente:</p>
+    <table>
+      <thead><tr><th>Tarjeta</th><th>Qué mide</th></tr></thead>
+      <tbody>
+        <tr><td>Valor ejecutado</td><td>Suma de los ítems del rango</td></tr>
+        <tr><td>Actas registradas</td><td>Cantidad de actas</td></tr>
+        <tr><td>Valor promedio por acta</td><td>Valor ejecutado dividido entre el número de actas</td></tr>
+        <tr><td>Obras activas</td><td>Obras con acta en el rango, frente a las obras activas del catálogo</td></tr>
+        <tr><td>Sobrecosto detectado</td><td>Dinero de las alertas de precio por encima de la referencia</td></tr>
+        <tr><td>Ahorro potencial con proveedores</td><td>Diferencia frente al precio más bajo de lista</td></tr>
+        <tr><td>Días promedio de registro</td><td>Demora entre el fin del acta y su registro</td></tr>
+        <tr><td>Alertas abiertas</td><td>Cantidad de avisos que piden revisión</td></tr>
+        <tr><td>% de ejecución del presupuesto</td><td>Avance de lo presupuestado</td></tr>
+        <tr><td>Desviación proyectada</td><td>Diferencia estimada al cierre</td></tr>
+      </tbody>
+    </table>
+    <p>Debajo están la tendencia mensual, el ranking de construcciones, la concentración por contratista, la mezcla por concepto, la carga de arquitectos y revisores, y la evolución del precio unitario de un concepto o insumo. Al hacer clic en una barra, el tablero se filtra por esa obra o esa persona.</p>
+    <h3>Requiere atención</h3>
+    <p>La tabla lista alertas. Filtrelas por tipo y por severidad (alta, media o baja). Al abrir una alerta se muestra el PDF del acta.</p>
+    <ul>
+      <li><strong>A1 Precio sobre referencia.</strong> El precio de la línea está por encima del promedio reciente del mismo concepto, unidad e insumo.</li>
+      <li><strong>A2 Precio sobre lista.</strong> El precio supera la lista más baja de proveedores. Es una referencia para negociar: el precio del acta puede incluir mano de obra.</li>
+      <li><strong>A3 Posible doble cobro.</strong> Dos actas del mismo contratista se cruzan en fechas y repiten obra y concepto.</li>
+      <li><strong>A4 Obra sin actividad.</strong> Una obra activa lleva tiempo sin actas.</li>
+      <li><strong>A5 Acta registrada tarde.</strong> Pasaron muchos días entre la fecha final y el registro.</li>
+    </ul>
+    <p>El bloque <strong>Calidad de datos</strong> muestra insumos con precio de proveedor, insumos con un solo proveedor, líneas de acta sin insumo y actas sin observación.</p>
+
+    <h2>Catálogos</h2>
+    <p>Arquitectos, revisores, contratistas, proveedores, construcciones, conceptos y unidades de medida comparten la misma pantalla.</p>
+    <figure class="pantalla">
+      <img src="pantallas/08-admin-construcciones.png" alt="Catálogo de construcciones con el formulario de alta y la tabla de obras." />
+      <figcaption>Construcciones, el mismo esquema de los demás catálogos: formulario arriba y lista con Seleccionar abajo.</figcaption>
+    </figure>
+    <ol class="pasos">
+      <li>Complete el formulario. Los campos con asterisco son obligatorios.</li>
+      <li>Pulse <strong>Crear</strong>.</li>
+      <li>Para corregir, pulse <strong>Seleccionar</strong> en la fila, cambie los datos y pulse <strong>Modificar</strong>.</li>
+      <li>Para retirar un registro, selecciónelo y pulse <strong>Eliminar</strong>. Confirme el aviso.</li>
+    </ol>
+    <p>La lista se puede buscar y pasa de página de diez en diez. Use estos catálogos antes de crear actas: un acta necesita un arquitecto, un revisor, un contratista y, en cada ítem, una construcción.</p>
+    <table>
+      <thead><tr><th>Catálogo</th><th>Datos principales</th></tr></thead>
+      <tbody>
+        <tr><td>Arquitectos, revisores y contratistas</td><td>Cédula y nombre</td></tr>
+        <tr><td>Proveedores</td><td>NIT y nombre</td></tr>
+        <tr><td>Construcciones</td><td>Descripción y propietario</td></tr>
+        <tr><td>Conceptos</td><td>Descripción y unidad</td></tr>
+        <tr><td>Unidades de medida</td><td>Nombre corto y descripción</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Materiales por proveedor</h2>
+    <ol class="pasos">
+      <li>Elija el proveedor.</li>
+      <li>En la lista de disponibles, marque los insumos, escriba un precio mayor que cero y agréguelos.</li>
+      <li>Para quitarlos, márquelos en la lista de agregados y retírelos.</li>
+    </ol>
+    <p>Esos precios alimentan la alerta A2 del tablero y el botón <strong>Tomar precio de proveedores</strong> de los insumos.</p>
+
+    <h2>Usuarios</h2>
+    <p>Abra <strong>Usuarios</strong> en la barra o en Administración.</p>
+    <figure class="pantalla">
+      <img src="pantallas/07-admin-usuarios.png" alt="Pantalla de usuarios con el formulario de creación, las pestañas Usuarios y Dispositivos, y la lista." />
+      <figcaption>Usuarios. La pestaña Dispositivos aparece al seleccionar una persona y sirve para la app móvil.</figcaption>
+    </figure>
+    <ol class="pasos">
+      <li>Escriba usuario, nombre, contraseña y tipo: Administrador, Arquitecto, Contratista o Revisor.</li>
+      <li>Si el tipo es operativo, elija la persona del catálogo correspondiente. Sin esa persona, el usuario no verá sus actas.</li>
+      <li>Pulse <strong>Crear</strong>.</li>
+    </ol>
+    <p>Para modificar, pulse <strong>Seleccionar</strong>, cambie los datos y pulse <strong>Modificar</strong>. Deje la contraseña en blanco si no quiere cambiarla. <strong>Eliminar</strong> pide confirmación.</p>
+    <h3>Dispositivos de la app móvil</h3>
+    <ol class="pasos">
+      <li>En la pestaña <strong>Usuarios</strong>, seleccione a la persona.</li>
+      <li>Pase a la pestaña <strong>Dispositivos</strong>.</li>
+      <li>Revise nombre, plataforma, versión y última sincronización.</li>
+      <li>Pulse <strong>Revocar</strong> si ese teléfono ya no debe entrar. El equipo pierde la sesión y los datos locales, y tendrá que volver a iniciar sesión.</li>
+    </ol>
+
+    <h2>Historial</h2>
+    <p><strong>Historial</strong>, en la barra superior, lista quién cambió qué: fecha, usuario, entidad, acción y detalle. Filtre por entidad, identificador, fechas y usuario. El mismo historial aparece como pestaña dentro de un acta y dentro de un presupuesto.</p>
+  </section>
+
+  <section>
+    <p class="kicker">4 · Perfil administrador</p>
+    <h1>Actas e informes</h1>
+    <h2>Buscar un acta</h2>
+    <figure class="pantalla">
+      <img src="pantallas/04-admin-actas.png" alt="Listado de actas del administrador, con filtros y el botón Nueva acta." />
+      <figcaption>Actas del administrador. Nueva acta solo aparece en este perfil.</figcaption>
+    </figure>
+    <p>En <strong>Actas</strong> filtre por número, nombre de arquitecto, revisor o contratista, fechas y estado. Pulse el título de una columna para ordenar. <strong>Limpiar</strong> devuelve el listado completo. Cada fila ofrece <strong>Imprimir</strong> y <strong>Modificar</strong> si está abierta, o <strong>Ver</strong> si está cerrada.</p>
+    <h2>Registrar un acta nueva</h2>
+    <ol class="pasos">
+      <li>Pulse <strong>Nueva acta</strong>.</li>
+      <li>Indique fecha inicial, fecha final, arquitecto, revisor y contratista. La fecha final no puede ser anterior a la inicial.</li>
+      <li>Si ya tiene líneas, pulse <strong>Agregar ítems</strong>, complete el cuadro y pulse <strong>Agregar</strong>. Repita por cada línea.</li>
+      <li>Escriba el comentario si hace falta.</li>
+      <li>Pulse <strong>Registrar</strong> y confirme.</li>
+    </ol>
+    <p>El borrador de un acta nueva se conserva en el navegador mientras no la registre o la descarte al pulsar <strong>Nueva acta</strong> otra vez. <strong>Cancelar</strong> vuelve al listado.</p>
+    <h2>Modificar, cerrar y reabrir</h2>
+    <ol class="pasos">
+      <li>Abra el acta desde el número o desde <strong>Modificar</strong>.</li>
+      <li>Cambie el encabezado, el comentario o los ítems.</li>
+      <li>Pulse <strong>Guardar</strong>.</li>
+      <li>Cuando el periodo quede listo, pulse <strong>Cerrar acta</strong> y confirme.</li>
+      <li>Para corregir después, pulse <strong>Abrir acta</strong>.</li>
+    </ol>
+    <p>Si otra persona guardó el mismo acta mientras usted lo tenía abierto, aparece el aviso <em>Otra persona modificó esta acta</em>. Pulse <strong>Recargar</strong> y vuelva a aplicar su cambio.</p>
+    <p>La pestaña <strong>Historial</strong> del acta muestra los cambios de ese número.</p>
+
+    <h2>Reporte de actas</h2>
+    <figure class="pantalla">
+      <img src="pantallas/05-admin-informes.png" alt="Reporte de actas con filtros, Consultar y Exportar Excel." />
+      <figcaption>Reporte de actas. El enlace Ver por materiales abre el reporte por insumos y proveedor.</figcaption>
+    </figure>
+    <p>En <strong>Informes → Reporte de actas</strong>:</p>
+    <ol class="pasos">
+      <li>Marque <strong>Filtrar por fecha</strong> si quiere acotar el rango. Si no, el informe no usa las fechas.</li>
+      <li>Elija construcción, arquitecto, revisor, contratista, vista y estado. La vista <strong>Detallado</strong> muestra cada línea. <strong>Agrupado</strong> resume. La casilla <strong>Agrupar</strong> conserva el corte por acta dentro del resumen.</li>
+      <li>Pulse <strong>Consultar</strong>.</li>
+      <li>Pulse el encabezado de una columna para ordenar. Pase de página si hay más filas.</li>
+      <li><strong>Exportar Excel</strong> descarga la hoja. <strong>Imprimir</strong> abre el PDF; ese botón aparece cuando hay al menos una construcción, un arquitecto, un revisor o un contratista elegido.</li>
+    </ol>
+    <h2>Reporte por materiales</h2>
+    <p>El enlace <strong>Ver por materiales</strong>, o el menú <strong>Reporte por materiales</strong>, usa los mismos filtros y agrega el proveedor. Consulte, exporte a Excel o imprima cuando haya al menos un filtro de obra, persona o proveedor.</p>
+  </section>
+
+  <section>
+    <p class="kicker">4 · Perfil administrador</p>
+    <h1>Presupuestos</h1>
+    <figure class="pantalla">
+      <img src="pantallas/06-admin-presupuestos.png" alt="Listado de presupuestos de obra con Importar Excel, Nuevo y el submenú de presupuestos." />
+      <figcaption>Presupuestos de obra. Importar Excel y Nuevo son del administrador. El menú también abre insumos, mano de obra y análisis de precios.</figcaption>
+    </figure>
+    <p>El presupuesto se arma en borrador, se aprueba y después se contrasta con las actas. Solo el administrador lo edita.</p>
+    <h2>Insumos</h2>
+    <p>En <strong>Presupuestos → Insumos</strong> (el mismo listado está en Administración):</p>
+    <ol class="pasos">
+      <li>Filtre por tipo: material, equipo, herramienta, laboratorio, transporte, mano de obra a destajo u otro. Busque por texto.</li>
+      <li>Pulse <strong>+ Nuevo insumo</strong>. Complete código, descripción, tipo, unidad de compra, precio base, IVA, cantidad por unidad y unidad de uso.</li>
+      <li>Guarde. Para corregir, abra la fila.</li>
+      <li><strong>Historial</strong> muestra los precios anteriores. <strong>Tomar precio de proveedores</strong> copia el precio de la lista.</li>
+      <li><strong>Exportar Excel</strong> descarga el tipo filtrado.</li>
+    </ol>
+    <h2>Mano de obra</h2>
+    <p>En <strong>Mano de obra</strong> defina prestaciones, cargos y cuadrillas. El jornal del cargo incluye las prestaciones. Una cuadrilla agrupa cargos y cantidades, y muestra el costo por día.</p>
+    <div class="aviso">
+      Cambiar salarios o prestaciones afecta todos los análisis de precios. Los presupuestos ya aprobados no se reescriben solos. En un borrador, use <strong>Recalcular con precios actuales</strong> y luego <strong>Aplicar</strong>.
+    </div>
+    <h2>Análisis de precios</h2>
+    <p>En <strong>Análisis de precios</strong> busque por texto y filtre análisis normales o subanálisis. Abra uno para editar sus líneas, duplíquelo o cree uno nuevo. Un subanálisis puede usarse dentro de otro análisis. Desde un capítulo del presupuesto también puede crear un análisis con <strong>Crear APU</strong> y traer varios con <strong>Desde APU</strong>.</p>
+    <h2>Crear un presupuesto de obra</h2>
+    <ol class="pasos">
+      <li>Abra <strong>Presupuestos de obra</strong>.</li>
+      <li>Pulse <strong>Nuevo</strong>. Elija la construcción, el nombre, la fecha, los meses, el área y los porcentajes de imprevistos, incremento, administración, utilidad e IVA sobre la utilidad.</li>
+      <li>Elija el origen: vacío, una plantilla o la copia de otro presupuesto. Si copia, decida si conserva las cantidades.</li>
+      <li>Confirme. El sistema abre el editor en estado <strong>Borrador</strong>.</li>
+    </ol>
+    <p><strong>Importar Excel</strong> carga un libro ya armado sobre una construcción. Al terminar, lea el informe de la importación y abra el presupuesto creado.</p>
+    <h2>Editar el borrador</h2>
+    <p>Cada capítulo se despliega y muestra sus ítems. Dentro de un capítulo:</p>
+    <ul>
+      <li><strong>Ítem manual:</strong> una fila nueva. Escriba descripción, unidad y valores.</li>
+      <li><strong>Desde APU:</strong> trae uno o varios análisis ya calculados.</li>
+      <li><strong>Crear APU:</strong> arma el análisis al lado y lo deja ligado al ítem.</li>
+      <li><strong>Mediciones:</strong> desglosa la cantidad.</li>
+      <li><strong>Duplicar</strong>, <strong>Mover</strong> y <strong>Concepto</strong> actúan sobre la fila.</li>
+      <li><strong>Agregar capítulo</strong> añade un bloque al final.</li>
+    </ul>
+    <p>En la barra del editor:</p>
+    <ul>
+      <li><strong>Guardar</strong> escribe los cambios. Si otro usuario guardó antes, el aviso pide <strong>Recargar</strong>.</li>
+      <li><strong>Renumerar</strong> ordena capítulos e ítems.</li>
+      <li><strong>Recalcular con precios actuales</strong> compara el total de hoy con el guardado. <strong>Aplicar</strong> solo está en borrador y reemplaza los precios.</li>
+      <li><strong>Aprobar</strong> deja el presupuesto fuera de edición. Si hay cantidades en cero, el sistema pide confirmación.</li>
+      <li><strong>Plantilla</strong> guarda una copia reutilizable, sin quedar atada a la obra.</li>
+      <li><strong>Nueva versión</strong> abre otro borrador a partir del actual.</li>
+      <li><strong>Excel</strong> y <strong>PDF</strong> descargan el documento.</li>
+      <li><strong>Seguimiento</strong> abre la comparación con las actas.</li>
+    </ul>
+    <p>Las advertencias del presupuesto se cuentan junto al texto de guardado. El enlace las filtra para ver solo las filas con aviso. El resumen de costos, al final, separa material, mano de obra, imprevistos, incremento, administración, utilidad e IVA.</p>
+    <p>La pestaña <strong>Plantillas</strong> lista las plantillas guardadas. Desde ahí se pueden abrir o eliminar. La pestaña <strong>Historial</strong> del editor muestra los cambios de ese presupuesto.</p>
+    <h2>Después de aprobar</h2>
+    <p>Un presupuesto <strong>Aprobado</strong> o <strong>Cerrado</strong> se consulta, se exporta y se sigue. Ya no se editan capítulos ni se aplica un recálculo. El botón pasa a llamarse <strong>¿Cuánto costaría hoy?</strong> y solo muestra la diferencia, sin cambiar el documento.</p>
+    <h2>Seguimiento</h2>
+    <p>Muestra lo presupuestado, lo ejecutado en actas, la proyección al cierre y lo ejecutado que no estaba en el presupuesto. La gráfica acumula la ejecución por mes. Filtre por capítulo. Cada fila compara cantidad, valor, saldo, precio de las actas y proyección.</p>
+    <p>En el listado, la columna <strong>Ejecución</strong> es ese avance. Filtre el listado por construcción.</p>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">5 · Perfil arquitecto</p>
+    <h1>Arquitecto</h1>
+    <p>Al entrar llega a <strong>Actas</strong>. El menú tiene Actas, Cambiar contraseña y Presupuestos de obra. En la barra superior puede cambiar la contraseña o salir.</p>
+    <figure class="pantalla">
+      <img src="pantallas/09-arquitecto-actas.png" alt="Listado de actas del arquitecto, sin el botón Nueva acta, y menú con Actas, Presupuestos de obra y Cambiar contraseña." />
+      <figcaption>Actas del arquitecto. Solo ve las actas donde él está nombrado, y no puede crear una nueva.</figcaption>
+    </figure>
+    <div class="nota">
+      Solo aparecen las actas en las que usted es el arquitecto nombrado en el encabezado. Si no ve un acta, pida al administrador que lo asigne en ese documento.
+    </div>
+    <h2>Consultar actas</h2>
+    <ol class="pasos">
+      <li>Abra <strong>Actas</strong>.</li>
+      <li>Filtre por número, nombres, fechas o estado. Ordene por el título de la columna.</li>
+      <li>Pulse el número, <strong>Modificar</strong> o <strong>Ver</strong>.</li>
+      <li><strong>Imprimir</strong> abre el PDF sin entrar a editar.</li>
+    </ol>
+    <p>No hay botón <strong>Nueva acta</strong>. El administrador crea el documento y le asigna las fechas y las personas.</p>
+    <h2>Registrar sus ítems</h2>
+    <ol class="pasos">
+      <li>Abra un acta <strong>Abierta</strong>.</li>
+      <li>Revise fechas, revisor y contratista. Esos datos quedan bloqueados: si están mal, avise al administrador.</li>
+      <li>Pulse <strong>Agregar ítems</strong>.</li>
+      <li>Elija la construcción. Si hay presupuesto, puede ligar la línea a un ítem para heredar concepto, unidad, descripción y precio.</li>
+      <li>Complete concepto, unidad, insumo, precio, cantidad y descripción. Pulse <strong>Agregar</strong>.</li>
+      <li>Repita las líneas que hagan falta. En la tabla, <strong>Seleccionar</strong> solo aparece en las filas de perfil Arquitecto, incluidas las que cargó el administrador.</li>
+      <li>Escriba un comentario solo si el campo está habilitado. En un acta ya registrada, el comentario lo cambia el administrador.</li>
+      <li>Pulse <strong>Guardar</strong> y confirme.</li>
+    </ol>
+    <p>Las filas del contratista se ven, con su perfil y su estado, pero no se pueden abrir. El revisor es quien las aprueba o las rechaza. Los ítems rechazados no suman al total.</p>
+    <p>En un acta <strong>Cerrada</strong> puede leer e imprimir. No puede agregar ni modificar. El administrador es quien la reabre.</p>
+    <h2>Presupuestos que puede consultar</h2>
+    <p>En <strong>Presupuestos → Presupuestos de obra</strong> ve los presupuestos de las construcciones que ya aparecen en actas suyas. Una obra nueva, sin ninguna línea de acta a su nombre, no sale en esta lista.</p>
+    <figure class="pantalla">
+      <img src="pantallas/10-arquitecto-presupuestos.png" alt="Presupuestos que consulta el arquitecto, sin los botones Nuevo ni Importar Excel." />
+      <figcaption>Presupuestos del arquitecto. Puede abrirlos, exportarlos y ver el seguimiento. No aparecen Nuevo ni Importar Excel.</figcaption>
+    </figure>
+    <ol class="pasos">
+      <li>Filtre por construcción si la lista es larga.</li>
+      <li>Abra el nombre. Verá capítulos, ítems, advertencias y el resumen de costos. No hay <strong>Guardar</strong>, <strong>Aprobar</strong> ni <strong>Nuevo</strong>.</li>
+      <li>Pulse <strong>Excel</strong> o <strong>PDF</strong> para llevarse el documento.</li>
+      <li>Pulse <strong>Seguimiento</strong> para ver presupuestado, ejecutado, proyección y el detalle por ítem.</li>
+      <li>Pulse <strong>Recalcular con precios actuales</strong> o <strong>¿Cuánto costaría hoy?</strong> para ver la diferencia con los precios vigentes. La comparación no modifica el presupuesto: aplicar el cambio es del administrador, y solo mientras sigue en borrador.</li>
+    </ol>
+    <p>La pestaña de plantillas no le muestra registros. Las plantillas, la importación de Excel y las versiones nuevas las maneja el administrador.</p>
+  </section>
+
+  <section>
+    <p class="kicker">6 · Perfil contratista</p>
+    <h1>Contratista</h1>
+    <p>Al entrar llega a <strong>Actas</strong>. El menú tiene Actas y Cambiar contraseña. No hay tablero, informes ni presupuestos.</p>
+    <figure class="pantalla">
+      <img src="pantallas/11-contratista-actas.png" alt="Listado de actas del contratista. El menú solo tiene Actas y Cambiar contraseña." />
+      <figcaption>Actas del contratista. El menú no incluye tablero, informes ni presupuestos.</figcaption>
+    </figure>
+    <div class="nota">
+      Solo aparecen las actas en las que usted es el contratista nombrado. El usuario tiene que estar ligado a su ficha de contratista; si la lista está vacía y debería tener obra, avise al administrador.
+    </div>
+    <h2>Registrar sus ítems</h2>
+    <ol class="pasos">
+      <li>Abra <strong>Actas</strong> y localice el documento con el número, las fechas o el estado.</li>
+      <li>Entre con <strong>Modificar</strong> si está abierta.</li>
+      <li>Pulse <strong>Agregar ítems</strong>. Elija construcción, y el ítem de presupuesto si corresponde.</li>
+      <li>Complete concepto, unidad, insumo, precio, cantidad y descripción. Pulse <strong>Agregar</strong>.</li>
+      <li>Corrija una línea suya con <strong>Seleccionar</strong>. Las filas del arquitecto no tienen ese botón.</li>
+      <li>Pulse <strong>Guardar</strong>.</li>
+    </ol>
+    <p>Cada línea que usted crea queda con perfil <strong>Contratista</strong>. El revisor la aprueba o la rechaza. Si la rechaza, esa línea vale cero en el total del acta.</p>
+    <p>No puede crear el acta, cambiar las fechas, cambiar las personas, cerrarla ni reabrirla. En un acta cerrada use <strong>Ver</strong> e <strong>Imprimir</strong>.</p>
+    <p>Si el aviso dice que otra persona modificó el acta, pulse <strong>Recargar</strong> antes de volver a guardar. Así no pisa el trabajo del arquitecto o del revisor.</p>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">7 · Perfil revisor</p>
+    <h1>Revisor</h1>
+    <p>Al entrar llega a <strong>Actas</strong>. El menú tiene Actas y Cambiar contraseña. Su trabajo en la web es revisar las líneas, no redactarlas.</p>
+    <figure class="pantalla">
+      <img src="pantallas/12-revisor-actas.png" alt="Listado de actas del revisor, limitado a las actas donde él es el revisor." />
+      <figcaption>Actas del revisor. Solo entran las que lo nombran en el encabezado.</figcaption>
+    </figure>
+    <div class="nota">
+      Solo aparecen las actas en las que usted es el revisor nombrado en el encabezado.
+    </div>
+    <h2>Aprobar o rechazar</h2>
+    <ol class="pasos">
+      <li>Abra el acta desde el listado. Use los filtros de número, personas, fechas y estado si hay muchas.</li>
+      <li>Lea el encabezado y la tabla. La columna <strong>Perfil</strong> dice si la línea la cargó el arquitecto o el contratista.</li>
+      <li>En cada fila pulse <strong>Aprobar</strong> o <strong>Rechazar</strong>. El botón activo queda resaltado y la columna <strong>Estado</strong> cambia.</li>
+    </ol>
+    <figure class="pantalla">
+      <img src="pantallas/13-revisor-acta.png" alt="Acta abierta vista por el revisor, con los botones Aprobar y Rechazar en la fila y el encabezado bloqueado." />
+      <figcaption>Acta abierta del revisor. Aprobar y Rechazar están en la fila. El encabezado no se edita y no hay Agregar ítems.</figcaption>
+    </figure>
+    <ol class="pasos" start="4">
+      <li>Mire el total. Los rechazados no suman. Si todos quedan rechazados, el valor del acta es cero y la pantalla lo indica.</li>
+      <li>Pulse <strong>Guardar</strong> para dejar la revisión en el servidor.</li>
+      <li>Pulse <strong>Imprimir</strong> si necesita el PDF, con el espacio de firmas del revisor y del contratista.</li>
+    </ol>
+    <p>No aparece <strong>Agregar ítems</strong> ni <strong>Seleccionar</strong>. No puede cambiar cantidades, precios, fechas ni personas. Si una línea está mal escrita, pida la corrección al arquitecto, al contratista o al administrador, y vuelva a revisar cuando la guarden.</p>
+    <p>En un acta cerrada los botones de revisión desaparecen. Puede verla e imprimirla. Si todavía falta una corrección, el administrador tiene que abrirla.</p>
+  </section>
+
+  <section class="perfil">
+    <p class="kicker">8 · Referencia</p>
+    <h1>Avisos habituales</h1>
+    <table>
+      <thead><tr><th>Aviso</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Debe ingresar el usuario o la contraseña</td>
+          <td>Complete los dos campos antes de pulsar Ingresar.</td>
+        </tr>
+        <tr>
+          <td>La contraseña debe tener al menos 10 caracteres, letras y números</td>
+          <td>Elija otra clave. No puede ser igual al usuario ni distinta de la confirmación.</td>
+        </tr>
+        <tr>
+          <td>No hay actas con ese filtro</td>
+          <td>Pulse Limpiar. Si sigue vacía, su usuario puede no estar ligado a la persona del acta.</td>
+        </tr>
+        <tr>
+          <td>El acta ya está cerrada</td>
+          <td>Consúltela o imprímala. Solo el administrador puede abrirla de nuevo.</td>
+        </tr>
+        <tr>
+          <td>Otra persona modificó esta acta</td>
+          <td>Pulse Recargar, revise lo que quedó guardado y vuelva a aplicar su cambio.</td>
+        </tr>
+        <tr>
+          <td>Todos los ítems están rechazados</td>
+          <td>El total es cero hasta que el revisor apruebe al menos una línea.</td>
+        </tr>
+        <tr>
+          <td>La fecha hasta debe ser mayor o igual que la fecha desde</td>
+          <td>Corrija el rango en el filtro, en el acta o en el informe.</td>
+        </tr>
+        <tr>
+          <td>No se pudo cargar el menú</td>
+          <td>Recargue la página. Si continúa, vuelva a ingresar.</td>
+        </tr>
+        <tr>
+          <td>No tiene permiso para administrar usuarios</td>
+          <td>Esa pantalla es solo del administrador.</td>
+        </tr>
+        <tr>
+          <td>Otro usuario modificó este presupuesto</td>
+          <td>En el editor, pulse Recargar antes de guardar.</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>Relación con la app móvil</h2>
+    <p>Arquitecto, contratista y revisor también pueden trabajar el acta en el teléfono, incluso sin señal, y sincronizar después. La web es la copia de oficina: aquí se crean las actas, se cierran, se consultan los presupuestos y, en el caso del administrador, se revocan los teléfonos. Si un cambio hecho en el teléfono no aparece, pida sincronizar la app y recargue el acta en el navegador.</p>
+  </section>
+</body>
+</html>
