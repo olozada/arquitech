@@ -10,7 +10,7 @@ bool urlApiPermitidaEnRelease(ConfiguracionApp configuracion) {
 }
 
 class ConfiguracionApp {
-  static const urlApiDesarrollo = 'http://10.200.220.99:5190';
+  static const urlApiDesarrollo = 'https://arquitectos.sandboxcw.net';
 
   const ConfiguracionApp({
     required this.urlApi,

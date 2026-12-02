@@ -192,6 +192,7 @@ class ClienteFalso implements ClienteMovil {
   var descargas = 0;
   var revocarEnSincronizar = false;
   var revocarEnRenovar = false;
+  FalloMovil? errorAlRenovar;
 
   @override
   Future<void> cambiarContrasena({
@@ -250,6 +251,10 @@ class ClienteFalso implements ClienteMovil {
   }) async {
     if (revocarEnRenovar) {
       throw const DispositivoRevocado('Este dispositivo fue revocado.');
+    }
+    final error = errorAlRenovar;
+    if (error != null) {
+      throw error;
     }
     return ParTokens(
       accessToken: 'acceso',

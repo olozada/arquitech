@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:arquitectos_movil/app/controlador.dart';
+import 'package:arquitectos_movil/core/api/errores.dart';
 import 'package:arquitectos_movil/core/seguridad/claves.dart';
 import 'package:arquitectos_movil/sincronizacion/modelos.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,5 +88,31 @@ void main() {
       '${carpeta.path}${Platform.pathSeparator}pendientes.sqlite',
     );
     expect(pendientes.existsSync(), isFalse);
+  });
+
+  test('cerrar sesión borra los datos aunque renovar falle', () async {
+    final carpeta = await carpetaPrueba('cerrar-renovar');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final cliente = ClienteFalso(await paqueteDePrueba(carpeta));
+    final deps = dependenciasPrueba(carpeta: carpeta, cliente: cliente);
+    final controlador = ControladorAplicacion(deps);
+    await controlador.iniciar();
+    await controlador.entrar('ana', 'Clave12345');
+    controlador.dispose();
+
+    cliente.errorAlRenovar = const ErrorServidor(
+      'No se pudo completar la solicitud.',
+      estado: 401,
+    );
+    final bloqueado = ControladorAplicacion(deps);
+    addTearDown(bloqueado.dispose);
+    await bloqueado.iniciar();
+    expect(bloqueado.ruta, RutaAplicacion.desbloqueo);
+
+    await bloqueado.cerrarSesion();
+
+    expect(bloqueado.ruta, RutaAplicacion.login);
+    expect(await deps.almacen.leer(Claves.refresh), isNull);
+    expect(await deps.repositorio.existe(), isFalse);
   });
 }

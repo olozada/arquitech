@@ -9,7 +9,7 @@
             "request": "launch",
             "type": "dart",
             "toolArgs": [
-                "--dart-define=API_URL=http://10.200.220.99:5190"
+                "--dart-define=API_URL=https://arquitectos.sandboxcw.net"
             ]
         },
         {
@@ -18,7 +18,7 @@
             "type": "dart",
             "flutterMode": "profile",
             "toolArgs": [
-                "--dart-define=API_URL=http://10.200.220.99:5190"
+                "--dart-define=API_URL=https://arquitectos.sandboxcw.net"
             ]
         },
         {

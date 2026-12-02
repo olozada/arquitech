@@ -136,7 +136,18 @@ mixin ControladorSesion on ControladorBase {
 
   Future<void> cerrarSesion() async {
     await _ocupar(() async {
-      final token = _token ?? await _renovarSiHay();
+      var token = _token;
+      if (token == null) {
+        try {
+          token = await _renovarSiHay();
+        } on FalloMovil catch (error, traza) {
+          _registro.w(
+            'No se pudo renovar la sesión al cerrarla',
+            error: error,
+            stackTrace: traza,
+          );
+        }
+      }
       if (token != null) {
         try {
           await dependencias.cliente.salir(
