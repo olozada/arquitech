@@ -78,6 +78,7 @@ public static class ReinicioDatos
             (8, 1, N'Insumos', N'/presupuesto/insumos', N'package', 7),
             (9, 1, N'Unidades de medida', N'/admin/unidades-medida', N'ruler', 8),
             (10, 1, N'Materiales por proveedor', N'/admin/proveedores-materiales', N'badge-dollar-sign', 9),
+            (27, 1, N'Cargue de productos', N'/admin/cargue-productos', N'file-up', 9),
             (15, 1, N'Usuarios', N'/admin/usuarios', N'users', 10),
             (16, 1, N'Cambiar contraseña', N'/cuenta/contrasena', N'key-round', 11),
             (14, 13, N'Reporte de actas', N'/informes/actas', N'table', 1),

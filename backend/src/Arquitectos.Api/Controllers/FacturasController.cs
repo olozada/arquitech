@@ -33,11 +33,52 @@ public sealed class FacturasController : ControllerBase
         [FromQuery] string? nombreProveedor,
         [FromQuery] int pagina = 1,
         [FromQuery] int tamano = 20,
+        [FromQuery] int? estado = null,
         CancellationToken cancellationToken = default)
     {
         var resultado = await _servicio.ConsultarAsync(
-            desde, hasta, proveedorId, construccionId, numero, nombreProveedor, pagina, tamano, cancellationToken);
+            desde, hasta, proveedorId, construccionId, numero, nombreProveedor, pagina, tamano, cancellationToken, estado);
         return Traducir(resultado);
+    }
+
+    [HttpGet("precarga")]
+    public async Task<IActionResult> Precarga([FromQuery] string ordenesCompraIds, CancellationToken cancellationToken)
+    {
+        var ids = (ordenesCompraIds ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(item => int.TryParse(item, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .ToArray();
+        return Traducir(await _servicio.PrecargaAsync(ids, cancellationToken));
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpPost("{id:int}/cruce")]
+    public async Task<IActionResult> Cruce(int id, CancellationToken cancellationToken) =>
+        Traducir(await _servicio.CruzarAsync(id, cancellationToken));
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpPost("{id:int}/aprobar")]
+    public async Task<IActionResult> Aprobar(int id, JustificacionFactura solicitud, CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        return Traducir(await _servicio.AprobarAsync(id, solicitud.Justificacion, usuarioId, cancellationToken));
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpPost("{id:int}/rechazar")]
+    public async Task<IActionResult> Rechazar(int id, JustificacionFactura solicitud, CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        return Traducir(await _servicio.RechazarAsync(id, solicitud.Motivo ?? solicitud.Justificacion, usuarioId, cancellationToken));
     }
 
     [HttpGet("items")]
@@ -163,6 +204,13 @@ public sealed class FacturasController : ControllerBase
         }
 
         return File(resultado.Valor!, "application/pdf", $"Factura-{id}.pdf");
+    }
+
+    public sealed class JustificacionFactura
+    {
+        public string Justificacion { get; set; } = "";
+
+        public string? Motivo { get; set; }
     }
 
     private static bool Agrupado(string? vista) =>

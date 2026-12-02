@@ -82,11 +82,15 @@ public sealed class FacturaServicioTests : IDisposable
     public async Task El_acumulado_suma_el_mismo_insumo_de_varias_facturas()
     {
         var catalogos = await SembrarAsync();
-        await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var primera = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await _servicio.AprobarAsync(primera.Valor!.Id, "Factura de prueba", SemillaInicial.UsuarioAdminId, CancellationToken.None);
         var segunda = Solicitud(catalogos);
         segunda.Numero = "F-2";
         segunda.Detalles = [segunda.Detalles[0]];
-        await _servicio.CrearAsync(segunda, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        segunda.Subtotal = 200;
+        segunda.Total = 200;
+        var creada = await _servicio.CrearAsync(segunda, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await _servicio.AprobarAsync(creada.Valor!.Id, "Factura de prueba", SemillaInicial.UsuarioAdminId, CancellationToken.None);
 
         var informe = await _servicio.ConsultarItemsAsync(
             null, null, catalogos.ProveedorId, catalogos.ConstruccionId, true, 1, 20, false, CancellationToken.None);
@@ -169,6 +173,9 @@ public sealed class FacturaServicioTests : IDisposable
             ProveedorId = catalogos.ProveedorId,
             OrdenCompra = "OC-10",
             Observacion = "Ladrillo de la casa 1",
+            Subtotal = 250,
+            Iva = 0,
+            Total = 250,
             Detalles =
             [
                 new LineaFacturaSolicitud

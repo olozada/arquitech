@@ -9,4 +9,6 @@ public static class Perfiles
     public const string Contratista = "Contratista";
 
     public const string Revisor = "Revisor";
+
+    public const string Almacenista = "Almacenista";
 }

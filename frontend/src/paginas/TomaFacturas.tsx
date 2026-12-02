@@ -11,8 +11,9 @@ import type { Factura, FacturaSolicitud, LineaFacturaSolicitud } from '../api/fa
 import { listarTodo } from '../api/pagina'
 import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
+import { textoCruce } from '../compras/reglas'
 
-type LineaLocal = LineaFacturaSolicitud & { clave: string; construccion: string; insumo: string; unidad: string }
+type LineaLocal = LineaFacturaSolicitud & { clave: string; construccion: string; insumo: string; unidad: string; resultadoCruce?: string | null }
 
 type PrecioProveedor = { id: number; descripcion: string; precio: number }
 
@@ -51,11 +52,30 @@ export function TomaFacturas() {
   const [fechaValor, setFechaValor] = useState(hoy)
   const [proveedorId, setProveedorId] = useState(0)
   const [ordenCompra, setOrdenCompra] = useState('')
+  const [ordenesIds, setOrdenesIds] = useState<number[]>([])
+  const [subtotalDocumento, setSubtotalDocumento] = useState('')
+  const [ivaDocumento, setIvaDocumento] = useState('0')
+  const [totalDocumento, setTotalDocumento] = useState('')
+  const [estadoFactura, setEstadoFactura] = useState('')
   const [observacion, setObservacion] = useState('')
   const [lineas, setLineas] = useState<LineaLocal[]>([])
   const [rowVersion, setRowVersion] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [linea, setLinea] = useState(lineaVacia)
+  const parametros = useQuery({
+    queryKey: ['parametros-compras'],
+    enabled: administrador,
+    queryFn: async () =>
+      (await cliente.get<{ clave: string; valor: number }[]>('/api/parametros/compras')).data,
+  })
+  const ordenesProveedor = useQuery({
+    queryKey: ['ordenes-factura', proveedorId],
+    enabled: proveedorId > 0 && administrador,
+    queryFn: async () =>
+      (await cliente.get<{ items: { id: number; numeroTexto: string; estado: string }[] }>('/api/ordenes-compra', {
+        params: { proveedorId, tamano: 100 },
+      })).data.items,
+  })
   const precios = useQuery({
     queryKey: ['proveedor-materiales', proveedorId, 'agregados'],
     enabled: proveedorId > 0,
@@ -71,6 +91,11 @@ export function TomaFacturas() {
     setFechaValor(cargada.fecha.slice(0, 10))
     setProveedorId(cargada.proveedorId)
     setOrdenCompra(cargada.ordenCompra ?? '')
+    setOrdenesIds(cargada.ordenesCompraIds ?? [])
+    setSubtotalDocumento(String(cargada.subtotalDocumento ?? ''))
+    setIvaDocumento(String(cargada.iva ?? 0))
+    setTotalDocumento(String(cargada.total ?? ''))
+    setEstadoFactura(cargada.estado ?? '')
     setObservacion(cargada.observacion ?? '')
     setRowVersion(cargada.rowVersion)
     setLineas(cargada.detalles.map((detalle) => ({
@@ -84,6 +109,8 @@ export function TomaFacturas() {
       cantidad: detalle.cantidad,
       precio: detalle.precio,
       descripcion: detalle.descripcion,
+      ordenCompraDetalleId: detalle.ordenCompraDetalleId,
+      resultadoCruce: detalle.resultadoCruce,
     })))
   }, [factura.data])
 
@@ -138,12 +165,30 @@ export function TomaFacturas() {
   }
 
   async function guardar() {
+    if (ordenesIds.length === 0) {
+      const aviso = await Swal.fire({
+        icon: 'warning',
+        title: 'Sin orden de compra',
+        text: 'La factura no está ligada a una orden de compra. Quedará con diferencias y deberá aprobarse con justificación.',
+        showCancelButton: true,
+        confirmButtonText: 'Guardar',
+        cancelButtonText: 'Cancelar',
+      })
+      if (!aviso.isConfirmed) {
+        return
+      }
+    }
+
     const solicitud: FacturaSolicitud = {
       numero: numero.trim(),
       fecha: fechaValor,
       proveedorId,
       ordenCompra: ordenCompra.trim() || null,
       observacion: observacion.trim() || null,
+      ordenesCompraIds: ordenesIds,
+      subtotal: Number(subtotalDocumento),
+      iva: Number(ivaDocumento),
+      total: Number(totalDocumento),
       rowVersion,
       detalles: lineas.map((item) => ({
         construccionId: item.construccionId,
@@ -152,6 +197,7 @@ export function TomaFacturas() {
         cantidad: item.cantidad,
         precio: item.precio,
         descripcion: item.descripcion,
+        ordenCompraDetalleId: item.ordenCompraDetalleId,
       })),
     }
     setGuardando(true)
@@ -210,8 +256,36 @@ export function TomaFacturas() {
           </Col>
           <Col md={3}>
             <Form.Group controlId="factura-orden">
-              <Form.Label>Orden de compra</Form.Label>
-              <Form.Control value={ordenCompra} maxLength={50} disabled={soloLectura} onChange={(evento) => setOrdenCompra(evento.target.value)} />
+              <Form.Label>Órdenes de compra</Form.Label>
+              <Form.Select
+                multiple
+                value={ordenesIds.map(String)}
+                disabled={soloLectura}
+                onChange={(evento) => setOrdenesIds(Array.from(evento.target.selectedOptions).map((opcion) => Number(opcion.value)))}
+              >
+                {(ordenesProveedor.data ?? []).map((orden) => (
+                  <option key={orden.id} value={orden.id}>{orden.numeroTexto} · {orden.estado}</option>
+                ))}
+              </Form.Select>
+              {ordenCompra && <Form.Text>Referencia anterior: {ordenCompra}</Form.Text>}
+            </Form.Group>
+          </Col>
+          <Col md={2}>
+            <Form.Group controlId="factura-subtotal">
+              <Form.Label>Subtotal</Form.Label>
+              <Form.Control value={subtotalDocumento} disabled={soloLectura} onChange={(evento) => setSubtotalDocumento(evento.target.value)} />
+            </Form.Group>
+          </Col>
+          <Col md={2}>
+            <Form.Group controlId="factura-iva">
+              <Form.Label>IVA</Form.Label>
+              <Form.Control value={ivaDocumento} disabled={soloLectura} onChange={(evento) => setIvaDocumento(evento.target.value)} />
+            </Form.Group>
+          </Col>
+          <Col md={2}>
+            <Form.Group controlId="factura-total-doc">
+              <Form.Label>Total</Form.Label>
+              <Form.Control value={totalDocumento} disabled={soloLectura} onChange={(evento) => setTotalDocumento(evento.target.value)} />
             </Form.Group>
           </Col>
         </Row>
@@ -265,6 +339,7 @@ export function TomaFacturas() {
                 <th className="text-end">Precio</th>
                 <th>Descripción</th>
                 <th className="text-end">Subtotal</th>
+                <th>Cruce</th>
                 {!soloLectura && <th />}
               </tr>
             </thead>
@@ -278,6 +353,7 @@ export function TomaFacturas() {
                   <td className="text-end">{dinero(item.precio, 2)}</td>
                   <td>{item.descripcion}</td>
                   <td className="text-end">{dinero(item.cantidad * item.precio, 2)}</td>
+                  <td>{textoCruce(item.resultadoCruce)}</td>
                   {!soloLectura && (
                     <td>
                       <Button type="button" size="sm" variant="outline-danger" onClick={() => setLineas(lineas.filter((actual) => actual.clave !== item.clave))}>
@@ -290,7 +366,12 @@ export function TomaFacturas() {
             </tbody>
           </Table>
         )}
-        <p className="total-acta">Total: {dinero(total, 2)}</p>
+        <p className="total-acta">
+          Estado: {estadoFactura || 'Pendiente'} · Suma de líneas: {dinero(total, 2)} · Diferencia contra el subtotal:{' '}
+          <span className={Math.abs(total - (Number(subtotalDocumento) || 0)) > (parametros.data?.find((item) => item.clave === 'ToleranciaRedondeo')?.valor ?? 100) ? 'text-danger' : undefined}>
+            {dinero(total - (Number(subtotalDocumento) || 0), 2)}
+          </span>
+        </p>
       </div>
       <div className="catalogo-panel mt-3">
         <Form.Group controlId="factura-comentario">

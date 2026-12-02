@@ -632,6 +632,25 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AprobadaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AprobadaPorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Cufe")
+                        .HasMaxLength(96)
+                        .HasColumnType("nvarchar(96)");
+
+                    b.Property<int>("Estado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("FacturaElectronicaRef")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
 
@@ -639,6 +658,14 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<decimal>("Iva")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("JustificacionAprobacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime?>("ModificadaEn")
                         .HasColumnType("datetime2");
@@ -656,6 +683,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int>("Origen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("ProveedorId")
                         .HasColumnType("int");
 
@@ -665,10 +697,26 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ToleranciaAplicada")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("UsuarioRegistroId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Cufe")
+                        .IsUnique()
+                        .HasFilter("[Cufe] IS NOT NULL");
 
                     b.HasIndex("UsuarioRegistroId");
 
@@ -701,15 +749,29 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal?>("DiferenciaCantidad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("DiferenciaPrecio")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("FacturaId")
                         .HasColumnType("int");
 
                     b.Property<int>("InsumoId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("OrdenCompraDetalleId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Precio")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ResultadoCruce")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("Subtotal")
                         .ValueGeneratedOnAddOrUpdate()
@@ -726,6 +788,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InsumoId");
 
+                    b.HasIndex("OrdenCompraDetalleId");
+
                     b.HasIndex("UnidadMedidaId");
 
                     b.HasIndex("ConstruccionId", "InsumoId");
@@ -736,6 +800,92 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_FacturaDetalles_Precio", "[Precio] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.FacturaElectronicaDetalleVista", b =>
+                {
+                    b.Property<decimal?>("Cantidad")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CodigoProducto")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Linea")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PorcentajeIva")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PrecioUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Referencia")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Subtotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Unidad")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vw_FacturasElectronicasDetalle", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.FacturaElectronicaVista", b =>
+                {
+                    b.Property<string>("Cufe")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("Iva")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NitEmisor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Numero")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OrdenCompraReferida")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RazonSocialEmisor")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Referencia")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Subtotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Total")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vw_FacturasElectronicas", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.FacturaOrdenCompra", b =>
+                {
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrdenCompraId")
+                        .HasColumnType("int");
+
+                    b.HasKey("FacturaId", "OrdenCompraId");
+
+                    b.HasIndex("OrdenCompraId");
+
+                    b.ToTable("FacturaOrdenesCompra", (string)null);
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Insumo", b =>
@@ -831,6 +981,44 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.HasIndex("InsumoId");
 
                     b.ToTable("InsumoPreciosHistorial", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.ListaPrecioProveedor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Archivo")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PreciosCambiados")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductosNuevos")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProveedorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("VigenteDesde")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProveedorId");
+
+                    b.ToTable("ListasPrecioProveedor", (string)null);
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.MenuOpcion", b =>
@@ -967,6 +1155,33 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = 27,
+                            Descripcion = "Cargue de productos",
+                            Icono = "file-up",
+                            Orden = 9,
+                            PadreId = 1,
+                            Url = "/admin/cargue-productos"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Descripcion = "Listas de precios",
+                            Icono = "list-ordered",
+                            Orden = 9,
+                            PadreId = 1,
+                            Url = "/admin/listas-precio"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Descripcion = "Parámetros de compras",
+                            Icono = "sliders-horizontal",
+                            Orden = 12,
+                            PadreId = 1,
+                            Url = "/admin/parametros-compras"
+                        },
+                        new
+                        {
                             Id = 15,
                             Descripcion = "Usuarios",
                             Icono = "users",
@@ -993,10 +1208,44 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = 28,
+                            Descripcion = "Compras",
+                            Icono = "shopping-cart",
+                            Orden = 3
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Descripcion = "Órdenes de compra",
+                            Icono = "clipboard-list",
+                            Orden = 1,
+                            PadreId = 28,
+                            Url = "/compras/ordenes"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Descripcion = "Recepciones",
+                            Icono = "package-check",
+                            Orden = 2,
+                            PadreId = 28,
+                            Url = "/compras/recepciones"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Descripcion = "Facturas electrónicas",
+                            Icono = "file-down",
+                            Orden = 3,
+                            PadreId = 28,
+                            Url = "/compras/facturas-electronicas"
+                        },
+                        new
+                        {
                             Id = 24,
                             Descripcion = "Facturas",
                             Icono = "receipt",
-                            Orden = 3,
+                            Orden = 4,
                             Url = "/facturas"
                         },
                         new
@@ -1004,7 +1253,7 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Id = 13,
                             Descripcion = "Informes",
                             Icono = "chart-column",
-                            Orden = 4
+                            Orden = 5
                         },
                         new
                         {
@@ -1026,15 +1275,6 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = 25,
-                            Descripcion = "Reporte de facturas",
-                            Icono = "receipt",
-                            Orden = 4,
-                            PadreId = 13,
-                            Url = "/informes/facturas"
-                        },
-                        new
-                        {
                             Id = 26,
                             Descripcion = "Reporte por conceptos",
                             Icono = "list-tree",
@@ -1044,10 +1284,19 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = 25,
+                            Descripcion = "Reporte de facturas",
+                            Icono = "receipt",
+                            Orden = 4,
+                            PadreId = 13,
+                            Url = "/informes/facturas"
+                        },
+                        new
+                        {
                             Id = 18,
                             Descripcion = "Presupuestos",
                             Icono = "wallet",
-                            Orden = 5
+                            Orden = 6
                         },
                         new
                         {
@@ -1159,6 +1408,21 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            MenuOpcionId = 27,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 33,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 32,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
                             MenuOpcionId = 15,
                             TipoUsuarioId = 1
                         },
@@ -1170,6 +1434,26 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         new
                         {
                             MenuOpcionId = 11,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 28,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 29,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 30,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 31,
                             TipoUsuarioId = 1
                         },
                         new
@@ -1194,12 +1478,12 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            MenuOpcionId = 25,
+                            MenuOpcionId = 26,
                             TipoUsuarioId = 1
                         },
                         new
                         {
-                            MenuOpcionId = 26,
+                            MenuOpcionId = 25,
                             TipoUsuarioId = 1
                         },
                         new
@@ -1281,6 +1565,41 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         {
                             MenuOpcionId = 19,
                             TipoUsuarioId = 2
+                        },
+                        new
+                        {
+                            MenuOpcionId = 28,
+                            TipoUsuarioId = 5
+                        },
+                        new
+                        {
+                            MenuOpcionId = 30,
+                            TipoUsuarioId = 5
+                        },
+                        new
+                        {
+                            MenuOpcionId = 16,
+                            TipoUsuarioId = 5
+                        },
+                        new
+                        {
+                            MenuOpcionId = 28,
+                            TipoUsuarioId = 2
+                        },
+                        new
+                        {
+                            MenuOpcionId = 29,
+                            TipoUsuarioId = 2
+                        },
+                        new
+                        {
+                            MenuOpcionId = 28,
+                            TipoUsuarioId = 4
+                        },
+                        new
+                        {
+                            MenuOpcionId = 29,
+                            TipoUsuarioId = 4
                         });
                 });
 
@@ -1324,6 +1643,207 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.HasIndex("UsuarioId", "RecibidaEn");
 
                     b.ToTable("OperacionesMovil", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.OrdenCompra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConstruccionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EmitidaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EmitidaPorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("FechaEntrega")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LugarEntrega")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModificadaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ProveedorId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("UsuarioRegistroId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConstruccionId");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("ProveedorId");
+
+                    b.ToTable("OrdenesCompra", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.OrdenCompraDetalle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("ConstruccionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("InsumoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MotivoPrecio")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("OrdenCompraId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PrecioLista")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PrecioPactado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("PresupuestoItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("UnidadMedidaId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConstruccionId");
+
+                    b.HasIndex("InsumoId");
+
+                    b.HasIndex("OrdenCompraId");
+
+                    b.HasIndex("PresupuestoItemId");
+
+                    b.HasIndex("UnidadMedidaId");
+
+                    b.ToTable("OrdenCompraDetalles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrdenCompraDetalles_Cantidad", "[Cantidad] > 0");
+
+                            t.HasCheckConstraint("CK_OrdenCompraDetalles_Precio", "[PrecioPactado] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.ParametroCompras", b =>
+                {
+                    b.Property<string>("Clave")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModificadoPorId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Clave");
+
+                    b.ToTable("ParametroCompras", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Clave = "ToleranciaPrecioLinea",
+                            Descripcion = "Porcentaje de diferencia permitido entre el precio facturado y el pactado, por línea",
+                            RowVersion = new byte[0],
+                            Valor = 0m
+                        },
+                        new
+                        {
+                            Clave = "ToleranciaRedondeo",
+                            Descripcion = "Pesos de diferencia permitidos en el subtotal y el total del documento",
+                            RowVersion = new byte[0],
+                            Valor = 100m
+                        },
+                        new
+                        {
+                            Clave = "DiasOcSinRecibir",
+                            Descripcion = "Días para alertar una orden emitida sin recepción",
+                            RowVersion = new byte[0],
+                            Valor = 15m
+                        },
+                        new
+                        {
+                            Clave = "DiasRecibidoSinFacturar",
+                            Descripcion = "Días para alertar material recibido sin facturar",
+                            RowVersion = new byte[0],
+                            Valor = 30m
+                        });
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.ParametrosManoObra", b =>
@@ -1666,6 +2186,18 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int>("InsumoId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("CodigoProveedor")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime?>("FechaPrecio")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("Precio")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1674,10 +2206,147 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InsumoId");
 
+                    b.HasIndex("ProveedorId", "CodigoProveedor")
+                        .IsUnique()
+                        .HasFilter("[CodigoProveedor] IS NOT NULL");
+
                     b.ToTable("ProveedorMateriales", null, t =>
                         {
                             t.HasCheckConstraint("CK_ProveedorMateriales_Precio", "[Precio] > 0");
                         });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.ProveedorMaterialHistorial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InsumoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ListaPrecioProveedorId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PrecioAnterior")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PrecioNuevo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProveedorId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListaPrecioProveedorId");
+
+                    b.ToTable("ProveedorMaterialHistorial", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.Recepcion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Adjunto")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("AjustaRecepcionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("FechaSoporte")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("IdCliente")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NumeroSoporte")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("OrdenCompraId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TipoSoporte")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdCliente")
+                        .IsUnique()
+                        .HasFilter("[IdCliente] IS NOT NULL");
+
+                    b.HasIndex("OrdenCompraId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Recepciones", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.RecepcionDetalle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CantidadConforme")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("CantidadRechazada")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("InsumoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MotivoRechazo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("OrdenCompraDetalleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecepcionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsumoId");
+
+                    b.HasIndex("OrdenCompraDetalleId");
+
+                    b.HasIndex("RecepcionId");
+
+                    b.ToTable("RecepcionDetalles", (string)null);
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Revisor", b =>
@@ -1802,6 +2471,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         {
                             Id = 4,
                             Nombre = "Revisor"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Nombre = "Almacenista"
                         });
                 });
 
@@ -1916,6 +2590,21 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             PasswordHash = "AQAAAAIAAYagAAAAEL0ccqOmHJF693FpHgqXvF0RaUM3+mkM0eAUTDbLMZ7ItRQKN6V2h0RqsGcQ0ovuXg==",
                             TipoUsuarioId = 1
                         });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.UsuarioConstruccion", b =>
+                {
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConstruccionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UsuarioId", "ConstruccionId");
+
+                    b.HasIndex("ConstruccionId");
+
+                    b.ToTable("UsuarioConstrucciones", (string)null);
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Acta", b =>
@@ -2146,6 +2835,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Arquitectos.Domain.Entidades.OrdenCompraDetalle", "OrdenCompraDetalle")
+                        .WithMany()
+                        .HasForeignKey("OrdenCompraDetalleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Arquitectos.Domain.Entidades.UnidadMedida", "UnidadMedida")
                         .WithMany()
                         .HasForeignKey("UnidadMedidaId")
@@ -2157,7 +2851,28 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Insumo");
 
+                    b.Navigation("OrdenCompraDetalle");
+
                     b.Navigation("UnidadMedida");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.FacturaOrdenCompra", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Factura", "Factura")
+                        .WithMany("OrdenesCompra")
+                        .HasForeignKey("FacturaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.OrdenCompra", "OrdenCompra")
+                        .WithMany()
+                        .HasForeignKey("OrdenCompraId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Factura");
+
+                    b.Navigation("OrdenCompra");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.InsumoPrecioHistorial", b =>
@@ -2169,6 +2884,17 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Insumo");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.ListaPrecioProveedor", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Proveedor", "Proveedor")
+                        .WithMany()
+                        .HasForeignKey("ProveedorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Proveedor");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.MenuOpcion", b =>
@@ -2217,6 +2943,66 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Dispositivo");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.OrdenCompra", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Construccion", "Construccion")
+                        .WithMany()
+                        .HasForeignKey("ConstruccionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.Proveedor", "Proveedor")
+                        .WithMany()
+                        .HasForeignKey("ProveedorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Construccion");
+
+                    b.Navigation("Proveedor");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.OrdenCompraDetalle", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Construccion", "Construccion")
+                        .WithMany()
+                        .HasForeignKey("ConstruccionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.OrdenCompra", "OrdenCompra")
+                        .WithMany("Detalles")
+                        .HasForeignKey("OrdenCompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.PresupuestoItem", "PresupuestoItem")
+                        .WithMany()
+                        .HasForeignKey("PresupuestoItemId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Entidades.UnidadMedida", "UnidadMedida")
+                        .WithMany()
+                        .HasForeignKey("UnidadMedidaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Construccion");
+
+                    b.Navigation("Insumo");
+
+                    b.Navigation("OrdenCompra");
+
+                    b.Navigation("PresupuestoItem");
+
+                    b.Navigation("UnidadMedida");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Presupuesto", b =>
@@ -2307,6 +3093,62 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Proveedor");
                 });
 
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.ProveedorMaterialHistorial", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.ListaPrecioProveedor", "Lista")
+                        .WithMany()
+                        .HasForeignKey("ListaPrecioProveedorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Lista");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.Recepcion", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.OrdenCompra", "OrdenCompra")
+                        .WithMany("Recepciones")
+                        .HasForeignKey("OrdenCompraId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("OrdenCompra");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.RecepcionDetalle", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Insumo", "Insumo")
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.OrdenCompraDetalle", "OrdenCompraDetalle")
+                        .WithMany()
+                        .HasForeignKey("OrdenCompraDetalleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Entidades.Recepcion", "Recepcion")
+                        .WithMany("Detalles")
+                        .HasForeignKey("RecepcionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Insumo");
+
+                    b.Navigation("OrdenCompraDetalle");
+
+                    b.Navigation("Recepcion");
+                });
+
             modelBuilder.Entity("Arquitectos.Domain.Entidades.SesionUsuario", b =>
                 {
                     b.HasOne("Arquitectos.Domain.Entidades.Dispositivo", "Dispositivo")
@@ -2357,6 +3199,25 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("TipoUsuario");
                 });
 
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.UsuarioConstruccion", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Construccion", "Construccion")
+                        .WithMany()
+                        .HasForeignKey("ConstruccionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Construccion");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Acta", b =>
                 {
                     b.Navigation("Detalles");
@@ -2390,6 +3251,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Factura", b =>
                 {
                     b.Navigation("Detalles");
+
+                    b.Navigation("OrdenesCompra");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Insumo", b =>
@@ -2402,6 +3265,13 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Hijos");
 
                     b.Navigation("TiposUsuario");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.OrdenCompra", b =>
+                {
+                    b.Navigation("Detalles");
+
+                    b.Navigation("Recepciones");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Presupuesto", b =>
@@ -2422,6 +3292,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Proveedor", b =>
                 {
                     b.Navigation("Materiales");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.Recepcion", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.TipoUsuario", b =>

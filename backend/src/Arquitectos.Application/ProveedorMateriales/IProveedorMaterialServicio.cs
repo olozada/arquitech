@@ -28,6 +28,7 @@ public interface IProveedorMaterialServicio
         int proveedorId,
         Stream archivo,
         string nombreArchivo,
+        string? hoja,
         CancellationToken cancellationToken);
 
     Task<ResultadoProveedorMaterial<ResultadoCargueDto>> CargarProductosAsync(
@@ -35,5 +36,16 @@ public interface IProveedorMaterialServicio
         Stream archivo,
         string nombreArchivo,
         MapeoProductosDto mapeo,
+        DateOnly vigenteDesde,
+        int usuarioId,
+        CancellationToken cancellationToken);
+
+    Task<ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>> ListarListasAsync(
+        int proveedorId,
+        CancellationToken cancellationToken);
+
+    Task<ResultadoProveedorMaterial<IReadOnlyList<HistorialPrecioProveedorDto>>> HistorialPrecioAsync(
+        int proveedorId,
+        int insumoId,
         CancellationToken cancellationToken);
 }

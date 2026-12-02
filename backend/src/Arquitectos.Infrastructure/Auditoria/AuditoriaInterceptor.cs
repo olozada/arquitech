@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Text.Json;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Persistence;
 using RegistroAuditoria = Arquitectos.Domain.Entidades.Auditoria;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,10 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
         typeof(Usuario),
         typeof(ProveedorMaterial),
         typeof(Cuadrilla),
-        typeof(Cargo)
+        typeof(Cargo),
+        typeof(ParametroCompras),
+        typeof(OrdenCompra),
+        typeof(Recepcion)
     ];
 
     private readonly IHttpContextAccessor _acceso;
@@ -76,7 +80,7 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
 
     private void Registrar(DbContext? contexto)
     {
-        if (contexto is null || _profundidad > 0)
+        if (contexto is null || _profundidad > 0 || OmiteDetalle(contexto))
         {
             return;
         }
@@ -120,8 +124,9 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
 
     private void CompletarCreados(DbContext? contexto)
     {
-        if (contexto is null || _creados.Count == 0)
+        if (contexto is null || _creados.Count == 0 || OmiteDetalle(contexto))
         {
+            _creados.Clear();
             return;
         }
 
@@ -141,8 +146,9 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
 
     private async Task CompletarCreadosAsync(DbContext? contexto, CancellationToken cancellationToken)
     {
-        if (contexto is null || _creados.Count == 0)
+        if (contexto is null || _creados.Count == 0 || OmiteDetalle(contexto))
         {
+            _creados.Clear();
             return;
         }
 
@@ -188,6 +194,9 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
             });
         }
     }
+
+    private static bool OmiteDetalle(DbContext contexto) =>
+        contexto is ArquitectosDbContext datos && datos.OmitirAuditoriaDetallada;
 
     private static bool Auditable(EntityEntry entrada) =>
         Tipos.Contains(entrada.Metadata.ClrType) &&

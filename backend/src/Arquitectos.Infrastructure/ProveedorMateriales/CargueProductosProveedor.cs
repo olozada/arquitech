@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.ProveedorMateriales;
@@ -32,6 +33,7 @@ public sealed partial class ProveedorMaterialServicio
         int proveedorId,
         Stream archivo,
         string nombreArchivo,
+        string? hoja,
         CancellationToken cancellationToken)
     {
         var proveedor = await _context.Proveedores.AsNoTracking()
@@ -41,15 +43,48 @@ public sealed partial class ProveedorMaterialServicio
             return ResultadoProveedorMaterial<VistaCargueDto>.NoEncontrado(MensajeProveedor);
         }
 
-        if (!TryLeerTabla(archivo, nombreArchivo, out var tabla, out var error))
+        var guardado = LeerMapeo(proveedor.MapeoProductos);
+        if (!TryLeerTabla(archivo, nombreArchivo, hoja, guardado.Hoja, out var tabla, out var error))
         {
             return ResultadoProveedorMaterial<VistaCargueDto>.Invalido(error);
         }
 
-        var guardado = LeerMapeo(proveedor.MapeoProductos);
         var sugerido = CompletarMapeo(guardado, tabla.Columnas);
+        sugerido.Hoja = tabla.Hoja;
         var muestra = tabla.Filas.Take(5).Select(fila => (IReadOnlyList<string>)fila).ToList();
-        return ResultadoProveedorMaterial<VistaCargueDto>.Ok(new VistaCargueDto(tabla.Columnas, muestra, sugerido));
+        var comparacion = await CompararAsync(proveedorId, tabla, sugerido, cancellationToken);
+        return ResultadoProveedorMaterial<VistaCargueDto>.Ok(
+            new VistaCargueDto(tabla.Hojas, tabla.Hoja, tabla.Columnas, muestra, sugerido, comparacion.Filas, comparacion.Ausentes));
+    }
+
+    public async Task<ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>> ListarListasAsync(
+        int proveedorId,
+        CancellationToken cancellationToken)
+    {
+        if (!await _context.Proveedores.AsNoTracking().AnyAsync(item => item.Id == proveedorId, cancellationToken))
+        {
+            return ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>.NoEncontrado(MensajeProveedor);
+        }
+
+        var listas = await _context.ListasPrecioProveedor.AsNoTracking()
+            .Where(item => item.ProveedorId == proveedorId)
+            .OrderByDescending(item => item.FechaRegistro)
+            .Select(item => new ListaPrecioDto(item.Id, item.VigenteDesde, item.Archivo, item.FechaRegistro, item.ProductosNuevos, item.PreciosCambiados))
+            .ToListAsync(cancellationToken);
+        return ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>.Ok(listas);
+    }
+
+    public async Task<ResultadoProveedorMaterial<IReadOnlyList<HistorialPrecioProveedorDto>>> HistorialPrecioAsync(
+        int proveedorId,
+        int insumoId,
+        CancellationToken cancellationToken)
+    {
+        var historial = await _context.ProveedorMaterialHistorial.AsNoTracking()
+            .Where(item => item.ProveedorId == proveedorId && item.InsumoId == insumoId)
+            .OrderByDescending(item => item.Fecha)
+            .Select(item => new HistorialPrecioProveedorDto(item.Fecha, item.PrecioAnterior, item.PrecioNuevo, item.Lista.Archivo))
+            .ToListAsync(cancellationToken);
+        return ResultadoProveedorMaterial<IReadOnlyList<HistorialPrecioProveedorDto>>.Ok(historial);
     }
 
     public async Task<ResultadoProveedorMaterial<ResultadoCargueDto>> CargarProductosAsync(
@@ -57,6 +92,8 @@ public sealed partial class ProveedorMaterialServicio
         Stream archivo,
         string nombreArchivo,
         MapeoProductosDto mapeo,
+        DateOnly vigenteDesde,
+        int usuarioId,
         CancellationToken cancellationToken)
     {
         var proveedor = await _context.Proveedores.FirstOrDefaultAsync(item => item.Id == proveedorId, cancellationToken);
@@ -65,7 +102,7 @@ public sealed partial class ProveedorMaterialServicio
             return ResultadoProveedorMaterial<ResultadoCargueDto>.NoEncontrado(MensajeProveedor);
         }
 
-        if (!TryLeerTabla(archivo, nombreArchivo, out var tabla, out var error))
+        if (!TryLeerTabla(archivo, nombreArchivo, mapeo.Hoja, null, out var tabla, out var error))
         {
             return ResultadoProveedorMaterial<ResultadoCargueDto>.Invalido(error);
         }
@@ -76,6 +113,7 @@ public sealed partial class ProveedorMaterialServicio
             return ResultadoProveedorMaterial<ResultadoCargueDto>.Invalido(mensaje);
         }
 
+        var prefijo = await PrefijoProveedorAsync(proveedor, cancellationToken);
         var insumos = await _context.Insumos.ToListAsync(cancellationToken);
         var porCodigo = insumos
             .Where(insumo => !string.IsNullOrWhiteSpace(insumo.Codigo))
@@ -94,11 +132,14 @@ public sealed partial class ProveedorMaterialServicio
         var omitidos = 0;
         var avisos = new List<string>();
         var vistos = new HashSet<string>();
-        var pendientes = new List<(Insumo Insumo, decimal? Precio)>();
+        var pendientes = new List<(Insumo Insumo, decimal? Precio, string CodigoProveedor)>();
+        var siguiente = SiguienteNumero(porCodigo.Keys, prefijo);
+        var asignados = 0;
 
         foreach (var fila in tabla.Filas)
         {
             var codigo = Texto(fila, columnas.Codigo, 30);
+            var codigoProveedor = Texto(fila, columnas.CodigoProveedor, 60);
             var descripcion = Texto(fila, columnas.Descripcion, 500);
             var unidad = Texto(fila, columnas.Unidad, 30);
             var precioTexto = Texto(fila, columnas.Precio, 40);
@@ -132,8 +173,7 @@ public sealed partial class ProveedorMaterialServicio
             {
                 porCodigo.TryGetValue(Clave(codigo), out insumo);
             }
-
-            if (insumo is null && descripcion.Length > 0)
+            else if (descripcion.Length > 0)
             {
                 porDescripcion.TryGetValue(Clave(descripcion), out insumo);
             }
@@ -147,10 +187,16 @@ public sealed partial class ProveedorMaterialServicio
                     continue;
                 }
 
+                var asignado = codigo.Length > 0 ? codigo : NuevoCodigo(prefijo, ref siguiente, porCodigo);
+                if (codigo.Length == 0)
+                {
+                    asignados++;
+                }
+
                 var unidadUso = unidad.Length == 0 ? "UND" : unidad;
                 insumo = new Insumo
                 {
-                    Codigo = codigo.Length == 0 ? null : codigo,
+                    Codigo = asignado,
                     Descripcion = descripcion,
                     Tipo = TipoInsumo.Material,
                     UnidadCompra = unidadUso,
@@ -162,25 +208,55 @@ public sealed partial class ProveedorMaterialServicio
                     Activo = true
                 };
                 _context.Insumos.Add(insumo);
-                if (codigo.Length > 0)
-                {
-                    porCodigo[Clave(codigo)] = insumo;
-                }
-
+                porCodigo[Clave(asignado)] = insumo;
                 porDescripcion[Clave(descripcion)] = insumo;
                 nuevos++;
             }
-            else if (!insumo.Activo)
+            else
             {
-                insumo.Activo = true;
+                if (!insumo.Activo)
+                {
+                    insumo.Activo = true;
+                }
+
+                if (string.IsNullOrWhiteSpace(insumo.Codigo))
+                {
+                    var asignado = codigo.Length > 0 ? codigo : NuevoCodigo(prefijo, ref siguiente, porCodigo);
+                    if (codigo.Length == 0)
+                    {
+                        asignados++;
+                    }
+
+                    insumo.Codigo = asignado;
+                    porCodigo[Clave(asignado)] = insumo;
+                }
             }
 
-            pendientes.Add((insumo, precio));
+            pendientes.Add((insumo, precio, codigoProveedor));
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
-        foreach (var (insumo, precio) in pendientes)
+        _context.OmitirAuditoriaDetallada = true;
+        try
         {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _context.OmitirAuditoriaDetallada = false;
+        }
+
+        var lista = new ListaPrecioProveedor
+        {
+            ProveedorId = proveedorId,
+            VigenteDesde = vigenteDesde,
+            Archivo = Path.GetFileName(nombreArchivo),
+            UsuarioId = usuarioId,
+            FechaRegistro = DateTime.UtcNow
+        };
+        var vistosInsumo = new HashSet<int>();
+        foreach (var (insumo, precio, codigoProveedor) in pendientes)
+        {
+            vistosInsumo.Add(insumo.Id);
             if (precio is not decimal precioOferta)
             {
                 continue;
@@ -190,8 +266,25 @@ public sealed partial class ProveedorMaterialServicio
             {
                 if (oferta.Precio != precioOferta)
                 {
+                    _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                    {
+                        ProveedorId = proveedorId,
+                        InsumoId = insumo.Id,
+                        PrecioAnterior = oferta.Precio,
+                        PrecioNuevo = precioOferta,
+                        Lista = lista,
+                        Fecha = lista.FechaRegistro
+                    });
                     oferta.Precio = precioOferta;
                     preciosActualizados++;
+                    lista.PreciosCambiados++;
+                }
+
+                oferta.Activo = true;
+                oferta.FechaPrecio = lista.FechaRegistro;
+                if (codigoProveedor.Length > 0)
+                {
+                    oferta.CodigoProveedor = codigoProveedor;
                 }
             }
             else
@@ -200,24 +293,152 @@ public sealed partial class ProveedorMaterialServicio
                 {
                     ProveedorId = proveedorId,
                     InsumoId = insumo.Id,
-                    Precio = precioOferta
+                    Precio = precioOferta,
+                    CodigoProveedor = codigoProveedor.Length == 0 ? null : codigoProveedor,
+                    Activo = true,
+                    FechaPrecio = lista.FechaRegistro
                 };
                 _context.ProveedorMateriales.Add(creada);
+                _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                {
+                    ProveedorId = proveedorId,
+                    InsumoId = insumo.Id,
+                    PrecioAnterior = null,
+                    PrecioNuevo = precioOferta,
+                    Lista = lista,
+                    Fecha = lista.FechaRegistro
+                });
                 ofertas[insumo.Id] = creada;
                 preciosNuevos++;
+                lista.ProductosNuevos++;
             }
         }
 
+        foreach (var oferta in ofertas.Values.Where(item => item.Activo && !vistosInsumo.Contains(item.InsumoId)))
+        {
+            oferta.Activo = false;
+        }
+
+        if (lista.ProductosNuevos > 0 || lista.PreciosCambiados > 0 || vistosInsumo.Count > 0)
+        {
+            _context.ListasPrecioProveedor.Add(lista);
+        }
+
+        if (asignados > 0)
+        {
+            avisos.Insert(0, $"Se asignaron {asignados} códigos con el prefijo {prefijo}.");
+        }
+
+        _context.Auditorias.Add(new Domain.Entidades.Auditoria
+        {
+            Fecha = DateTime.UtcNow,
+            Entidad = nameof(Proveedor),
+            EntidadId = proveedorId.ToString(CultureInfo.InvariantCulture),
+            Accion = AccionAuditoria.Importar,
+            CambiosJson = JsonSerializer.Serialize(new
+            {
+                productosNuevos = nuevos,
+                preciosNuevos,
+                preciosActualizados,
+                omitidos,
+                codigosAsignados = asignados
+            }),
+            Origen = "web"
+        });
+
         proveedor.MapeoProductos = JsonSerializer.Serialize(new MapeoProductosDto
         {
+            Hoja = tabla.Hoja.Trim(),
             Codigo = mapeo.Codigo.Trim(),
             Descripcion = mapeo.Descripcion.Trim(),
             Unidad = mapeo.Unidad.Trim(),
-            Precio = mapeo.Precio.Trim()
+            Precio = mapeo.Precio.Trim(),
+            CodigoProveedor = mapeo.CodigoProveedor.Trim()
         }, JsonMapeo);
-        await _context.SaveChangesAsync(cancellationToken);
+        _context.OmitirAuditoriaDetallada = true;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _context.OmitirAuditoriaDetallada = false;
+        }
+
         return ResultadoProveedorMaterial<ResultadoCargueDto>.Ok(
             new ResultadoCargueDto(nuevos, preciosNuevos, preciosActualizados, omitidos, avisos));
+    }
+
+    private async Task<(IReadOnlyList<FilaComparacionCargue> Filas, IReadOnlyList<ProductoAusenteCargue> Ausentes)> CompararAsync(
+        int proveedorId,
+        TablaCargue tabla,
+        MapeoProductosDto mapeo,
+        CancellationToken cancellationToken)
+    {
+        var columnas = Indices(tabla.Columnas, mapeo, out _);
+        if (columnas is null)
+        {
+            return ([], []);
+        }
+
+        var ofertas = await _context.ProveedorMateriales.AsNoTracking()
+            .Where(item => item.ProveedorId == proveedorId)
+            .Select(item => new { item.InsumoId, item.Insumo.Codigo, item.Insumo.Descripcion, item.Precio, item.Activo })
+            .ToListAsync(cancellationToken);
+        var porCodigo = ofertas
+            .Where(item => !string.IsNullOrWhiteSpace(item.Codigo))
+            .GroupBy(item => Clave(item.Codigo!))
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
+        var porDescripcion = ofertas
+            .GroupBy(item => Clave(item.Descripcion))
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
+        var vistos = new HashSet<int>();
+        var filas = new List<FilaComparacionCargue>();
+        foreach (var fila in tabla.Filas.Take(200))
+        {
+            var codigo = Texto(fila, columnas.Codigo, 30);
+            var descripcion = Texto(fila, columnas.Descripcion, 500);
+            var precioTexto = Texto(fila, columnas.Precio, 40);
+            decimal? precio = TryPrecio(precioTexto, out var valor) ? valor : null;
+            var anterior = codigo.Length > 0 && porCodigo.TryGetValue(Clave(codigo), out var porCod)
+                ? porCod
+                : descripcion.Length > 0 && porDescripcion.TryGetValue(Clave(descripcion), out var porDesc)
+                    ? porDesc
+                    : null;
+            if (anterior is not null)
+            {
+                vistos.Add(anterior.InsumoId);
+            }
+
+            string accion;
+            decimal? variacion = null;
+            if (anterior is null)
+            {
+                accion = "Nuevo";
+            }
+            else if (precio is null || precio == anterior.Precio)
+            {
+                accion = "SinCambio";
+            }
+            else
+            {
+                accion = precio > anterior.Precio ? "SubePrecio" : "BajaPrecio";
+                variacion = anterior.Precio == 0 ? null : decimal.Round((precio.Value - anterior.Precio) / anterior.Precio * 100m, 2);
+            }
+
+            if (codigo.Length == 0 && descripcion.Length == 0)
+            {
+                continue;
+            }
+
+            filas.Add(new FilaComparacionCargue(codigo, descripcion, precio, anterior?.Precio, accion, variacion));
+        }
+
+        var ausentes = ofertas
+            .Where(item => item.Activo && !vistos.Contains(item.InsumoId))
+            .Select(item => new ProductoAusenteCargue(item.InsumoId, item.Codigo ?? "", item.Descripcion, item.Precio))
+            .ToList();
+        return (filas, ausentes);
     }
 
     private static MapeoProductosDto LeerMapeo(string? json)
@@ -247,15 +468,17 @@ public sealed partial class ProveedorMaterialServicio
                 return columnas.First(columna => string.Equals(columna, guardada, StringComparison.OrdinalIgnoreCase));
             }
 
-            return columnas.FirstOrDefault(columna => sinonimos.Any(sinonimo => Clave(columna) == Clave(sinonimo))) ?? "";
+            return columnas.FirstOrDefault(columna => sinonimos.Any(sinonimo => Clave(columna).Contains(Clave(sinonimo)))) ?? "";
         }
 
         return new MapeoProductosDto
         {
+            Hoja = guardado.Hoja,
             Codigo = Elegir(guardado.Codigo, "codigo", "código", "cod", "sku", "referencia", "ref"),
             Descripcion = Elegir(guardado.Descripcion, "descripcion", "descripción", "producto", "nombre", "material", "item", "ítem"),
             Unidad = Elegir(guardado.Unidad, "unidad", "um", "und", "medida"),
-            Precio = Elegir(guardado.Precio, "precio", "valor", "lista", "pvp", "costo")
+            Precio = Elegir(guardado.Precio, "precio unitario", "precio", "valor", "lista", "pvp", "costo"),
+            CodigoProveedor = Elegir(guardado.CodigoProveedor, "código proveedor", "codigo proveedor", "cod proveedor", "referencia proveedor", "sku")
         };
     }
 
@@ -275,10 +498,12 @@ public sealed partial class ProveedorMaterialServicio
         var descripcion = Indice(mapeo.Descripcion);
         var unidad = Indice(mapeo.Unidad);
         var precio = Indice(mapeo.Precio);
+        var codigoProveedor = Indice(mapeo.CodigoProveedor);
         if ((mapeo.Codigo.Trim().Length > 0 && codigo < 0) ||
             (mapeo.Descripcion.Trim().Length > 0 && descripcion < 0) ||
             (mapeo.Unidad.Trim().Length > 0 && unidad < 0) ||
-            (mapeo.Precio.Trim().Length > 0 && precio < 0))
+            (mapeo.Precio.Trim().Length > 0 && precio < 0) ||
+            (mapeo.CodigoProveedor.Trim().Length > 0 && codigoProveedor < 0))
         {
             mensaje = "El archivo no tiene alguna de las columnas del mapeo guardado.";
             return null;
@@ -291,17 +516,17 @@ public sealed partial class ProveedorMaterialServicio
         }
 
         mensaje = "";
-        return new ColumnasCargue(codigo, descripcion, unidad, precio);
+        return new ColumnasCargue(codigo, descripcion, unidad, precio, codigoProveedor);
     }
 
-    private static bool TryLeerTabla(Stream archivo, string nombreArchivo, out TablaCargue tabla, out string error)
+    private static bool TryLeerTabla(Stream archivo, string nombreArchivo, string? hojaPedida, string? hojaGuardada, out TablaCargue tabla, out string error)
     {
-        tabla = new TablaCargue([], []);
+        tabla = new TablaCargue([], "", [], []);
         error = "";
         var extension = Path.GetExtension(nombreArchivo).ToLowerInvariant();
         try
         {
-            tabla = extension is ".csv" or ".txt" ? LeerTexto(archivo) : LeerExcel(archivo);
+            tabla = extension is ".csv" or ".txt" ? LeerTexto(archivo) : LeerExcel(archivo, hojaPedida, hojaGuardada);
         }
         catch (Exception)
         {
@@ -324,21 +549,23 @@ public sealed partial class ProveedorMaterialServicio
         return true;
     }
 
-    private static TablaCargue LeerExcel(Stream archivo)
+    private static TablaCargue LeerExcel(Stream archivo, string? hojaPedida, string? hojaGuardada)
     {
         using var libro = new XLWorkbook(archivo);
-        var hoja = libro.Worksheets.First();
+        var nombres = libro.Worksheets.Select(item => item.Name).ToList();
+        var hoja = ElegirHoja(libro, hojaPedida, hojaGuardada);
         var usada = hoja.RangeUsed();
         if (usada is null)
         {
-            return new TablaCargue([], []);
+            return new TablaCargue(nombres, hoja.Name, [], []);
         }
 
+        var encabezado = FilaEncabezado(hoja, usada);
         var titulos = new List<string>();
         var vistos = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (var columna = 1; columna <= usada.ColumnCount(); columna++)
         {
-            var titulo = hoja.Cell(usada.FirstRow().RowNumber(), usada.FirstColumn().ColumnNumber() + columna - 1).GetString().Trim();
+            var titulo = hoja.Cell(encabezado, usada.FirstColumn().ColumnNumber() + columna - 1).GetString().Trim();
             if (titulo.Length == 0)
             {
                 titulo = $"Columna {columna}";
@@ -350,7 +577,7 @@ public sealed partial class ProveedorMaterialServicio
         }
 
         var filas = new List<IReadOnlyList<string>>();
-        for (var fila = usada.FirstRow().RowNumber() + 1; fila <= usada.LastRow().RowNumber(); fila++)
+        for (var fila = encabezado + 1; fila <= usada.LastRow().RowNumber(); fila++)
         {
             var celdas = new List<string>();
             for (var columna = 0; columna < titulos.Count; columna++)
@@ -365,7 +592,107 @@ public sealed partial class ProveedorMaterialServicio
             }
         }
 
-        return new TablaCargue(titulos, filas);
+        return new TablaCargue(nombres, hoja.Name, titulos, filas);
+    }
+
+    private static IXLWorksheet ElegirHoja(XLWorkbook libro, string? hojaPedida, string? hojaGuardada)
+    {
+        IXLWorksheet? PorNombre(string? nombre) =>
+            string.IsNullOrWhiteSpace(nombre)
+                ? null
+                : libro.Worksheets.FirstOrDefault(item =>
+                    string.Equals(item.Name.Trim(), nombre.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (PorNombre(hojaPedida) is { } pedida)
+        {
+            return pedida;
+        }
+
+        if (PorNombre(hojaGuardada) is { } guardada)
+        {
+            return guardada;
+        }
+
+        var porNombre = libro.Worksheets.FirstOrDefault(item =>
+        {
+            var nombre = Clave(item.Name);
+            return nombre.Contains("material") || nombre.Contains("producto");
+        });
+        if (porNombre is not null)
+        {
+            return porNombre;
+        }
+
+        var mejor = libro.Worksheets.First();
+        var puntajeMejor = -1;
+        foreach (var candidata in libro.Worksheets)
+        {
+            var usada = candidata.RangeUsed();
+            var puntaje = usada is null ? 0 : PuntajeEncabezado(candidata, usada);
+            if (puntaje > puntajeMejor)
+            {
+                puntajeMejor = puntaje;
+                mejor = candidata;
+            }
+        }
+
+        return mejor;
+    }
+
+    private static int PuntajeEncabezado(IXLWorksheet hoja, IXLRange usada)
+    {
+        var inicio = usada.FirstRow().RowNumber();
+        var fin = Math.Min(usada.LastRow().RowNumber(), inicio + 20);
+        var mejor = 0;
+        for (var fila = inicio; fila <= fin; fila++)
+        {
+            var puntaje = 0;
+            for (var columna = usada.FirstColumn().ColumnNumber(); columna <= usada.LastColumn().ColumnNumber(); columna++)
+            {
+                if (EsTitulo(Clave(hoja.Cell(fila, columna).GetString())))
+                {
+                    puntaje++;
+                }
+            }
+
+            if (puntaje > mejor)
+            {
+                mejor = puntaje;
+            }
+        }
+
+        return mejor;
+    }
+
+    private static bool EsTitulo(string texto) =>
+        texto.Contains("descripcion") || texto.Contains("descripción") || texto.Contains("unidad") ||
+        texto.Contains("precio") || texto.Contains("codigo") || texto.Contains("código") || texto == "tipo";
+
+    private static int FilaEncabezado(IXLWorksheet hoja, IXLRange usada)
+    {
+        var inicio = usada.FirstRow().RowNumber();
+        var fin = Math.Min(usada.LastRow().RowNumber(), inicio + 20);
+        var mejor = inicio;
+        var puntajeMejor = 0;
+        for (var fila = inicio; fila <= fin; fila++)
+        {
+            var puntaje = 0;
+            for (var columna = usada.FirstColumn().ColumnNumber(); columna <= usada.LastColumn().ColumnNumber(); columna++)
+            {
+                if (EsTitulo(Clave(hoja.Cell(fila, columna).GetString())))
+                {
+                    puntaje++;
+                }
+            }
+
+            if (puntaje > puntajeMejor)
+            {
+                puntajeMejor = puntaje;
+                mejor = fila;
+            }
+        }
+
+        return puntajeMejor >= 2 ? mejor : inicio;
     }
 
     private static string TextoCelda(IXLCell celda)
@@ -392,7 +719,7 @@ public sealed partial class ProveedorMaterialServicio
             .ToList();
         if (lineas.Count == 0)
         {
-            return new TablaCargue([], []);
+            return new TablaCargue([], "", [], []);
         }
 
         var separador = lineas[0].Count(caracter => caracter == ';') >= lineas[0].Count(caracter => caracter == ',')
@@ -401,7 +728,7 @@ public sealed partial class ProveedorMaterialServicio
             : lineas[0].Contains('\t') ? '\t' : ',';
         var titulos = Partir(lineas[0], separador);
         var filas = lineas.Skip(1).Select(linea => (IReadOnlyList<string>)Partir(linea, separador)).ToList();
-        return new TablaCargue(titulos, filas);
+        return new TablaCargue([], "", titulos, filas);
     }
 
     private static List<string> Partir(string linea, char separador) =>
@@ -416,6 +743,72 @@ public sealed partial class ProveedorMaterialServicio
 
         var texto = fila[indice].Trim();
         return texto.Length <= maximo ? texto : texto[..maximo];
+    }
+
+    private async Task<string> PrefijoProveedorAsync(Proveedor proveedor, CancellationToken cancellationToken)
+    {
+        var propio = Letras(proveedor.Nombre);
+        if (propio.Length == 0)
+        {
+            return "P" + proveedor.Id.ToString(CultureInfo.InvariantCulture);
+        }
+
+        var nombres = await _context.Proveedores.AsNoTracking()
+            .Where(item => item.Id != proveedor.Id)
+            .Select(item => item.Nombre)
+            .ToListAsync(cancellationToken);
+        var prefijo = nombres.Any(nombre => Letras(nombre) == propio)
+            ? propio + proveedor.Id.ToString(CultureInfo.InvariantCulture)
+            : propio;
+        return prefijo.Length <= 20 ? prefijo : prefijo[..20];
+    }
+
+    private static string Letras(string nombre)
+    {
+        var limpio = new string(nombre.Normalize(NormalizationForm.FormD)
+            .Where(caracter => CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark && char.IsLetterOrDigit(caracter))
+            .ToArray())
+            .ToUpperInvariant();
+        if (limpio.Length == 0)
+        {
+            return "";
+        }
+
+        return limpio.Length <= 6 ? limpio : limpio[..6];
+    }
+
+    private static int SiguienteNumero(IEnumerable<string> claves, string prefijo)
+    {
+        var marca = Clave(prefijo) + "-";
+        var maximo = 0;
+        foreach (var clave in claves)
+        {
+            if (!clave.StartsWith(marca, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var resto = clave[marca.Length..];
+            if (resto.Length > 0 && resto.All(char.IsDigit) && int.TryParse(resto, NumberStyles.None, CultureInfo.InvariantCulture, out var numero) && numero > maximo)
+            {
+                maximo = numero;
+            }
+        }
+
+        return maximo + 1;
+    }
+
+    private static string NuevoCodigo(string prefijo, ref int siguiente, Dictionary<string, Insumo> porCodigo)
+    {
+        string codigo;
+        do
+        {
+            codigo = prefijo + "-" + siguiente.ToString("D4", CultureInfo.InvariantCulture);
+            siguiente++;
+        }
+        while (porCodigo.ContainsKey(Clave(codigo)));
+
+        return codigo;
     }
 
     private static string Clave(string texto) => texto.Trim().ToLowerInvariant();
@@ -468,7 +861,11 @@ public sealed partial class ProveedorMaterialServicio
         return decimal.TryParse(texto, NumberStyles.Number, CultureInfo.InvariantCulture, out precio) && precio > 0;
     }
 
-    private sealed record ColumnasCargue(int Codigo, int Descripcion, int Unidad, int Precio);
+    private sealed record ColumnasCargue(int Codigo, int Descripcion, int Unidad, int Precio, int CodigoProveedor);
 
-    private sealed record TablaCargue(IReadOnlyList<string> Columnas, IReadOnlyList<IReadOnlyList<string>> Filas);
+    private sealed record TablaCargue(
+        IReadOnlyList<string> Hojas,
+        string Hoja,
+        IReadOnlyList<string> Columnas,
+        IReadOnlyList<IReadOnlyList<string>> Filas);
 }

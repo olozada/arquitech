@@ -12,6 +12,28 @@ public class Factura
 
     public string? OrdenCompra { get; set; }
 
+    public OrigenFactura Origen { get; set; } = OrigenFactura.Manual;
+
+    public string? Cufe { get; set; }
+
+    public string? FacturaElectronicaRef { get; set; }
+
+    public decimal Subtotal { get; set; }
+
+    public decimal Iva { get; set; }
+
+    public decimal Total { get; set; }
+
+    public EstadoConciliacionFactura Estado { get; set; } = EstadoConciliacionFactura.PendienteCruce;
+
+    public decimal? ToleranciaAplicada { get; set; }
+
+    public string? JustificacionAprobacion { get; set; }
+
+    public int? AprobadaPorId { get; set; }
+
+    public DateTime? AprobadaEn { get; set; }
+
     public string? Observacion { get; set; }
 
     public byte[] RowVersion { get; set; } = [];
@@ -27,6 +49,8 @@ public class Factura
     public Usuario? UsuarioRegistro { get; set; }
 
     public ICollection<FacturaDetalle> Detalles { get; set; } = new List<FacturaDetalle>();
+
+    public ICollection<FacturaOrdenCompra> OrdenesCompra { get; set; } = new List<FacturaOrdenCompra>();
 }
 
 public class FacturaDetalle
@@ -49,7 +73,17 @@ public class FacturaDetalle
 
     public decimal Subtotal { get; set; }
 
+    public int? OrdenCompraDetalleId { get; set; }
+
+    public ResultadoCruceLinea? ResultadoCruce { get; set; }
+
+    public decimal? DiferenciaPrecio { get; set; }
+
+    public decimal? DiferenciaCantidad { get; set; }
+
     public Factura Factura { get; set; } = null!;
+
+    public OrdenCompraDetalle? OrdenCompraDetalle { get; set; }
 
     public Construccion Construccion { get; set; } = null!;
 

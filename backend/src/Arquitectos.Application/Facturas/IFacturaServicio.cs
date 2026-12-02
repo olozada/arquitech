@@ -11,7 +11,8 @@ public interface IFacturaServicio
         string? nombreProveedor,
         int pagina,
         int tamano,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        int? estado = null);
 
     Task<ResultadoFactura<FacturaDto>> ObtenerAsync(int id, CancellationToken cancellationToken);
 
@@ -55,4 +56,14 @@ public interface IFacturaServicio
         int? construccionId,
         bool agrupado,
         CancellationToken cancellationToken);
+
+    Task<ResultadoFactura<IReadOnlyList<Application.Compras.PrecargaFacturaDto>>> PrecargaAsync(
+        IReadOnlyList<int> ordenesCompraIds,
+        CancellationToken cancellationToken);
+
+    Task<ResultadoFactura<FacturaDto>> CruzarAsync(int id, CancellationToken cancellationToken);
+
+    Task<ResultadoFactura<FacturaDto>> AprobarAsync(int id, string justificacion, int usuarioId, CancellationToken cancellationToken);
+
+    Task<ResultadoFactura<FacturaDto>> RechazarAsync(int id, string motivo, int usuarioId, CancellationToken cancellationToken);
 }

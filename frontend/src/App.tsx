@@ -15,6 +15,9 @@ const CatalogoCrud = lazy(() =>
 const MaterialesProveedor = lazy(() =>
   import('./paginas/MaterialesProveedor').then((modulo) => ({ default: modulo.MaterialesProveedor })),
 )
+const CargueProductos = lazy(() =>
+  import('./paginas/CargueProductos').then((modulo) => ({ default: modulo.CargueProductos })),
+)
 const ListadoActas = lazy(() =>
   import('./paginas/ListadoActas').then((modulo) => ({ default: modulo.ListadoActas })),
 )
@@ -56,9 +59,21 @@ const ManoObraPresupuesto = lazy(() =>
   import('./paginas/ManoObraPresupuesto').then((modulo) => ({ default: modulo.ManoObraPresupuesto })),
 )
 const Apus = lazy(() => import('./paginas/Apus').then((modulo) => ({ default: modulo.Apus })))
+const ListadoOrdenesCompra = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ListadoOrdenesCompra })))
+const EditorOrdenCompra = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.EditorOrdenCompra })))
+const PendientesRecepcion = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.PendientesRecepcion })))
+const TomaRecepcion = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.TomaRecepcion })))
+const FacturasElectronicas = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.FacturasElectronicas })))
+const ImportarFacturaElectronica = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ImportarFacturaElectronica })))
+const ParametrosCompras = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ParametrosCompras })))
+const ListasPrecio = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ListasPrecio })))
 
 function Inicio() {
   const { sesion } = useSesion()
+  if (sesion?.tipoUsuario === 'Almacenista') {
+    return <Navigate to="/compras/recepciones" replace />
+  }
+
   if (!esAdministrador(sesion?.tipoUsuario)) {
     return <Navigate to="/actas" replace />
   }
@@ -108,6 +123,7 @@ export function App() {
             ))}
             <Route path="admin/materiales" element={<Navigate to="/presupuesto/insumos" replace />} />
             <Route path="admin/proveedores-materiales" element={<MaterialesProveedor />} />
+            <Route path="admin/cargue-productos" element={<CargueProductos />} />
             <Route path="admin/usuarios" element={<Usuarios />} />
             <Route path="admin/auditoria" element={<Auditoria />} />
             <Route path="cuenta/contrasena" element={<CambiarContrasena />} />
@@ -128,6 +144,15 @@ export function App() {
             <Route path="presupuesto/mano-obra" element={<ManoObraPresupuesto />} />
             <Route path="presupuesto/apu/:id" element={<Apus />} />
             <Route path="presupuesto/apu" element={<Apus />} />
+            <Route path="compras/ordenes" element={<ListadoOrdenesCompra />} />
+            <Route path="compras/ordenes/nueva" element={<EditorOrdenCompra />} />
+            <Route path="compras/ordenes/:id" element={<EditorOrdenCompra />} />
+            <Route path="compras/recepciones" element={<PendientesRecepcion />} />
+            <Route path="compras/recepciones/:ordenId" element={<TomaRecepcion />} />
+            <Route path="compras/facturas-electronicas" element={<FacturasElectronicas />} />
+            <Route path="compras/facturas-electronicas/:referencia" element={<ImportarFacturaElectronica />} />
+            <Route path="admin/parametros-compras" element={<ParametrosCompras />} />
+            <Route path="admin/listas-precio" element={<ListasPrecio />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

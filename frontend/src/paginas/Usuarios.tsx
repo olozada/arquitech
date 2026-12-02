@@ -38,6 +38,7 @@ type Usuario = {
   tipoUsuario: string
   activo: boolean
   perfilId: number | null
+  construccionIds?: number[]
 }
 
 type TipoUsuario = {
@@ -67,6 +68,7 @@ export function Usuarios() {
   const { sesion } = useSesion()
   const consultas = useQueryClient()
   const [seleccionId, setSeleccionId] = useState<number | null>(null)
+  const [obras, setObras] = useState<number[]>([])
   const [pestana, setPestana] = useState<'usuarios' | 'dispositivos'>('usuarios')
   const {
     register,
@@ -80,6 +82,11 @@ export function Usuarios() {
     defaultValues: vacios,
   })
 
+  const obrasCatalogo = useQuery({
+    queryKey: ['construcciones-usuario'],
+    queryFn: async () => (await cliente.get<{ id: number; descripcion: string }[]>('/api/construcciones')).data,
+    enabled: sesion?.tipoUsuario === 'Administrador',
+  })
   const tipos = useQuery({
     queryKey: ['tipos-usuario'],
     queryFn: async () => {
@@ -107,6 +114,7 @@ export function Usuarios() {
         password: valores.password.trim() === '' ? null : valores.password,
         tipoUsuarioId: Number(valores.tipoUsuarioId),
         perfilId: valores.perfilId ? Number(valores.perfilId) : null,
+        construccionIds: obras,
       }
       if (seleccionId == null) {
         const { data } = await cliente.post<Usuario>('/api/usuarios', cuerpo)
@@ -119,6 +127,7 @@ export function Usuarios() {
     onSuccess: async () => {
       await consultas.invalidateQueries({ queryKey: ['usuarios'] })
       setSeleccionId(null)
+      setObras([])
       reset(vacios)
       await Swal.fire({ icon: 'success', title: '¡Finalizado!', confirmButtonColor: '#1abb9c' })
     },
@@ -200,10 +209,12 @@ export function Usuarios() {
       tipoUsuarioId: String(registro.tipoUsuarioId),
       perfilId: registro.perfilId ? String(registro.perfilId) : '',
     })
+    setObras(registro.construccionIds ?? [])
   }
 
   function cancelar() {
     setSeleccionId(null)
+    setObras([])
     reset(vacios)
   }
 
@@ -357,6 +368,17 @@ export function Usuarios() {
           </Form.Select>
           <Form.Control.Feedback type="invalid">{errors.tipoUsuarioId?.message}</Form.Control.Feedback>
         </Form.Group>
+        {(tipoSeleccionado === '2' || tipoSeleccionado === '4' || tipoSeleccionado === '5') && (
+          <Form.Group className="mb-3" controlId="usuario-obras">
+            <Form.Label>Obras</Form.Label>
+            <Form.Select multiple value={obras.map(String)} onChange={(evento) => setObras(Array.from(evento.target.selectedOptions).map((opcion) => Number(opcion.value)))}>
+              {(obrasCatalogo.data ?? []).map((obra) => (
+                <option key={obra.id} value={obra.id}>{obra.descripcion}</option>
+              ))}
+            </Form.Select>
+            {tipoSeleccionado !== '5' && <Form.Text>Obras cuyas órdenes de compra puede consultar.</Form.Text>}
+          </Form.Group>
+        )}
         {recursoPerfil && (
           <Form.Group className="mb-3" controlId="usuario-perfil">
             <Form.Label>Persona del perfil *</Form.Label>

@@ -135,6 +135,12 @@ public class ProveedorMaterial
 
     public decimal Precio { get; set; }
 
+    public string? CodigoProveedor { get; set; }
+
+    public bool Activo { get; set; } = true;
+
+    public DateTime? FechaPrecio { get; set; }
+
     public Proveedor Proveedor { get; set; } = null!;
 
     public Insumo Insumo { get; set; } = null!;

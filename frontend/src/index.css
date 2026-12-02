@@ -573,6 +573,21 @@ a {
   font-weight: 600;
 }
 
+.tabla-productos {
+  font-size: 0.82rem;
+}
+
+.tabla-productos .col-codigo {
+  width: 12rem;
+  min-width: 12rem;
+  white-space: nowrap;
+}
+
+.tabla-productos .col-precio {
+  width: 8rem;
+  white-space: nowrap;
+}
+
 .catalogo-tabla .reporte-total th {
   background: #e8f8f5;
   color: #0f766e;

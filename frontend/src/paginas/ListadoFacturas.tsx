@@ -125,6 +125,8 @@ export function ListadoFacturas() {
                 <th>Fecha</th>
                 <th>Proveedor</th>
                 <th>Orden de compra</th>
+                <th>Estado</th>
+                <th>Origen</th>
                 <th>Comentarios</th>
                 <th className="text-end">Total</th>
                 <th className="text-end">Acciones</th>
@@ -137,6 +139,8 @@ export function ListadoFacturas() {
                   <td className="text-nowrap">{fecha(factura.fecha)}</td>
                   <td>{factura.proveedor}</td>
                   <td>{factura.ordenCompra ?? ''}</td>
+                  <td>{factura.estado ?? ''}</td>
+                  <td>{factura.origen ?? ''}</td>
                   <td>{factura.observacion ?? ''}</td>
                   <td className="text-end text-nowrap">{dinero(factura.total)}</td>
                   <td>

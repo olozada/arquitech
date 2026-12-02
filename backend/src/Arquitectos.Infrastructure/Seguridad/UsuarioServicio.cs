@@ -47,7 +47,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
                 usuario.Activo,
                 usuario.ArquitectoId ?? usuario.ContratistaId ?? usuario.RevisorId))
             .ToListAsync(cancellationToken);
-        return new PaginaDto<UsuarioDto>(items, total, paginaOk, tamanoOk);
+        return new PaginaDto<UsuarioDto>(await ConObrasAsync(items, cancellationToken), total, paginaOk, tamanoOk);
     }
 
     public async Task<IReadOnlyList<TipoUsuarioDto>> ListarTiposAsync(CancellationToken cancellationToken)
@@ -61,18 +61,24 @@ public sealed class UsuarioServicio : IUsuarioServicio
 
     public async Task<UsuarioDto?> ObtenerAsync(int id, CancellationToken cancellationToken)
     {
-        return await _context.Usuarios
+        var usuario = await _context.Usuarios
             .AsNoTracking()
-            .Where(usuario => usuario.Id == id)
-            .Select(usuario => new UsuarioDto(
-                usuario.Id,
-                usuario.NombreUsuario,
-                usuario.Nombre,
-                usuario.TipoUsuarioId,
-                usuario.TipoUsuario.Nombre,
-                usuario.Activo,
-                usuario.ArquitectoId ?? usuario.ContratistaId ?? usuario.RevisorId))
+            .Where(item => item.Id == id)
+            .Select(item => new UsuarioDto(
+                item.Id,
+                item.NombreUsuario,
+                item.Nombre,
+                item.TipoUsuarioId,
+                item.TipoUsuario.Nombre,
+                item.Activo,
+                item.ArquitectoId ?? item.ContratistaId ?? item.RevisorId))
             .SingleOrDefaultAsync(cancellationToken);
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        return (await ConObrasAsync([usuario], cancellationToken)).Single();
     }
 
     public async Task<ResultadoUsuario<UsuarioDto>> CrearAsync(
@@ -85,6 +91,12 @@ public sealed class UsuarioServicio : IUsuarioServicio
         if (perfil.Error is not null)
         {
             return ResultadoUsuario<UsuarioDto>.Invalido(perfil.Error);
+        }
+
+        var obras = MensajeObras(solicitud.TipoUsuarioId, solicitud.ConstruccionIds);
+        if (obras is not null)
+        {
+            return ResultadoUsuario<UsuarioDto>.Invalido(obras);
         }
 
         var inactivo = await _context.Usuarios
@@ -109,6 +121,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
                 return ResultadoUsuario<UsuarioDto>.Conflicto(MensajesUsuario.Duplicado);
             }
 
+            await AsignarObrasAsync(inactivo.Id, solicitud.TipoUsuarioId, solicitud.ConstruccionIds, cancellationToken);
             return ResultadoUsuario<UsuarioDto>.Ok(await MapearAsync(inactivo.Id, cancellationToken));
         }
 
@@ -135,6 +148,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
             return ResultadoUsuario<UsuarioDto>.Conflicto(MensajesUsuario.Duplicado);
         }
 
+        await AsignarObrasAsync(entidad.Id, solicitud.TipoUsuarioId, solicitud.ConstruccionIds, cancellationToken);
         return ResultadoUsuario<UsuarioDto>.Ok(await MapearAsync(entidad.Id, cancellationToken));
     }
 
@@ -169,6 +183,12 @@ public sealed class UsuarioServicio : IUsuarioServicio
             return ResultadoUsuario<UsuarioDto>.Invalido(perfil.Error);
         }
 
+        var obras = MensajeObras(solicitud.TipoUsuarioId, solicitud.ConstruccionIds);
+        if (obras is not null)
+        {
+            return ResultadoUsuario<UsuarioDto>.Invalido(obras);
+        }
+
         entidad.NombreUsuario = nombreUsuario;
         entidad.Nombre = solicitud.Nombre.Trim();
         entidad.TipoUsuarioId = solicitud.TipoUsuarioId;
@@ -200,6 +220,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
             await _revocacion.RevocarUsuarioAsync(entidad.Id, cancellationToken);
         }
 
+        await AsignarObrasAsync(entidad.Id, solicitud.TipoUsuarioId, solicitud.ConstruccionIds, cancellationToken);
         return ResultadoUsuario<UsuarioDto>.Ok(await MapearAsync(entidad.Id, cancellationToken));
     }
 
@@ -261,6 +282,52 @@ public sealed class UsuarioServicio : IUsuarioServicio
         usuario.DebeCambiarContrasena = false;
         await _context.SaveChangesAsync(cancellationToken);
         return ResultadoUsuario<bool>.Ok(true);
+    }
+
+    private static readonly int[] PerfilesConObras =
+        [PerfilesUsuario.Almacenista, PerfilesUsuario.Arquitecto, PerfilesUsuario.Revisor];
+
+    private static string? MensajeObras(int tipoUsuarioId, List<int> construccionIds) =>
+        tipoUsuarioId == PerfilesUsuario.Almacenista && construccionIds.Count == 0
+            ? "El almacenista debe tener al menos una obra."
+            : null;
+
+    private async Task<List<UsuarioDto>> ConObrasAsync(List<UsuarioDto> usuarios, CancellationToken cancellationToken)
+    {
+        if (usuarios.Count == 0)
+        {
+            return usuarios;
+        }
+
+        var ids = usuarios.Select(item => item.Id).ToArray();
+        var obras = await _context.UsuarioConstrucciones.AsNoTracking()
+            .Where(item => ids.Contains(item.UsuarioId))
+            .ToListAsync(cancellationToken);
+        return usuarios.Select(usuario => usuario with
+        {
+            ConstruccionIds = obras.Where(item => item.UsuarioId == usuario.Id).Select(item => item.ConstruccionId).ToArray()
+        }).ToList();
+    }
+
+    private async Task AsignarObrasAsync(int usuarioId, int tipoUsuarioId, List<int> construccionIds, CancellationToken cancellationToken)
+    {
+        var actuales = await _context.UsuarioConstrucciones.Where(item => item.UsuarioId == usuarioId).ToListAsync(cancellationToken);
+        _context.UsuarioConstrucciones.RemoveRange(actuales);
+        if (!PerfilesConObras.Contains(tipoUsuarioId))
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
+        foreach (var construccionId in construccionIds.Distinct())
+        {
+            if (await _context.Construcciones.AnyAsync(item => item.Id == construccionId, cancellationToken))
+            {
+                _context.UsuarioConstrucciones.Add(new UsuarioConstruccion { UsuarioId = usuarioId, ConstruccionId = construccionId });
+            }
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<(int? Id, string? Error)> ValidarPerfilAsync(

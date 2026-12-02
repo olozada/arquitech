@@ -1,3 +1,5 @@
+using Arquitectos.Domain.Entidades;
+
 namespace Arquitectos.Application.Facturas;
 
 public sealed class CrearFacturaSolicitud
@@ -13,6 +15,16 @@ public sealed class CrearFacturaSolicitud
     public string? Observacion { get; set; }
 
     public List<LineaFacturaSolicitud> Detalles { get; set; } = [];
+
+    public List<int> OrdenesCompraIds { get; set; } = [];
+
+    public decimal Subtotal { get; set; }
+
+    public decimal Iva { get; set; }
+
+    public decimal Total { get; set; }
+
+    public OrigenFactura Origen { get; set; } = OrigenFactura.Manual;
 
     public string? RowVersion { get; set; }
 }
@@ -30,6 +42,8 @@ public sealed class LineaFacturaSolicitud
     public decimal Precio { get; set; }
 
     public string Descripcion { get; set; } = "";
+
+    public int? OrdenCompraDetalleId { get; set; }
 }
 
 public sealed record FacturaResumenDto(
@@ -39,7 +53,9 @@ public sealed record FacturaResumenDto(
     string Proveedor,
     string? OrdenCompra,
     string? Observacion,
-    decimal Total);
+    decimal Total,
+    string Estado = "Aprobada",
+    string Origen = "Manual");
 
 public sealed record ConsultaFacturasDto(
     IReadOnlyList<FacturaResumenDto> Items,
@@ -60,7 +76,11 @@ public sealed record LineaFacturaDto(
     decimal Cantidad,
     decimal Precio,
     string Descripcion,
-    decimal Subtotal);
+    decimal Subtotal,
+    int? OrdenCompraDetalleId = null,
+    string? ResultadoCruce = null,
+    decimal? DiferenciaPrecio = null,
+    decimal? DiferenciaCantidad = null);
 
 public sealed record FacturaDto(
     int Id,
@@ -74,7 +94,13 @@ public sealed record FacturaDto(
     int? UsuarioRegistroId,
     decimal Total,
     IReadOnlyList<LineaFacturaDto> Detalles,
-    string RowVersion);
+    string RowVersion,
+    decimal SubtotalDocumento = 0,
+    decimal Iva = 0,
+    string Estado = "Aprobada",
+    string Origen = "Manual",
+    string? JustificacionAprobacion = null,
+    IReadOnlyList<int>? OrdenesCompraIds = null);
 
 public sealed record ItemFacturaInformeDto(
     int? FacturaId,

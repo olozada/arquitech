@@ -12,7 +12,18 @@ public sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.Property(f => f.Numero).HasMaxLength(30).IsRequired();
         builder.Property(f => f.Fecha).HasColumnType("date");
         builder.Property(f => f.OrdenCompra).HasMaxLength(50);
+        builder.Property(f => f.Origen).HasConversion<int>().HasDefaultValue(OrigenFactura.Manual);
+        builder.Property(f => f.Cufe).HasMaxLength(96);
+        builder.Property(f => f.FacturaElectronicaRef).HasMaxLength(100);
+        builder.Property(f => f.Subtotal).HasPrecision(18, 2);
+        builder.Property(f => f.Iva).HasPrecision(18, 2);
+        builder.Property(f => f.Total).HasPrecision(18, 2);
+        builder.Property(f => f.Estado).HasConversion<int>().HasDefaultValue(EstadoConciliacionFactura.PendienteCruce);
+        builder.Property(f => f.ToleranciaAplicada).HasPrecision(18, 4);
+        builder.Property(f => f.JustificacionAprobacion).HasMaxLength(500);
+        builder.Property(f => f.AprobadaEn).HasColumnType("datetime2");
         builder.Property(f => f.Observacion).HasMaxLength(1000);
+        builder.HasIndex(f => f.Cufe).IsUnique().HasFilter("[Cufe] IS NOT NULL");
         builder.Property(f => f.RowVersion).IsRowVersion();
         builder.Property(f => f.ModificadaEn).HasColumnType("datetime2");
         builder.Property(f => f.FechaRegistro)
@@ -49,6 +60,10 @@ public sealed class FacturaDetalleConfiguracion : IEntityTypeConfiguration<Factu
         builder.Property(d => d.Subtotal)
             .HasPrecision(37, 6)
             .HasComputedColumnSql("[Cantidad] * [Precio]", stored: true);
+        builder.Property(d => d.ResultadoCruce).HasConversion<int>();
+        builder.Property(d => d.DiferenciaPrecio).HasPrecision(18, 2);
+        builder.Property(d => d.DiferenciaCantidad).HasPrecision(18, 4);
+        builder.HasOne(d => d.OrdenCompraDetalle).WithMany().HasForeignKey(d => d.OrdenCompraDetalleId).OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(d => new { d.ConstruccionId, d.InsumoId });
         builder.HasIndex(d => d.FacturaId);
 

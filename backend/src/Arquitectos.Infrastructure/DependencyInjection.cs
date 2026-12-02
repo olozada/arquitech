@@ -1,3 +1,4 @@
+using Arquitectos.Application.Compras;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Auditoria;
@@ -10,6 +11,7 @@ using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.ProveedorMateriales;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Actas;
 using Arquitectos.Infrastructure.Movil;
 using Arquitectos.Infrastructure.Auditoria;
@@ -43,6 +45,7 @@ public static class DependencyInjection
                 "ConnectionStrings:Arquitectos no está configurada. En Development puede definirse con user-secrets o con el archivo .env. En producción, con la variable de entorno ConnectionStrings__Arquitectos.");
         }
 
+        services.AddMemoryCache();
         services.AddHttpContextAccessor();
         services.AddScoped<AuditoriaInterceptor>();
         services.AddScoped<AuditoriaServicio>();
@@ -83,6 +86,11 @@ public static class DependencyInjection
         services.AddScoped<IOperacionesLineaActa, OperacionesLineaActa>();
         services.AddScoped<IActaServicio, ActaServicio>();
         services.AddScoped<IFacturaServicio, FacturaServicio>();
+        services.AddScoped<IOrdenCompraServicio, OrdenCompraServicio>();
+        services.AddScoped<IRecepcionServicio, RecepcionServicio>();
+        services.AddScoped<IParametroComprasServicio, ParametroComprasServicio>();
+        services.AddScoped<IFuenteFacturasElectronicas, FuenteFacturasElectronicas>();
+        services.AddScoped<IFacturaElectronicaServicio, FacturaElectronicaServicio>();
         services.AddScoped<MotorCostos>();
         services.AddScoped<IInsumoServicio, InsumoServicio>();
         services.AddScoped<IManoObraServicio, ManoObraServicio>();

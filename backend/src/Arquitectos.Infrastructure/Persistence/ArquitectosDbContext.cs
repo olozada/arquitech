@@ -7,6 +7,8 @@ namespace Arquitectos.Infrastructure.Persistence;
 
 public class ArquitectosDbContext : DbContext
 {
+    public bool OmitirAuditoriaDetallada { get; set; }
+
     public ArquitectosDbContext(DbContextOptions<ArquitectosDbContext> options)
         : base(options)
     {
@@ -158,6 +160,25 @@ public class ArquitectosDbContext : DbContext
             }
         }
 
+        if (sqlite)
+        {
+            foreach (var entrada in ChangeTracker.Entries<OrdenCompra>())
+            {
+                if (entrada.State is EntityState.Added or EntityState.Modified)
+                {
+                    entrada.Entity.RowVersion = Guid.NewGuid().ToByteArray();
+                }
+            }
+
+            foreach (var entrada in ChangeTracker.Entries<ParametroCompras>())
+            {
+                if (entrada.State is EntityState.Added or EntityState.Modified)
+                {
+                    entrada.Entity.RowVersion = Guid.NewGuid().ToByteArray();
+                }
+            }
+        }
+
         foreach (var presupuesto in tocados)
         {
             var entrada = Entry(presupuesto);
@@ -184,6 +205,28 @@ public class ArquitectosDbContext : DbContext
     public DbSet<SesionUsuario> SesionesUsuario => Set<SesionUsuario>();
 
     public DbSet<RegistroAuditoria> Auditorias => Set<RegistroAuditoria>();
+
+    public DbSet<ListaPrecioProveedor> ListasPrecioProveedor => Set<ListaPrecioProveedor>();
+
+    public DbSet<ProveedorMaterialHistorial> ProveedorMaterialHistorial => Set<ProveedorMaterialHistorial>();
+
+    public DbSet<OrdenCompra> OrdenesCompra => Set<OrdenCompra>();
+
+    public DbSet<OrdenCompraDetalle> OrdenCompraDetalles => Set<OrdenCompraDetalle>();
+
+    public DbSet<Recepcion> Recepciones => Set<Recepcion>();
+
+    public DbSet<RecepcionDetalle> RecepcionDetalles => Set<RecepcionDetalle>();
+
+    public DbSet<FacturaOrdenCompra> FacturaOrdenesCompra => Set<FacturaOrdenCompra>();
+
+    public DbSet<ParametroCompras> ParametrosCompras => Set<ParametroCompras>();
+
+    public DbSet<UsuarioConstruccion> UsuarioConstrucciones => Set<UsuarioConstruccion>();
+
+    public DbSet<FacturaElectronicaVista> FacturasElectronicasVista => Set<FacturaElectronicaVista>();
+
+    public DbSet<FacturaElectronicaDetalleVista> FacturasElectronicasDetalleVista => Set<FacturaElectronicaDetalleVista>();
 
     public DbSet<MenuOpcion> MenuOpciones => Set<MenuOpcion>();
 

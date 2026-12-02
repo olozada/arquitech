@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Arquitectos.Application.Auth;
 using Arquitectos.Application.ProveedorMateriales;
 using FluentValidation;
@@ -11,6 +12,8 @@ namespace Arquitectos.Api.Controllers;
 [Route("api/proveedores/{proveedorId:int}/materiales")]
 public sealed class ProveedorMaterialesController : ControllerBase
 {
+    private const long MaximoArchivo = 30_000_000;
+
     private readonly IProveedorMaterialServicio _servicio;
     private readonly IValidator<List<AgregarMaterialSolicitud>> _validadorAgregar;
     private readonly IValidator<List<int>> _validadorQuitar;
@@ -75,10 +78,10 @@ public sealed class ProveedorMaterialesController : ControllerBase
 
     [Authorize(Policy = Politicas.SoloAdministrador)]
     [HttpPost("vista")]
-    [RequestSizeLimit(10_000_000)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 10_000_000)]
+    [RequestSizeLimit(MaximoArchivo)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaximoArchivo)]
     [ProducesResponseType(typeof(VistaCargueDto), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Vista(int proveedorId, IFormFile archivo, CancellationToken cancellationToken)
+    public async Task<IActionResult> Vista(int proveedorId, IFormFile archivo, [FromForm] string? hoja, CancellationToken cancellationToken)
     {
         if (archivo is null || archivo.Length == 0)
         {
@@ -86,22 +89,25 @@ public sealed class ProveedorMaterialesController : ControllerBase
         }
 
         await using var contenido = archivo.OpenReadStream();
-        var resultado = await _servicio.PrevisualizarCargueAsync(proveedorId, contenido, archivo.FileName, cancellationToken);
+        var resultado = await _servicio.PrevisualizarCargueAsync(proveedorId, contenido, archivo.FileName, hoja, cancellationToken);
         return Traducir(resultado);
     }
 
     [Authorize(Policy = Politicas.SoloAdministrador)]
     [HttpPost("cargar")]
-    [RequestSizeLimit(10_000_000)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 10_000_000)]
+    [RequestSizeLimit(MaximoArchivo)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaximoArchivo)]
     [ProducesResponseType(typeof(ResultadoCargueDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Cargar(
         int proveedorId,
         IFormFile archivo,
+        [FromForm] string? hoja,
         [FromForm] string? codigo,
         [FromForm] string? descripcion,
         [FromForm] string? unidad,
         [FromForm] string? precio,
+        [FromForm] string? codigoProveedor,
+        [FromForm] DateOnly? vigenteDesde,
         CancellationToken cancellationToken)
     {
         if (archivo is null || archivo.Length == 0)
@@ -111,13 +117,39 @@ public sealed class ProveedorMaterialesController : ControllerBase
 
         var mapeo = new MapeoProductosDto
         {
+            Hoja = hoja ?? "",
             Codigo = codigo ?? "",
             Descripcion = descripcion ?? "",
             Unidad = unidad ?? "",
-            Precio = precio ?? ""
+            Precio = precio ?? "",
+            CodigoProveedor = codigoProveedor ?? ""
         };
         await using var contenido = archivo.OpenReadStream();
-        var resultado = await _servicio.CargarProductosAsync(proveedorId, contenido, archivo.FileName, mapeo, cancellationToken);
+        var usuarioId = int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
+        var resultado = await _servicio.CargarProductosAsync(
+            proveedorId,
+            contenido,
+            archivo.FileName,
+            mapeo,
+            vigenteDesde ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            usuarioId,
+            cancellationToken);
+        return Traducir(resultado);
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpGet("/api/proveedores/{proveedorId:int}/listas-precio")]
+    public async Task<IActionResult> Listas(int proveedorId, CancellationToken cancellationToken)
+    {
+        var resultado = await _servicio.ListarListasAsync(proveedorId, cancellationToken);
+        return Traducir(resultado);
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpGet("{insumoId:int}/historial")]
+    public async Task<IActionResult> Historial(int proveedorId, int insumoId, CancellationToken cancellationToken)
+    {
+        var resultado = await _servicio.HistorialPrecioAsync(proveedorId, insumoId, cancellationToken);
         return Traducir(resultado);
     }
 

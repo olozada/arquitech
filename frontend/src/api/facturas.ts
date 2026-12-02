@@ -11,6 +11,10 @@ export type LineaFactura = {
   precio: number
   descripcion: string
   subtotal: number
+  ordenCompraDetalleId?: number | null
+  resultadoCruce?: string | null
+  diferenciaPrecio?: number | null
+  diferenciaCantidad?: number | null
 }
 
 export type Factura = {
@@ -26,6 +30,11 @@ export type Factura = {
   total: number
   detalles: LineaFactura[]
   rowVersion: string
+  subtotalDocumento?: number
+  iva?: number
+  estado?: string
+  origen?: string
+  ordenesCompraIds?: number[]
 }
 
 export type FacturaResumen = {
@@ -36,6 +45,8 @@ export type FacturaResumen = {
   ordenCompra: string | null
   observacion: string | null
   total: number
+  estado?: string
+  origen?: string
 }
 
 export type ConsultaFacturas = {
@@ -79,6 +90,7 @@ export type LineaFacturaSolicitud = {
   cantidad: number
   precio: number
   descripcion: string
+  ordenCompraDetalleId?: number | null
 }
 
 export type FacturaSolicitud = {
@@ -88,5 +100,9 @@ export type FacturaSolicitud = {
   ordenCompra: string | null
   observacion: string | null
   detalles: LineaFacturaSolicitud[]
+  ordenesCompraIds?: number[]
+  subtotal?: number
+  iva?: number
+  total?: number
   rowVersion?: string | null
 }

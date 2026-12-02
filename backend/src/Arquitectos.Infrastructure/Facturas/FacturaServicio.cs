@@ -1,7 +1,9 @@
 using Arquitectos.Application;
+using Arquitectos.Application.Compras;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +27,8 @@ public sealed class FacturaServicio : IFacturaServicio
         string? nombreProveedor,
         int pagina,
         int tamano,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? estado = null)
     {
         if (desde is not null && hasta is not null && hasta < desde)
         {
@@ -33,7 +36,7 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var (paginaNormal, tamanoNormal) = Paginacion.Normalizar(pagina, tamano);
-        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor);
+        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor, estado);
         var total = await consulta.CountAsync(cancellationToken);
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
@@ -50,7 +53,9 @@ public sealed class FacturaServicio : IFacturaServicio
                 factura.Proveedor.Nombre,
                 factura.OrdenCompra,
                 factura.Observacion,
-                factura.Detalles.Sum(detalle => detalle.Subtotal)))
+                factura.Detalles.Sum(detalle => detalle.Subtotal),
+                factura.Estado.ToString(),
+                factura.Origen.ToString()))
             .ToListAsync(cancellationToken);
 
         return ResultadoFactura<ConsultaFacturasDto>.Ok(
@@ -99,6 +104,12 @@ public sealed class FacturaServicio : IFacturaServicio
             factura.Detalles.Add(CrearDetalle(linea, unidades));
         }
 
+        var documento = await AplicarDocumentoAsync(factura, solicitud, cancellationToken);
+        if (documento is not null)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido(documento);
+        }
+
         _context.Facturas.Add(factura);
         await _context.SaveChangesAsync(cancellationToken);
         return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(factura.Id, cancellationToken))!);
@@ -111,10 +122,16 @@ public sealed class FacturaServicio : IFacturaServicio
     {
         var factura = await _context.Facturas
             .Include(item => item.Detalles)
+            .Include(item => item.OrdenesCompra)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (factura is null)
         {
             return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
+        }
+
+        if (factura.Estado is EstadoConciliacionFactura.Aprobada or EstadoConciliacionFactura.Conciliada or EstadoConciliacionFactura.Rechazada)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("Esta factura ya no se puede editar.");
         }
 
         if (ReglasPresupuesto.VersionDistinta(factura.RowVersion, solicitud.RowVersion))
@@ -145,6 +162,12 @@ public sealed class FacturaServicio : IFacturaServicio
         foreach (var linea in solicitud.Detalles)
         {
             factura.Detalles.Add(CrearDetalle(linea, unidades));
+        }
+
+        var documento = await AplicarDocumentoAsync(factura, solicitud, cancellationToken);
+        if (documento is not null)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido(documento);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -317,9 +340,15 @@ public sealed class FacturaServicio : IFacturaServicio
         int? proveedorId,
         int? construccionId,
         string? numero,
-        string? nombreProveedor)
+        string? nombreProveedor,
+        int? estado = null)
     {
         var consulta = _context.Facturas.AsNoTracking();
+        if (estado is > 0)
+        {
+            var valor = (EstadoConciliacionFactura)estado.Value;
+            consulta = consulta.Where(factura => factura.Estado == valor);
+        }
         if (desde is not null)
         {
             consulta = consulta.Where(factura => factura.Fecha >= desde);
@@ -361,7 +390,9 @@ public sealed class FacturaServicio : IFacturaServicio
         int? proveedorId,
         int? construccionId)
     {
-        var consulta = _context.FacturaDetalles.AsNoTracking();
+        var consulta = _context.FacturaDetalles.AsNoTracking()
+            .Where(detalle => detalle.Factura.Estado == EstadoConciliacionFactura.Conciliada
+                || detalle.Factura.Estado == EstadoConciliacionFactura.Aprobada);
         if (desde is not null)
         {
             consulta = consulta.Where(detalle => detalle.Factura.Fecha >= desde);
@@ -505,6 +536,7 @@ public sealed class FacturaServicio : IFacturaServicio
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.Construccion)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.Insumo)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.UnidadMedida)
+            .Include(item => item.OrdenesCompra)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (factura is null)
         {
@@ -526,7 +558,11 @@ public sealed class FacturaServicio : IFacturaServicio
                 detalle.Cantidad,
                 detalle.Precio,
                 detalle.Descripcion,
-                detalle.Subtotal))
+                detalle.Subtotal,
+                detalle.OrdenCompraDetalleId,
+                detalle.ResultadoCruce?.ToString(),
+                detalle.DiferenciaPrecio,
+                detalle.DiferenciaCantidad))
             .ToList();
 
         return new FacturaDto(
@@ -541,7 +577,13 @@ public sealed class FacturaServicio : IFacturaServicio
             factura.UsuarioRegistroId,
             detalles.Sum(detalle => detalle.Subtotal),
             detalles,
-            Convert.ToBase64String(factura.RowVersion ?? []));
+            Convert.ToBase64String(factura.RowVersion ?? []),
+            factura.Subtotal,
+            factura.Iva,
+            factura.Estado.ToString(),
+            factura.Origen.ToString(),
+            factura.JustificacionAprobacion,
+            factura.OrdenesCompra.Select(item => item.OrdenCompraId).ToList());
     }
 
     private static FacturaDetalle CrearDetalle(LineaFacturaSolicitud linea, IReadOnlyDictionary<int, int?> unidades) =>
@@ -552,8 +594,225 @@ public sealed class FacturaServicio : IFacturaServicio
             UnidadMedidaId = unidades.TryGetValue(linea.InsumoId, out var unidadId) ? unidadId : null,
             Cantidad = decimal.Round(linea.Cantidad, 4, MidpointRounding.AwayFromZero),
             Precio = decimal.Round(linea.Precio, 2, MidpointRounding.AwayFromZero),
-            Descripcion = (linea.Descripcion ?? "").Trim()
+            Descripcion = (linea.Descripcion ?? "").Trim(),
+            OrdenCompraDetalleId = linea.OrdenCompraDetalleId
         };
+
+    public async Task<ResultadoFactura<IReadOnlyList<PrecargaFacturaDto>>> PrecargaAsync(
+        IReadOnlyList<int> ordenesCompraIds,
+        CancellationToken cancellationToken)
+    {
+        var saldos = new List<PrecargaFacturaDto>();
+        foreach (var ordenId in ordenesCompraIds.Distinct())
+        {
+            var detalles = await _context.OrdenCompraDetalles.AsNoTracking()
+                .Where(item => item.OrdenCompraId == ordenId)
+                .ToListAsync(cancellationToken);
+            var recibido = await _context.RecepcionDetalles.AsNoTracking()
+                .Where(item => item.Recepcion.OrdenCompraId == ordenId && item.OrdenCompraDetalleId != null)
+                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
+                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.CantidadConforme) })
+                .ToListAsync(cancellationToken);
+            var facturado = await _context.FacturaDetalles.AsNoTracking()
+                .Where(item => item.OrdenCompraDetalleId != null
+                    && item.OrdenCompraDetalle!.OrdenCompraId == ordenId
+                    && item.Factura.Estado != EstadoConciliacionFactura.Rechazada)
+                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
+                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.Cantidad) })
+                .ToListAsync(cancellationToken);
+            foreach (var detalle in detalles)
+            {
+                var conforme = recibido.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0;
+                var ya = facturado.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0;
+                var pendiente = conforme - ya;
+                if (pendiente <= 0)
+                {
+                    continue;
+                }
+
+                saldos.Add(new PrecargaFacturaDto(
+                    detalle.Id, ordenId, detalle.ConstruccionId, detalle.InsumoId, detalle.Descripcion, pendiente, detalle.PrecioPactado));
+            }
+        }
+
+        return ResultadoFactura<IReadOnlyList<PrecargaFacturaDto>>.Ok(saldos);
+    }
+
+    public async Task<ResultadoFactura<FacturaDto>> CruzarAsync(int id, CancellationToken cancellationToken)
+    {
+        var factura = await _context.Facturas.Include(item => item.Detalles).Include(item => item.OrdenesCompra)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (factura is null)
+        {
+            return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
+        }
+
+        if (factura.Estado is not (EstadoConciliacionFactura.PendienteCruce or EstadoConciliacionFactura.ConDiferencias))
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("Esta factura no se vuelve a cruzar.");
+        }
+
+        await EjecutarCruceAsync(factura, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken))!);
+    }
+
+    public async Task<ResultadoFactura<FacturaDto>> AprobarAsync(
+        int id, string justificacion, int usuarioId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(justificacion) || justificacion.Trim().Length < 10)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("La justificación debe tener al menos 10 caracteres.");
+        }
+
+        var factura = await _context.Facturas.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (factura is null)
+        {
+            return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
+        }
+
+        if (factura.Estado != EstadoConciliacionFactura.ConDiferencias)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("Solo se aprueba una factura con diferencias.");
+        }
+
+        factura.Estado = EstadoConciliacionFactura.Aprobada;
+        factura.JustificacionAprobacion = justificacion.Trim();
+        factura.AprobadaPorId = usuarioId;
+        factura.AprobadaEn = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken))!);
+    }
+
+    public async Task<ResultadoFactura<FacturaDto>> RechazarAsync(
+        int id, string motivo, int usuarioId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("Debe indicar el motivo del rechazo.");
+        }
+
+        var factura = await _context.Facturas.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (factura is null)
+        {
+            return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
+        }
+
+        if (factura.Estado != EstadoConciliacionFactura.ConDiferencias)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido("Solo se rechaza una factura con diferencias.");
+        }
+
+        factura.Estado = EstadoConciliacionFactura.Rechazada;
+        factura.JustificacionAprobacion = motivo.Trim();
+        factura.AprobadaPorId = usuarioId;
+        factura.AprobadaEn = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken))!);
+    }
+
+    private async Task<string?> AplicarDocumentoAsync(
+        Factura factura, CrearFacturaSolicitud solicitud, CancellationToken cancellationToken)
+    {
+        var suma = factura.Detalles.Sum(detalle => decimal.Round(detalle.Cantidad * detalle.Precio, 2));
+        var electronica = solicitud.Origen == OrigenFactura.Electronica || factura.Origen == OrigenFactura.Electronica;
+        factura.Origen = electronica ? OrigenFactura.Electronica : OrigenFactura.Manual;
+        factura.Iva = solicitud.Iva;
+        if (electronica)
+        {
+            factura.Subtotal = solicitud.Subtotal == 0 ? suma : solicitud.Subtotal;
+            factura.Total = solicitud.Total == 0 ? factura.Subtotal + factura.Iva : solicitud.Total;
+        }
+        else
+        {
+            if (solicitud.Subtotal <= 0 || solicitud.Total <= 0 || solicitud.Iva < 0)
+            {
+                return "Indique el subtotal, el IVA y el total de la factura.";
+            }
+
+            factura.Subtotal = solicitud.Subtotal;
+            factura.Total = solicitud.Total;
+        }
+
+        factura.OrdenesCompra.Clear();
+        if (solicitud.OrdenesCompraIds.Count > 0)
+        {
+            var ids = solicitud.OrdenesCompraIds.Distinct().ToArray();
+            var ordenes = await _context.OrdenesCompra.Where(item => ids.Contains(item.Id)).ToListAsync(cancellationToken);
+            if (ordenes.Count != ids.Length)
+            {
+                return "Hay órdenes de compra que no existen.";
+            }
+
+            if (ordenes.Any(item => item.ProveedorId != solicitud.ProveedorId))
+            {
+                return "Todas las órdenes deben ser del mismo proveedor de la factura.";
+            }
+
+            if (ordenes.Any(item => item.Estado is not (EstadoOrdenCompra.Emitida or EstadoOrdenCompra.RecibidaParcial or EstadoOrdenCompra.Recibida)))
+            {
+                return "La orden de compra no está disponible para facturar.";
+            }
+
+            foreach (var orden in ordenes)
+            {
+                factura.OrdenesCompra.Add(new FacturaOrdenCompra { OrdenCompraId = orden.Id, OrdenCompra = orden });
+            }
+        }
+
+        await EjecutarCruceAsync(factura, cancellationToken);
+        return null;
+    }
+
+    private async Task EjecutarCruceAsync(Factura factura, CancellationToken cancellationToken)
+    {
+        var ids = factura.OrdenesCompra.Select(item => item.OrdenCompraId).ToArray();
+        var detalles = ids.Length == 0
+            ? []
+            : await _context.OrdenCompraDetalles.AsNoTracking()
+                .Where(item => ids.Contains(item.OrdenCompraId))
+                .ToListAsync(cancellationToken);
+        var detalleIds = detalles.Select(item => item.Id).ToArray();
+        var recibido = detalleIds.Length == 0
+            ? []
+            : await _context.RecepcionDetalles.AsNoTracking()
+                .Where(item => item.OrdenCompraDetalleId != null && detalleIds.Contains(item.OrdenCompraDetalleId.Value))
+                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
+                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.CantidadConforme) })
+                .ToListAsync(cancellationToken);
+        var facturado = detalleIds.Length == 0
+            ? []
+            : await _context.FacturaDetalles.AsNoTracking()
+                .Where(item => item.OrdenCompraDetalleId != null
+                    && detalleIds.Contains(item.OrdenCompraDetalleId.Value)
+                    && item.FacturaId != factura.Id
+                    && item.Factura.Estado != EstadoConciliacionFactura.Rechazada)
+                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
+                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.Cantidad) })
+                .ToListAsync(cancellationToken);
+        var oc = detalles.Select(detalle => new LineaOcCruce(
+            detalle.Id,
+            detalle.InsumoId,
+            detalle.PrecioPactado,
+            recibido.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0,
+            facturado.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0)).ToList();
+        var lineas = factura.Detalles.Select((detalle, indice) => new LineaFacturaCruce(
+            indice, detalle.InsumoId, detalle.OrdenCompraDetalleId, detalle.Cantidad, detalle.Precio)).ToList();
+        var (tolerancia, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var cruce = CruceFactura.Cruzar(oc, lineas, factura.Subtotal, factura.Iva, factura.Total, tolerancia, redondeo);
+        var lista = factura.Detalles.ToList();
+        foreach (var resultado in cruce.Lineas)
+        {
+            var detalle = lista[resultado.Indice];
+            detalle.OrdenCompraDetalleId = resultado.OrdenCompraDetalleId;
+            detalle.ResultadoCruce = resultado.Resultado;
+            detalle.DiferenciaPrecio = resultado.DiferenciaPrecio;
+            detalle.DiferenciaCantidad = resultado.DiferenciaCantidad;
+        }
+
+        factura.Estado = cruce.Estado;
+        factura.ToleranciaAplicada = tolerancia;
+    }
 
     private static string? ValidarForma(CrearFacturaSolicitud solicitud)
     {

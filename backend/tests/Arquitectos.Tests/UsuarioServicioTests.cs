@@ -1,6 +1,8 @@
 using Arquitectos.Application.Auth;
+using Arquitectos.Application.Compras;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Persistence;
 using Arquitectos.Infrastructure.Seguridad;
 using Microsoft.AspNetCore.Identity;
@@ -100,6 +102,87 @@ public sealed class UsuarioServicioTests : IDisposable
             .SingleAsync());
     }
 
+    [Fact]
+    public async Task El_arquitecto_consulta_solo_las_obras_asignadas()
+    {
+        var casa = new Construccion { Descripcion = "CASA 1", Activo = true };
+        var bodega = new Construccion { Descripcion = "BODEGA", Activo = true };
+        var arquitecto = new Arquitecto { Nombre = "Ana", Activo = true };
+        var proveedor = new Proveedor { Nombre = "Aceros", Activo = true };
+        var insumo = InsumoPrueba();
+        _context.AddRange(casa, bodega, arquitecto, proveedor, insumo);
+        await _context.SaveChangesAsync();
+
+        var creado = await _servicio.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = "ana.arq",
+            Nombre = "Ana",
+            Password = ClaveInicial,
+            TipoUsuarioId = PerfilesUsuario.Arquitecto,
+            PerfilId = arquitecto.Id,
+            ConstruccionIds = [casa.Id, bodega.Id]
+        }, CancellationToken.None);
+
+        var obras = await ObrasPermitidas.IdsAsync(_context, creado.Valor!.Id, CancellationToken.None);
+        Assert.Equal([casa.Id, bodega.Id], obras!.OrderBy(id => id));
+
+        var ordenes = new OrdenCompraServicio(_context);
+        await ordenes.CrearAsync(Orden(proveedor.Id, casa.Id, insumo.Id), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await ordenes.CrearAsync(Orden(proveedor.Id, bodega.Id, insumo.Id), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var otra = new Construccion { Descripcion = "OTRA", Activo = true };
+        _context.Construcciones.Add(otra);
+        await _context.SaveChangesAsync();
+        await ordenes.CrearAsync(Orden(proveedor.Id, otra.Id, insumo.Id), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var consulta = await ordenes.ConsultarAsync(null, null, null, null, null, 1, 20, creado.Valor.Id, true, CancellationToken.None);
+        Assert.Equal(2, consulta.Valor!.Total);
+        Assert.All(consulta.Valor.Items, item => Assert.NotEqual("OTRA", item.Construccion));
+    }
+
+    [Fact]
+    public async Task Cambiar_almacenista_a_contratista_borra_sus_obras()
+    {
+        var casa = new Construccion { Descripcion = "CASA 1", Activo = true };
+        var contratista = new Contratista { Nombre = "Obra Civil", Activo = true };
+        _context.AddRange(casa, contratista);
+        await _context.SaveChangesAsync();
+        var creado = await _servicio.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = "almacen",
+            Nombre = "Almacén",
+            Password = ClaveInicial,
+            TipoUsuarioId = PerfilesUsuario.Almacenista,
+            ConstruccionIds = [casa.Id]
+        }, CancellationToken.None);
+        Assert.Equal(EstadoUsuario.Ok, creado.Estado);
+
+        var actualizado = await _servicio.ActualizarAsync(creado.Valor!.Id, new ActualizarUsuarioSolicitud
+        {
+            Usuario = "almacen",
+            Nombre = "Almacén",
+            TipoUsuarioId = PerfilesUsuario.Contratista,
+            PerfilId = contratista.Id,
+            Activo = true
+        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoUsuario.Ok, actualizado.Estado);
+        Assert.Empty(await _context.UsuarioConstrucciones.Where(item => item.UsuarioId == creado.Valor.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task El_almacenista_sin_obras_es_invalido()
+    {
+        var creado = await _servicio.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = "almacen",
+            Nombre = "Almacén",
+            Password = ClaveInicial,
+            TipoUsuarioId = PerfilesUsuario.Almacenista
+        }, CancellationToken.None);
+
+        Assert.Equal(EstadoUsuario.Invalido, creado.Estado);
+    }
+
     public void Dispose()
     {
         _context.Dispose();
@@ -110,6 +193,29 @@ public sealed class UsuarioServicioTests : IDisposable
     {
         public Task RevocarUsuarioAsync(int usuarioId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
+
+    private static Insumo InsumoPrueba() => new()
+    {
+        Codigo = "ACE-1",
+        Descripcion = "Varilla",
+        Tipo = TipoInsumo.Material,
+        UnidadCompra = "KG",
+        PrecioBase = 100,
+        PorcentajeIva = 0,
+        CantidadPorUnidad = 1,
+        UnidadUso = "KG",
+        PrecioUnitario = 100,
+        FechaPrecio = DateTime.UtcNow,
+        Activo = true
+    };
+
+    private static OrdenCompraSolicitud Orden(int proveedorId, int obraId, int insumoId) => new()
+    {
+        ProveedorId = proveedorId,
+        ConstruccionId = obraId,
+        Fecha = new DateOnly(2026, 12, 1),
+        Detalles = [new LineaOrdenCompraSolicitud { InsumoId = insumoId, Cantidad = 1, PrecioPactado = 100, MotivoPrecio = "Precio pactado", Descripcion = "Varilla" }]
+    };
 
     private static CrearUsuarioSolicitud Solicitud(string usuario) => new()
     {

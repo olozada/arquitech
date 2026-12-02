@@ -33,11 +33,11 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
             .AsNoTracking()
             .Where(item => item.ProveedorId == proveedorId)
             .OrderBy(item => item.Insumo.Descripcion)
-            .Select(item => new { item.InsumoId, item.Insumo.Descripcion, item.Precio })
+            .Select(item => new { item.InsumoId, item.Insumo.Codigo, item.Insumo.Descripcion, item.Precio })
             .ToListAsync(cancellationToken);
 
         IReadOnlyList<MaterialAgregadoDto> materiales = filas
-            .Select(item => new MaterialAgregadoDto(item.InsumoId, item.Descripcion, item.Precio))
+            .Select(item => new MaterialAgregadoDto(item.InsumoId, item.Codigo ?? "", item.Descripcion, item.Precio))
             .ToList();
 
         return ResultadoProveedorMaterial<IReadOnlyList<MaterialAgregadoDto>>.Ok(materiales);
@@ -60,11 +60,11 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
             .AsNoTracking()
             .Where(insumo => insumo.Activo && !asignados.Contains(insumo.Id))
             .OrderBy(insumo => insumo.Descripcion)
-            .Select(insumo => new { insumo.Id, insumo.Descripcion })
+            .Select(insumo => new { insumo.Id, insumo.Codigo, insumo.Descripcion })
             .ToListAsync(cancellationToken);
 
         IReadOnlyList<MaterialDisponibleDto> materiales = filas
-            .Select(material => new MaterialDisponibleDto(material.Id, material.Descripcion))
+            .Select(material => new MaterialDisponibleDto(material.Id, material.Codigo ?? "", material.Descripcion))
             .ToList();
 
         return ResultadoProveedorMaterial<IReadOnlyList<MaterialDisponibleDto>>.Ok(materiales);

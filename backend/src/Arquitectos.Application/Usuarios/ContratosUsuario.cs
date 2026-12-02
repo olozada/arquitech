@@ -7,7 +7,8 @@ public sealed record UsuarioDto(
     int TipoUsuarioId,
     string TipoUsuario,
     bool Activo,
-    int? PerfilId);
+    int? PerfilId,
+    IReadOnlyList<int>? ConstruccionIds = null);
 
 public sealed record TipoUsuarioDto(int Id, string Nombre);
 
@@ -22,6 +23,8 @@ public sealed class CrearUsuarioSolicitud
     public int TipoUsuarioId { get; set; }
 
     public int? PerfilId { get; set; }
+
+    public List<int> ConstruccionIds { get; set; } = [];
 }
 
 public sealed class ActualizarUsuarioSolicitud
@@ -37,6 +40,8 @@ public sealed class ActualizarUsuarioSolicitud
     public int? PerfilId { get; set; }
 
     public bool? Activo { get; set; }
+
+    public List<int> ConstruccionIds { get; set; } = [];
 }
 
 public sealed class CambiarContrasenaSolicitud

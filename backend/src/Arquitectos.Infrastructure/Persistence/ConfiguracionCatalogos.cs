@@ -105,6 +105,12 @@ public sealed class ProveedorMaterialConfiguracion : IEntityTypeConfiguration<Pr
         });
         builder.HasKey(p => new { p.ProveedorId, p.InsumoId });
         builder.Property(p => p.Precio).HasPrecision(18, 2);
+        builder.Property(p => p.CodigoProveedor).HasMaxLength(60);
+        builder.Property(p => p.Activo).HasDefaultValue(true);
+        builder.Property(p => p.FechaPrecio).HasColumnType("datetime2");
+        builder.HasIndex(p => new { p.ProveedorId, p.CodigoProveedor })
+            .IsUnique()
+            .HasFilter("[CodigoProveedor] IS NOT NULL");
         builder.HasOne(p => p.Proveedor)
             .WithMany(p => p.Materiales)
             .HasForeignKey(p => p.ProveedorId)

@@ -10,6 +10,8 @@ public static class PerfilesUsuario
 
     public const int Revisor = 4;
 
+    public const int Almacenista = 5;
+
     public static bool EsOperativo(int tipoUsuarioId) =>
         tipoUsuarioId is Arquitecto or Contratista or Revisor;
 }

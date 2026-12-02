@@ -1,8 +1,8 @@
 namespace Arquitectos.Application.ProveedorMateriales;
 
-public sealed record MaterialAgregadoDto(int Id, string Descripcion, decimal Precio);
+public sealed record MaterialAgregadoDto(int Id, string Codigo, string Descripcion, decimal Precio);
 
-public sealed record MaterialDisponibleDto(int Id, string Descripcion);
+public sealed record MaterialDisponibleDto(int Id, string Codigo, string Descripcion);
 
 public sealed class AgregarMaterialSolicitud
 {
@@ -13,6 +13,8 @@ public sealed class AgregarMaterialSolicitud
 
 public sealed class MapeoProductosDto
 {
+    public string Hoja { get; set; } = "";
+
     public string Codigo { get; set; } = "";
 
     public string Descripcion { get; set; } = "";
@@ -20,12 +22,42 @@ public sealed class MapeoProductosDto
     public string Unidad { get; set; } = "";
 
     public string Precio { get; set; } = "";
+
+    public string CodigoProveedor { get; set; } = "";
 }
 
+public sealed record FilaComparacionCargue(
+    string Codigo,
+    string Descripcion,
+    decimal? Precio,
+    decimal? PrecioAnterior,
+    string Accion,
+    decimal? VariacionPct);
+
+public sealed record ProductoAusenteCargue(int InsumoId, string Codigo, string Descripcion, decimal Precio);
+
 public sealed record VistaCargueDto(
+    IReadOnlyList<string> Hojas,
+    string Hoja,
     IReadOnlyList<string> Columnas,
     IReadOnlyList<IReadOnlyList<string>> Muestra,
-    MapeoProductosDto Sugerido);
+    MapeoProductosDto Sugerido,
+    IReadOnlyList<FilaComparacionCargue>? Comparacion = null,
+    IReadOnlyList<ProductoAusenteCargue>? Ausentes = null);
+
+public sealed record ListaPrecioDto(
+    int Id,
+    DateOnly VigenteDesde,
+    string Archivo,
+    DateTime FechaRegistro,
+    int ProductosNuevos,
+    int PreciosCambiados);
+
+public sealed record HistorialPrecioProveedorDto(
+    DateTime Fecha,
+    decimal? PrecioAnterior,
+    decimal PrecioNuevo,
+    string Archivo);
 
 public sealed record ResultadoCargueDto(
     int ProductosNuevos,

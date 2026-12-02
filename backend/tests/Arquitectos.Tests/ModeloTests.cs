@@ -95,8 +95,8 @@ public class ModeloTests
         var menu = modelo.FindEntityType(typeof(MenuOpcion))!.GetSeedData().ToList();
 
         Assert.Contains(usuarios, fila => Equals(fila[nameof(Usuario.NombreUsuario)], "admin"));
-        // 25 opciones: la 12 se eliminó; 24 y 25 son facturas de materiales; 26 es el reporte por conceptos.
-        Assert.Equal(25, menu.Count);
+        // 32 opciones: la 12 se eliminó; 27 es el cargue; 28-31 son compras; 32 y 33 son parámetros y listas.
+        Assert.Equal(32, menu.Count);
         Assert.DoesNotContain(menu, fila => Equals(fila[nameof(MenuOpcion.Id)], 12));
         Assert.Contains(menu, fila => Equals(fila[nameof(MenuOpcion.Url)], "/actas"));
         Assert.Contains(menu, fila => Equals(fila[nameof(MenuOpcion.Url)], "/"));

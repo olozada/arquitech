@@ -14,6 +14,8 @@ public static class SemillaInicial
 
     public const int TipoRevisorId = PerfilesUsuario.Revisor;
 
+    public const int TipoAlmacenistaId = PerfilesUsuario.Almacenista;
+
     public const int UsuarioAdminId = 1;
 
     private const string AdminPasswordHash =
@@ -25,7 +27,8 @@ public static class SemillaInicial
             new TipoUsuario { Id = TipoAdministradorId, Nombre = "Administrador" },
             new TipoUsuario { Id = TipoArquitectoId, Nombre = "Arquitecto" },
             new TipoUsuario { Id = TipoContratistaId, Nombre = "Contratista" },
-            new TipoUsuario { Id = TipoRevisorId, Nombre = "Revisor" });
+            new TipoUsuario { Id = TipoRevisorId, Nombre = "Revisor" },
+            new TipoUsuario { Id = TipoAlmacenistaId, Nombre = "Almacenista" });
 
         modelBuilder.Entity<Usuario>().HasData(
             new Usuario
@@ -57,8 +60,43 @@ public static class SemillaInicial
 
         permisos.Add(new MenuOpcionTipoUsuario { MenuOpcionId = 18, TipoUsuarioId = TipoArquitectoId });
         permisos.Add(new MenuOpcionTipoUsuario { MenuOpcionId = 19, TipoUsuarioId = TipoArquitectoId });
+        foreach (var menu in new[] { 28, 30, 16 })
+        {
+            permisos.Add(new MenuOpcionTipoUsuario { MenuOpcionId = menu, TipoUsuarioId = TipoAlmacenistaId });
+        }
+
+        foreach (var tipo in new[] { TipoArquitectoId, TipoRevisorId })
+        {
+            permisos.Add(new MenuOpcionTipoUsuario { MenuOpcionId = 28, TipoUsuarioId = tipo });
+            permisos.Add(new MenuOpcionTipoUsuario { MenuOpcionId = 29, TipoUsuarioId = tipo });
+        }
 
         modelBuilder.Entity<MenuOpcionTipoUsuario>().HasData(permisos);
+        modelBuilder.Entity<ParametroCompras>().HasData(
+            new ParametroCompras
+            {
+                Clave = "ToleranciaPrecioLinea",
+                Valor = 0,
+                Descripcion = "Porcentaje de diferencia permitido entre el precio facturado y el pactado, por línea"
+            },
+            new ParametroCompras
+            {
+                Clave = "ToleranciaRedondeo",
+                Valor = 100,
+                Descripcion = "Pesos de diferencia permitidos en el subtotal y el total del documento"
+            },
+            new ParametroCompras
+            {
+                Clave = "DiasOcSinRecibir",
+                Valor = 15,
+                Descripcion = "Días para alertar una orden emitida sin recepción"
+            },
+            new ParametroCompras
+            {
+                Clave = "DiasRecibidoSinFacturar",
+                Valor = 30,
+                Descripcion = "Días para alertar material recibido sin facturar"
+            });
     }
 
     private static MenuOpcion[] OpcionesMenu() =>
@@ -73,17 +111,24 @@ public static class SemillaInicial
         new() { Id = 7, PadreId = 1, Descripcion = "Conceptos", Url = "/admin/conceptos", Icono = "list-tree", Orden = 6 },
         new() { Id = 8, PadreId = 1, Descripcion = "Insumos", Url = "/presupuesto/insumos", Icono = "package", Orden = 7 },
         new() { Id = 9, PadreId = 1, Descripcion = "Unidades de medida", Url = "/admin/unidades-medida", Icono = "ruler", Orden = 8 },
-        new() { Id = 10, PadreId = 1, Descripcion = "Productos por proveedor", Url = "/admin/proveedores-materiales", Icono = "badge-dollar-sign", Orden = 9 },
+        new() { Id = 10, PadreId = 1, Descripcion = "Materiales por proveedor", Url = "/admin/proveedores-materiales", Icono = "badge-dollar-sign", Orden = 9 },
+        new() { Id = 27, PadreId = 1, Descripcion = "Cargue de productos", Url = "/admin/cargue-productos", Icono = "file-up", Orden = 9 },
+        new() { Id = 33, PadreId = 1, Descripcion = "Listas de precios", Url = "/admin/listas-precio", Icono = "list-ordered", Orden = 9 },
+        new() { Id = 32, PadreId = 1, Descripcion = "Parámetros de compras", Url = "/admin/parametros-compras", Icono = "sliders-horizontal", Orden = 12 },
         new() { Id = 15, PadreId = 1, Descripcion = "Usuarios", Url = "/admin/usuarios", Icono = "users", Orden = 10 },
         new() { Id = 16, PadreId = 1, Descripcion = "Cambiar contraseña", Url = "/cuenta/contrasena", Icono = "key-round", Orden = 11 },
         new() { Id = 11, Descripcion = "Actas", Url = "/actas", Icono = "file-pen-line", Orden = 2 },
-        new() { Id = 24, Descripcion = "Facturas", Url = "/facturas", Icono = "receipt", Orden = 3 },
-        new() { Id = 13, Descripcion = "Informes", Icono = "chart-column", Orden = 4 },
+        new() { Id = 28, Descripcion = "Compras", Icono = "shopping-cart", Orden = 3 },
+        new() { Id = 29, PadreId = 28, Descripcion = "Órdenes de compra", Url = "/compras/ordenes", Icono = "clipboard-list", Orden = 1 },
+        new() { Id = 30, PadreId = 28, Descripcion = "Recepciones", Url = "/compras/recepciones", Icono = "package-check", Orden = 2 },
+        new() { Id = 31, PadreId = 28, Descripcion = "Facturas electrónicas", Url = "/compras/facturas-electronicas", Icono = "file-down", Orden = 3 },
+        new() { Id = 24, Descripcion = "Facturas", Url = "/facturas", Icono = "receipt", Orden = 4 },
+        new() { Id = 13, Descripcion = "Informes", Icono = "chart-column", Orden = 5 },
         new() { Id = 14, PadreId = 13, Descripcion = "Reporte de actas", Url = "/informes/actas", Icono = "table", Orden = 1 },
         new() { Id = 23, PadreId = 13, Descripcion = "Reporte por materiales", Url = "/informes/materiales", Icono = "brick-wall", Orden = 2 },
         new() { Id = 26, PadreId = 13, Descripcion = "Reporte por conceptos", Url = "/informes/conceptos", Icono = "list-tree", Orden = 3 },
         new() { Id = 25, PadreId = 13, Descripcion = "Reporte de facturas", Url = "/informes/facturas", Icono = "receipt", Orden = 4 },
-        new() { Id = 18, Descripcion = "Presupuestos", Icono = "wallet", Orden = 5 },
+        new() { Id = 18, Descripcion = "Presupuestos", Icono = "wallet", Orden = 6 },
         new() { Id = 19, PadreId = 18, Descripcion = "Presupuestos de obra", Url = "/presupuestos", Icono = "file-spreadsheet", Orden = 1 },
         new() { Id = 20, PadreId = 18, Descripcion = "Insumos", Url = "/presupuesto/insumos", Icono = "package", Orden = 2 },
         new() { Id = 21, PadreId = 18, Descripcion = "Mano de obra", Url = "/presupuesto/mano-obra", Icono = "hammer", Orden = 3 },
