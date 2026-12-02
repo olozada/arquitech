@@ -102,7 +102,7 @@ export function CapituloPresupuesto({
       <Table responsive size="sm" className="presupuesto-hoja mt-2 mb-0">
         <thead>
           <tr>
-            <th>Código</th>
+            <th className="presupuesto-col-codigo">Código</th>
             <th>Descripción</th>
             <th>Unidad</th>
             <th>Cantidad</th>

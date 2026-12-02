@@ -1197,8 +1197,13 @@ table.catalogo-tabla.reporte-items.reporte-ancho {
 }
 
 .presupuesto-col-codigo {
-  width: 70px;
-  max-width: 70px;
+  width: 9.5rem;
+  min-width: 9.5rem;
+}
+
+.presupuesto-hoja .presupuesto-col-codigo .form-control {
+  min-width: 8.5rem;
+  font-size: 0.75rem;
 }
 
 .presupuesto-col-descripcion {
