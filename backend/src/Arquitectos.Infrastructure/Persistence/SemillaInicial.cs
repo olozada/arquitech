@@ -21,6 +21,76 @@ public static class SemillaInicial
     internal const string AdminPasswordHash =
         "AQAAAAIAAYagAAAAEL0ccqOmHJF693FpHgqXvF0RaUM3+mkM0eAUTDbLMZ7ItRQKN6V2h0RqsGcQ0ovuXg==";
 
+    /// <summary>
+    /// Deja la opción Compras › Pricing (id 34) y el permiso del administrador.
+    /// No toca el resto del menú. Sirve cuando la base ya existe y esa fila no se sembró.
+    /// </summary>
+    public static async Task AsegurarOpcionPricingAsync(
+        ArquitectosDbContext contexto,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await contexto.MenuOpciones.AnyAsync(opcion => opcion.Id == 28, cancellationToken))
+        {
+            await InsertarOpcionAsync(contexto, 28, null, "Compras", null, "shopping-cart", 3, cancellationToken);
+        }
+
+        if (!await contexto.MenuOpciones.AnyAsync(opcion => opcion.Id == 34, cancellationToken))
+        {
+            await InsertarOpcionAsync(
+                contexto, 34, 28, "Pricing", "/compras/pricing", "tags", 4, cancellationToken);
+        }
+
+        foreach (var menuId in new[] { 28, 34 })
+        {
+            var tienePermiso = await contexto.MenuOpcionTipoUsuario.AnyAsync(
+                permiso => permiso.MenuOpcionId == menuId && permiso.TipoUsuarioId == TipoAdministradorId,
+                cancellationToken);
+            if (tienePermiso)
+            {
+                continue;
+            }
+
+            contexto.MenuOpcionTipoUsuario.Add(new MenuOpcionTipoUsuario
+            {
+                MenuOpcionId = menuId,
+                TipoUsuarioId = TipoAdministradorId,
+            });
+        }
+
+        await contexto.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task InsertarOpcionAsync(
+        ArquitectosDbContext contexto,
+        int id,
+        int? padreId,
+        string descripcion,
+        string? url,
+        string icono,
+        int orden,
+        CancellationToken cancellationToken)
+    {
+        if (contexto.Database.IsSqlServer())
+        {
+            await contexto.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                SET IDENTITY_INSERT dbo.MenuOpciones ON;
+                INSERT INTO dbo.MenuOpciones (Id, PadreId, Descripcion, Url, Icono, Orden)
+                VALUES ({id}, {padreId}, {descripcion}, {url}, {icono}, {orden});
+                SET IDENTITY_INSERT dbo.MenuOpciones OFF;
+                """,
+                cancellationToken);
+            return;
+        }
+
+        await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO MenuOpciones (Id, PadreId, Descripcion, Url, Icono, Orden)
+            VALUES ({id}, {padreId}, {descripcion}, {url}, {icono}, {orden});
+            """,
+            cancellationToken);
+    }
+
     public static void Aplicar(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TipoUsuario>().HasData(

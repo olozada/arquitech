@@ -14,6 +14,7 @@ public static class SemillaDemo
         CancellationToken cancellationToken = default,
         DateOnly? hoy = null)
     {
+        await SemillaInicial.AsegurarOpcionPricingAsync(context, cancellationToken);
         if (await context.Actas.AnyAsync(cancellationToken))
         {
             return "La base ya tiene actas. No se insertó la demostración.";

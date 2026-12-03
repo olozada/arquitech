@@ -87,7 +87,9 @@ public static class ReinicioDatos
             (19, 18, N'Presupuestos de obra', N'/presupuestos', N'file-spreadsheet', 1),
             (20, 18, N'Insumos', N'/presupuesto/insumos', N'package', 2),
             (21, 18, N'Mano de obra', N'/presupuesto/mano-obra', N'hammer', 3),
-            (22, 18, N'Análisis de precios', N'/presupuesto/apu', N'calculator', 4);
+            (22, 18, N'Análisis de precios', N'/presupuesto/apu', N'calculator', 4),
+            (28, NULL, N'Compras', NULL, N'shopping-cart', 3),
+            (34, 28, N'Pricing', N'/compras/pricing', N'tags', 4);
             SET IDENTITY_INSERT MenuOpciones OFF;
 
             INSERT INTO MenuOpcionTipoUsuario (MenuOpcionId, TipoUsuarioId)
