@@ -401,7 +401,19 @@ Skills: `nuevo-endpoint`, `verificar`.
 2. Preview de hojas visibles, encabezado y mapeo → prueba con un `.xlsx` de fixture en `Arquitectos.Tests`, nunca el archivo de control.
 3. Alta de lote, filas inmutables, `ImportRowResult`, `SupplierProduct` con la regla de fingerprints de §5.9 y snapshot único por `ImportRowId` → pruebas de reimportación.
 4. `ProcessingJob` para el lote, recuperación de lease al arrancar e idempotencia por bloque → prueba de la máquina de estados. El `UPDATE` con hints se revisa en el SQL, no en SQLite.
-5. Endpoints de §10.2 del importador, políticas `MPSI.Importer` y `MPSI.Viewer`, 409 por hash, 403 del Almacenista → prueba de API. Entrada en `permisos.json` y tipos regenerados en el mismo cambio.
+5. Endpoints de §10.2 del importador, políticas `MPSI.Importer` y `MPSI.Viewer`, 403 del Almacenista → prueba de API. Entrada en `permisos.json` y tipos regenerados en el mismo cambio. El 409 por hash es solo el mismo archivo del mismo proveedor. Otro proveedor queda permitido con advertencia `SAME_FILE_OTHER_SUPPLIER`: §14 lo pide así y no es una diferencia con la especificación.
+
+#### Pendientes heredados
+
+Los cinco ya fallaban en `d0b709a`, antes de cualquier commit de MPSI. No son regresiones de las Fases 0–2.
+
+| Prueba | Error en `d0b709a` | Cierre |
+| --- | --- | --- |
+| `EvaluadorFormulaCantidadTests.Referencia_inexistente` | `System.FormatException : One of the identified items was in an invalid format.` | Corregida: una referencia ausente ya deja el aviso `FormulaReferenciaInvalida` y no se vuelve a evaluar. |
+| `EvaluadorFormulaCantidadTests.Referencia_simple` | `Assert.Equal() Failure: Values differ. Expected: 135. Actual: 0` | Corregida: una fórmula que apunta a una cantidad manual ya no se trata como ciclo. |
+| `EvaluadorFormulaCantidadTests.Cadena_de_tres_niveles` | `Assert.Equal() Failure: Values differ. Expected: 7. Actual: 0` | Corregida por la misma causa. |
+| `ActaServicioTests.El_informe_por_materiales_suma_cantidades_y_promedia_el_precio` | `Assert.Equal() Failure: Values differ. Expected: 2. Actual: 1` | Corregida en el informe. La línea rechazada se ve y no suma: su subtotal queda en 0 y el total sigue siendo el de las aprobadas. |
+| `SesionSeguraTests.Renovar_rota_el_token_y_reutilizarlo_revoca_todas_las_sesiones` | `Assert.Equal() Failure: Values differ. Expected: Unauthorized. Actual: NoContent` | Corregida en la prueba: el cliente guardaba la cookie nueva y el reenvío del token viejo no era el que llegaba al servidor. La regla de rotación no cambió. |
 
 ### Fase 3 — Homologación
 

@@ -222,7 +222,6 @@ public sealed partial class ActaServicio : IActaServicio
             detalles = detalles.Where(detalle => detalle.ConstruccionId == construccionId);
         }
 
-        detalles = detalles.Where(detalle => detalle.Aprobado);
         detalles = porConcepto
             ? detalles
             : detalles.Where(detalle => detalle.InsumoId != null);

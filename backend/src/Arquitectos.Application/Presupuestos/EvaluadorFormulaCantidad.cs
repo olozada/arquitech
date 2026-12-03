@@ -36,6 +36,7 @@ public static partial class EvaluadorFormulaCantidad
             return new ResultadoFormulaCantidad(cantidades, avisos);
         }
 
+        var conFormulaIds = conFormula.Select(item => item.Id).ToHashSet();
         var dependencias = new Dictionary<int, List<int>>();
         foreach (var item in conFormula)
         {
@@ -49,7 +50,7 @@ public static partial class EvaluadorFormulaCantidad
                     continue;
                 }
 
-                if (destino.Id != item.Id)
+                if (destino.Id != item.Id && conFormulaIds.Contains(destino.Id))
                 {
                     lista.Add(destino.Id);
                 }
@@ -67,6 +68,11 @@ public static partial class EvaluadorFormulaCantidad
         foreach (var itemId in orden)
         {
             var item = conFormula.First(fila => fila.Id == itemId);
+            if (avisos.Any(aviso => aviso.ItemId == item.Id && aviso.Tipo == "FormulaReferenciaInvalida"))
+            {
+                continue;
+            }
+
             decimal? Resolver(string codigo)
             {
                 if (!porCodigo.TryGetValue(codigo.Trim(), out var destino))
@@ -77,8 +83,17 @@ public static partial class EvaluadorFormulaCantidad
                 return cantidades.TryGetValue(destino.Id, out var valor) ? valor : null;
             }
 
-            var valor = EvaluarTexto(item.FormulaCantidad!, codigo =>
-                Resolver(codigo) ?? throw new FormatException());
+            decimal? valor;
+            try
+            {
+                valor = EvaluarTexto(item.FormulaCantidad!, codigo =>
+                    Resolver(codigo) ?? throw new FormatException());
+            }
+            catch (FormatException)
+            {
+                valor = null;
+            }
+
             if (valor is null)
             {
                 avisos.Add(new AvisoFormulaCantidad(item.Id, item.Codigo, "FormulaInvalida", $"No se pudo interpretar la fórmula de {item.Codigo}."));

@@ -598,10 +598,14 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal(EstadoActa.Ok, informe.Estado);
         Assert.Equal(2, informe.Valor!.Items.Count);
         var aprobado = Assert.Single(informe.Valor.Items, item => item.Aprobado);
+        var rechazadoInforme = Assert.Single(informe.Valor.Items, item => !item.Aprobado);
         Assert.Equal("MAT-001", aprobado.Codigo);
         Assert.Equal("Cemento gris 50 kg", aprobado.Material);
         Assert.Equal(5m, aprobado.Cantidad);
         Assert.Equal(160m, aprobado.Precio);
+        Assert.Equal(0m, rechazadoInforme.Subtotal);
+        Assert.NotEqual(15m, aprobado.Cantidad);
+        Assert.NotEqual(120m, aprobado.Precio);
         Assert.Equal(800m, aprobado.Subtotal);
         Assert.Equal(800m, informe.Valor.Total);
         Assert.True(informe.Valor.Agrupado);
