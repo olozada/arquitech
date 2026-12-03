@@ -18,7 +18,7 @@ public static class SemillaInicial
 
     public const int UsuarioAdminId = 1;
 
-    private const string AdminPasswordHash =
+    internal const string AdminPasswordHash =
         "AQAAAAIAAYagAAAAEL0ccqOmHJF693FpHgqXvF0RaUM3+mkM0eAUTDbLMZ7ItRQKN6V2h0RqsGcQ0ovuXg==";
 
     public static void Aplicar(ModelBuilder modelBuilder)
@@ -72,6 +72,7 @@ public static class SemillaInicial
         }
 
         modelBuilder.Entity<MenuOpcionTipoUsuario>().HasData(permisos);
+        SemillaMpsi.Aplicar(modelBuilder);
         modelBuilder.Entity<ParametroCompras>().HasData(
             new ParametroCompras
             {
@@ -122,6 +123,7 @@ public static class SemillaInicial
         new() { Id = 29, PadreId = 28, Descripcion = "Órdenes de compra", Url = "/compras/ordenes", Icono = "clipboard-list", Orden = 1 },
         new() { Id = 30, PadreId = 28, Descripcion = "Recepciones", Url = "/compras/recepciones", Icono = "package-check", Orden = 2 },
         new() { Id = 31, PadreId = 28, Descripcion = "Facturas electrónicas", Url = "/compras/facturas-electronicas", Icono = "file-down", Orden = 3 },
+        new() { Id = 34, PadreId = 28, Descripcion = "Pricing", Url = "/compras/pricing", Icono = "tags", Orden = 4 },
         new() { Id = 24, Descripcion = "Facturas", Url = "/facturas", Icono = "receipt", Orden = 4 },
         new() { Id = 13, Descripcion = "Informes", Icono = "chart-column", Orden = 5 },
         new() { Id = 14, PadreId = 13, Descripcion = "Reporte de actas", Url = "/informes/actas", Icono = "table", Orden = 1 },
@@ -132,6 +134,11 @@ public static class SemillaInicial
         new() { Id = 19, PadreId = 18, Descripcion = "Presupuestos de obra", Url = "/presupuestos", Icono = "file-spreadsheet", Orden = 1 },
         new() { Id = 20, PadreId = 18, Descripcion = "Insumos", Url = "/presupuesto/insumos", Icono = "package", Orden = 2 },
         new() { Id = 21, PadreId = 18, Descripcion = "Mano de obra", Url = "/presupuesto/mano-obra", Icono = "hammer", Orden = 3 },
-        new() { Id = 22, PadreId = 18, Descripcion = "Análisis de precios", Url = "/presupuesto/apu", Icono = "calculator", Orden = 4 }
+        new() { Id = 22, PadreId = 18, Descripcion = "Análisis de precios", Url = "/presupuesto/apu", Icono = "calculator", Orden = 4 },
+        new() { Id = 35, Descripcion = "MPSI", Url = "/mpsi", Icono = "package", Orden = 7 },
+        new() { Id = 36, PadreId = 35, Descripcion = "Importaciones", Url = "/mpsi/importaciones", Icono = "file-up", Orden = 1 },
+        new() { Id = 37, PadreId = 35, Descripcion = "Homologación", Url = "/mpsi/homologacion", Icono = "clipboard-check", Orden = 2 },
+        new() { Id = 38, PadreId = 35, Descripcion = "Catálogo", Url = "/mpsi/catalogo", Icono = "ruler", Orden = 3 },
+        new() { Id = 39, PadreId = 35, Descripcion = "Precios", Url = "/mpsi/precios", Icono = "tags", Orden = 4 }
     ];
 }

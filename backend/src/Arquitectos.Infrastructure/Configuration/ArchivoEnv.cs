@@ -95,10 +95,26 @@ public static class ArchivoEnv
             Encrypt = true
         };
 
-        return new Dictionary<string, string?>
+        var resultado = new Dictionary<string, string?>
         {
             [ClaveConexion] = cadena.ConnectionString
         };
+        if (variables.TryGetValue("PRICING_USUARIO", out var usuarioPricing) && !string.IsNullOrWhiteSpace(usuarioPricing))
+        {
+            resultado["Pricing:Usuario"] = usuarioPricing;
+        }
+
+        if (variables.TryGetValue("PRICING_CONTRASENA", out var clavePricing) && !string.IsNullOrWhiteSpace(clavePricing))
+        {
+            resultado["Pricing:Contrasena"] = clavePricing;
+        }
+
+        if (variables.TryGetValue("PRICING_BASE_URL", out var urlPricing) && !string.IsNullOrWhiteSpace(urlPricing))
+        {
+            resultado["Pricing:BaseUrl"] = urlPricing;
+        }
+
+        return resultado;
     }
 
     public static string? Buscar(string directorioInicial)

@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "test:e2e": "playwright test recorrido.spec.ts",
+    "test:e2e": "playwright test recorrido.spec.ts compras.spec.ts",
+    "test:e2e:compras": "playwright test compras.spec.ts",
     "test:e2e:humo": "playwright test humo.spec.ts",
     "api:tipos": "node scripts/api-tipos.mjs",
     "preview": "vite preview"

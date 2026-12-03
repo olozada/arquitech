@@ -249,7 +249,56 @@ internal static class GeneradorDemo
         }
 
         SembrarAnomalias(azar, hoy, actas, lineas);
+        if (hoy >= new DateOnly(2026, 12, 1))
+        {
+            actas.AddRange(ActasDelMesEnCurso(hoy));
+        }
+
         return (lista, actas);
+    }
+
+    /// <summary>
+    /// El generador histórico deja por fuera el mes que aún no cerró.
+    /// Desde diciembre de 2026 se agregan actas de ese mes sin alterar la secuencia anterior.
+    /// </summary>
+    private static IEnumerable<ActaDemo> ActasDelMesEnCurso(DateOnly hoy)
+    {
+        var inicio = new DateOnly(hoy.Year, hoy.Month, 1);
+        var fin = hoy;
+        var registro = fin.ToDateTime(new TimeOnly(15, 0), DateTimeKind.Utc);
+        (int Obra, int Arquitecto, int Revisor, int Contratista, int Concepto, decimal Cantidad, decimal Precio)[] filas =
+        [
+            (1, 1, 1, 1, 5, 48m, 54_000m),
+            (2, 2, 2, 2, 6, 80m, 25_000m),
+            (5, 3, 1, 1, 7, 120m, 20_000m),
+            (6, 1, 3, 3, 8, 60m, 39_000m),
+            (8, 4, 2, 4, 9, 35m, 32_000m),
+        ];
+        foreach (var fila in filas)
+        {
+            var concepto = Conceptos[fila.Concepto];
+            var obra = Obras[fila.Obra - 1];
+            var acta = new ActaDemo
+            {
+                Arquitecto = fila.Arquitecto,
+                Revisor = fila.Revisor,
+                Contratista = fila.Contratista,
+                Inicio = inicio,
+                Fin = fin,
+                Registro = registro,
+                Observacion = "Avance del mes en curso.",
+            };
+            acta.Lineas.Add(new LineaDemo
+            {
+                Construccion = fila.Obra,
+                Concepto = fila.Concepto + 1,
+                Unidad = concepto.Unidad,
+                Cantidad = fila.Cantidad,
+                Precio = fila.Precio,
+                Descripcion = $"{concepto.Nombre} – {obra.Nombre.Split(" – ")[0]}",
+            });
+            yield return acta;
+        }
     }
 
     private static void SembrarAnomalias(

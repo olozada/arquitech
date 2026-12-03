@@ -1,0 +1,21 @@
+---
+description: Usar cuando un cambio toca la API pública, el paquete o la sincronización móvil, la vista de facturas electrónicas, el Excel de lista de precios o los permisos
+globs: contratos/**, frontend/src/api/esquema.ts, backend/src/Arquitectos.Api/Controllers/**, backend/src/Arquitectos.Application/**/Contratos*.cs, backend/src/Arquitectos.Application/Movil/**, backend/scripts/vistas_*.sql, movil/lib/sincronizacion/**
+alwaysApply: false
+---
+
+# Contratos
+
+Lee `docs/CONTRATOS.md`. Resumen:
+
+| Contrato | Fuente de verdad | Qué hacer al cambiarlo |
+| --- | --- | --- |
+| API web | `contratos/api/openapi.json` | Regenerar snapshot y `esquema.ts`. Cambio incompatible (quitar/renombrar campo o ruta, volver obligatorio un campo) solo con aprobación explícita. |
+| Sincronización móvil | `contratos/movil/vN/*.json` | Fixtures nuevos o actualizados; pruebas en C# y Dart. Campos nuevos opcionales; uno obligatorio = nueva versión. |
+| Paquete móvil | `esquema_movil_vN.sql` (dos copias) | Subir versión de esquema y versión mínima de app. |
+| Vista facturas electrónicas | `contratos/sql/vw_FacturasElectronicas.sql` | Mantener columnas; agregar es compatible, quitar o renombrar no. |
+| Excel lista de precios | `contratos/excel/` | Ejemplo y prueba de cargue actualizados. |
+| Permisos | `contratos/permisos.json` | Agregar el endpoint con sus perfiles; la prueba de permisos lo verifica. |
+| Errores HTTP | ProblemDetails (`docs/CONTRATOS.md` §C6) | No devolver texto plano ni otro formato de error. |
+
+Nunca cambies un contrato y su consumidor en commits separados.

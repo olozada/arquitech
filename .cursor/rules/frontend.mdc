@@ -1,0 +1,27 @@
+---
+description: Convenciones del frontend React (tipos de API, datos, formularios, UI)
+globs: frontend/src/**/*.ts, frontend/src/**/*.tsx, frontend/e2e/**
+alwaysApply: false
+---
+
+# Frontend React 19 + Vite
+
+## API
+- `src/api/esquema.ts` es **generado** (`npm run api:tipos`). No lo edites. Los tipos de solicitudes y respuestas salen de ahí; no declares interfaces paralelas a mano.
+- Llamadas HTTP solo por el cliente de `src/api/cliente.ts`. Rutas relativas `/api/...` (en el sitio publicado la base es `/Web/`).
+- Datos del servidor con React Query (`useQuery`/`useMutation`); claves de consulta como arreglos estables (`['ordenes-compra', filtros]`). Tras mutar, invalida las claves afectadas.
+
+## Formularios
+- `react-hook-form` + `zod` (`@hookform/resolvers`). Las reglas de validación del cliente repiten las del validador del backend; si cambias una, cambia la otra.
+- Números con coma decimal colombiana en pantalla; al API se envían como número. Usa los helpers existentes de `actas/formato.ts`.
+
+## UI
+- Componentes de `react-bootstrap`; iconos de `lucide-react` registrados en `componentes/iconosMenu.ts` (verifica que el icono exista en la versión instalada).
+- Confirmaciones y alertas con `sweetalert2`, como el resto de la app.
+- Una pantalla que el Almacenista puede ver no muestra columnas de precio.
+- Textos visibles en español, en oraciones (no Title Case).
+
+## Calidad
+- TypeScript estricto: sin `any`, sin `@ts-ignore`, sin `!` no justificado.
+- `npm run lint && npm run build && npm test` en verde. Lógica pura (cálculos, reglas) en archivos `.ts` con su `.test.ts` en Vitest.
+- E2E de Playwright solo contra la base de desarrollo, con datos propios prefijados `E2E_`; no agregues pasos que dependan de datos de la base del sitio.

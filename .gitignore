@@ -28,6 +28,15 @@ TestResults/
 backend/cobertura/
 frontend/coverage/
 
+# Archivos de importación MPSI y datos locales
+backend/datos/mpsi/
+backend/src/**/datos/
+/datos/
+/Claude outputs/
+/*.xlsx
+/*.xls
+**/logs/
+
 # Datos legacy y con credenciales
 datos_demo/*.mdb
 datos_demo/migrar_desde_mdb.sql

@@ -1,0 +1,18 @@
+---
+description: Reglas para migraciones EF Core, semilla y scripts SQL
+globs: backend/src/Arquitectos.Infrastructure/Persistence/**, backend/scripts/**, backend/publish/**/*.sql
+alwaysApply: false
+---
+
+# Migraciones y SQL
+
+- La base del sitio tiene datos reales. Las migraciones son **incrementales**: nunca edites, renombres ni borres una migración que ya existe en `Migrations/`, ni su `.Designer.cs`. Si algo quedó mal, crea otra migración que lo corrija.
+- Genera con `dotnet-ef migrations add <Nombre> ...` (ver `AGENTS.md`). No escribas a mano el snapshot.
+- Después de cambiar el modelo, `dotnet-ef migrations has-pending-model-changes` debe salir limpio.
+- Cambios de datos dentro de una migración (`migrationBuilder.Sql`) deben ser idempotentes y no depender de ids autoincrementales salvo los sembrados con `HasData`.
+- Columnas nuevas `NOT NULL` en tablas con datos: con `defaultValue` o en dos pasos (nullable → llenar → not null).
+- Índices únicos nuevos: antes, un script en `backend/scripts/` que detecte duplicados en la base del sitio.
+- Ids de semilla (`HasData`): continúa la numeración existente (menú, perfiles, parámetros). No reutilices ids.
+- Para producción: `dotnet-ef migrations script --idempotent` a `backend/publish/`. Nunca ejecutes `database update` contra una base que no sea la de desarrollo (`ARQUITECTOS` en `localhost`; ver regla 3 de `AGENTS.md`).
+- Scripts SQL manuales: idempotentes (`IF NOT EXISTS`, `NOT EXISTS`), con comentario de propósito y de cuándo se corren. Verifica nombres de tabla y columna contra `ArquitectosDbContextModelSnapshot.cs`.
+- Vistas usadas por EF (`ToView`) no se crean en migraciones: su script vive en `backend/scripts/` y su contrato en `docs/CONTRATOS.md`.

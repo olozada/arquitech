@@ -42,6 +42,17 @@ public sealed class PoliticasAutorizacionTests
         Assert.True((await autorizacion.AuthorizeAsync(administrador, Politicas.Tablero)).Succeeded);
         Assert.False((await autorizacion.AuthorizeAsync(contratista, Politicas.Tablero)).Succeeded);
 
+        var almacenista = Principal(Perfiles.Almacenista);
+        foreach (var politica in new[]
+        {
+            Politicas.MpsiViewer, Politicas.MpsiImporter, Politicas.MpsiApprover, Politicas.MpsiCatalogAdmin
+        })
+        {
+            Assert.True((await autorizacion.AuthorizeAsync(administrador, politica)).Succeeded);
+            Assert.False((await autorizacion.AuthorizeAsync(arquitecto, politica)).Succeeded);
+            Assert.False((await autorizacion.AuthorizeAsync(almacenista, politica)).Succeeded);
+        }
+
         var acciones = typeof(Program).Assembly.GetTypes()
             .Where(tipo => tipo.IsClass && !tipo.IsAbstract && typeof(ControllerBase).IsAssignableFrom(tipo))
             .SelectMany(tipo => Acciones(tipo).Select(metodo => (Controlador: tipo, Metodo: metodo)))

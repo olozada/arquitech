@@ -1,0 +1,2128 @@
+{
+  "generado": "2026-11-24T20:11:01.7071057Z",
+  "libros": [
+    {
+      "archivo": "Presupuesto Preliminar Casa Murillo.xlsx",
+      "hojas": [
+        "A.P.U.",
+        "ALQULER EQUIPO",
+        "BARANDAS",
+        "CIELO RASO",
+        "CLOSETHS",
+        "ELECTRICOS",
+        "ENCHAPE PARED",
+        "ENCHAPE PISOS",
+        "EQUIPAMENTO Y APARATOS",
+        "GUARDAESCOBA",
+        "HIDROSANITARIAS",
+        "LABORATORIO",
+        "P.M.O.",
+        "PRECIO HERRAMIENTA",
+        "PRECIOS M.O.",
+        "PRECIOS MATERIALES",
+        "Presupuesto",
+        "PUERTAS",
+        "refuerzos",
+        "VENTANAS",
+        "Volumen"
+      ],
+      "unidadesCanonicas": [
+        "%TUB",
+        "BOLSA",
+        "BULTO",
+        "CUN",
+        "CUNETE",
+        "DIA",
+        "GAL",
+        "GL",
+        "GLB",
+        "HORA",
+        "JGO",
+        "JORN",
+        "KG",
+        "L",
+        "LB",
+        "M2",
+        "M3",
+        "MES",
+        "MEZ",
+        "ML",
+        "ROLLO",
+        "UND",
+        "VIAJE"
+      ],
+      "lectorExcel": "ok"
+    },
+    {
+      "archivo": "Presupuesto Preliminar Edfificio FIKUS Ene 2020.xls",
+      "hojas": [
+        "A.P.U.",
+        "ALQULER EQUIPO",
+        "BARANDAS",
+        "CLOSETHS",
+        "Edificio FIKUS",
+        "ELECTRICOS",
+        "ENCHAPE PARED",
+        "ENCHAPE PISOS",
+        "EQUIPAMENTO Y APARATOS",
+        "GUARDAESCOBA",
+        "HIDROSANITARIAS",
+        "LABORATORIO",
+        "P.M.O.",
+        "PRECIO HERRAMIENTA",
+        "PRECIOS M.O.",
+        "PRECIOS MATERIALES",
+        "PUERTAS",
+        "refuerzos",
+        "VENTANAS",
+        "Volumen"
+      ],
+      "unidadesCanonicas": [
+        "%TUB",
+        "BOLSA",
+        "BOTELLA",
+        "BULTO",
+        "CEMENTO",
+        "CUN",
+        "CUNETE",
+        "DIA",
+        "GAL",
+        "GL",
+        "GLB",
+        "HORA",
+        "JGO",
+        "JORN",
+        "KG",
+        "L",
+        "LB",
+        "M2",
+        "M3",
+        "MES",
+        "MEZ",
+        "ML",
+        "PERS",
+        "ROLLO",
+        "TARRO",
+        "UND",
+        "VIAJE"
+      ],
+      "lectorExcel": null
+    },
+    {
+      "archivo": "Presupuesto preliminar Edificio Clinifracturas.xls",
+      "hojas": [
+        "A.P.U.",
+        "ALQULER EQUIPO",
+        "BARANDAS",
+        "ELECTRICOS",
+        "ENCHAPE PARED",
+        "ENCHAPE PISOS",
+        "EQUIPAMENTO Y APARATOS",
+        "GUARDAESCOBA",
+        "HIDROSANITARIAS",
+        "LABORATORIO",
+        "P.M.O.",
+        "PRECIO HERRAMIENTA",
+        "PRECIOS M.O.",
+        "PRECIOS MATERIALES",
+        "Presupuesto",
+        "PUERTAS",
+        "refuerzos",
+        "VENTANAS",
+        "Volumen"
+      ],
+      "unidadesCanonicas": [
+        "%TUB",
+        "BOLSA",
+        "BOTELLA",
+        "BULTO",
+        "CEMENTO",
+        "CUN",
+        "CUNETE",
+        "DIA",
+        "GAL",
+        "GL",
+        "GLB",
+        "HORA",
+        "JGO",
+        "JORN",
+        "KG",
+        "L",
+        "LB",
+        "M2",
+        "M3",
+        "MES",
+        "MEZ",
+        "ML",
+        "PERS",
+        "ROLLO",
+        "TARRO",
+        "UND",
+        "VIAJE"
+      ],
+      "lectorExcel": null
+    },
+    {
+      "archivo": "Presupuesto Preliminar LA RESERVA Casa 33 Jun 22.xls",
+      "hojas": [
+        "A.P.U.",
+        "ALQULER EQUIPO",
+        "BARANDAS",
+        "CLOSETHS",
+        "ELECTRICOS",
+        "ENCHAPE PARED",
+        "ENCHAPE PISOS",
+        "Flujo mensual de caja",
+        "GUARDAESCOBA",
+        "HIDROSANITARIAS",
+        "LABORATORIO",
+        "P.M.O.",
+        "PRECIO HERRAMIENTA",
+        "PRECIOS M.O.",
+        "PRECIOS MATERIALES",
+        "Presupuesto",
+        "PUERTAS",
+        "refuerzos",
+        "VENTANAS",
+        "Volumen"
+      ],
+      "unidadesCanonicas": [
+        "%TUB",
+        "BOLSA",
+        "BULTO",
+        "CUN",
+        "CUNETE",
+        "DIA",
+        "GAL",
+        "GL",
+        "GLB",
+        "HORA",
+        "JGO",
+        "JORN",
+        "KG",
+        "L",
+        "LB",
+        "M2",
+        "M3",
+        "MES",
+        "MEZ",
+        "ML",
+        "PERS",
+        "ROLLO",
+        "UND",
+        "VIAJE"
+      ],
+      "lectorExcel": null
+    }
+  ],
+  "catalogo": {
+    "M2": [
+      "M2"
+    ],
+    "ML": [
+      "ML"
+    ],
+    "UND": [
+      "UN",
+      "UND",
+      "UND."
+    ],
+    "M3": [
+      "M3"
+    ],
+    "KG": [
+      "KG"
+    ],
+    "MES": [
+      "MES"
+    ],
+    "GLB": [
+      "GLOBAL"
+    ],
+    "JORN": [
+      "JORN",
+      "Jornal"
+    ],
+    "BULTO": [
+      "BULTO"
+    ],
+    "BOLSA": [
+      "BOLSA"
+    ],
+    "LB": [
+      "Lb",
+      "Libra"
+    ],
+    "CUNETE": [
+      "CU\u00D1ETE"
+    ],
+    "GL": [
+      "GL",
+      "Gl 1/4"
+    ],
+    "GAL": [
+      "GALON"
+    ],
+    "ROLLO": [
+      "ROLLO"
+    ],
+    "CUN": [
+      "CU\u00D1"
+    ],
+    "L": [
+      "L",
+      "LT"
+    ],
+    "DIA": [
+      "17 d\u00EDas",
+      "25 d\u00EDas",
+      "296 d\u00EDas",
+      "365 d\u00EDas",
+      "52 d\u00EDas",
+      "69 d\u00EDas",
+      "DIA",
+      "D\u00EDa",
+      "dias"
+    ],
+    "HORA": [
+      "Hora"
+    ],
+    "VIAJE": [
+      "Viaje",
+      "Viajes"
+    ],
+    "JGO": [
+      "JGO"
+    ],
+    "MEZ": [
+      "1: 2 : 2\u00BD",
+      "1: 2 : 3",
+      "1: 2 : 4"
+    ],
+    "%TUB": [
+      "% tub"
+    ],
+    "CEMENTO": [
+      "CEMENTO"
+    ],
+    "TARRO": [
+      "Tarro"
+    ],
+    "BOTELLA": [
+      "Botella"
+    ],
+    "PERS": [
+      "pers"
+    ]
+  },
+  "conceptos": [
+    {
+      "Descripcion": "Acero de refuerzo Estructura",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Acometida Trifasica Calibre N\u00BA 8, 5 hilos",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Alquiler de Equipos",
+      "unidades": [
+        "mes"
+      ]
+    },
+    {
+      "Descripcion": "Ascensor 5 Paradas",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Aseo Areas Comunes",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Aseo Final de Obra",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Aseo General de Obra",
+      "unidades": [
+        "jorn"
+      ]
+    },
+    {
+      "Descripcion": "Aseo y remate",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Bajantes de Aguas Lluvias",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Baranda en Vidrio Templado \u002B Tubular",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Baranda Metalica Tubular Escalera",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Baranda Metalica Tubular Local",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Caja de registro 20x20 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Cajas de inspeccion",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Calentador a gas de 10 Litros",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Calentador a gas de 5,5 Litros",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Calentador de Paso a gas de 21 Litros",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Calentador de Paso a gas de 5,5 Litros",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Campamento",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Canal en lamina",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "carteras",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Carteras en Revoque Fachada",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Carteras en Revoque Internos",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Caseta para Streep Telefonico en material",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Cerramiento Provisional",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Cielo falso en drywall, Inc Pintura",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Cintas verticales 12x15 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Closeths",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Cocina Integral",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Columna HE 120B Estructura Metalica",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o Alcobas (Sant, lavam, incrust, Ducha)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o Alcobas Ppal(Sant, lavam, incrust, Ducha)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o Auxiliar (Sant, lavam, incrust, Ducha)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o Exterior (Sant, lavam, incrust, Ducha)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o Principal (Sant, lavam, incrust, Ducha, Tina)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo ba\u00F1o social (Sant, lavam, incrust)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Combo Sencillo Locales (Sant, lavam, incrust)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Compra de Herramienta",
+      "unidades": [
+        "glb"
+      ]
+    },
+    {
+      "Descripcion": "Compra madera y formaletas",
+      "unidades": [
+        "glb"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Alfagia Cubierta 35x10 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columna Redonda 30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columnas 30x30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columnas Nivel 1 100x30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columnas Nivel 1 35x35 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columnas Nivel 2 35x35 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto columnas Nivel 2 40x40 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Columnetas 15x20 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Columnetas 15x25 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Columnetas 15x30 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Columnetas Antepechos 15x25 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Contrapiso esp.10 cm",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Contrapiso Primer Piso esp.10 cm",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 1 Nivel 1",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 1 Nivel 2 - 3",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 1 Sotano",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 2 Nivel 1",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 2 Nivel 2 - 3",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Escalera 2 Sotano",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Losa de entrepiso 1er Piso Cto 3000 PSI",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel -1",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 1",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 2",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 3",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 4",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 5",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 6",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 7",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 8",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel 8a",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel Mezannine",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto losa Entrepiso Nivel oficina",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Muros de Contecion",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Pantalla Tipo 1 Nivel 1 141x25 cm Cto 3000 PSI",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Pantallas Cto 3000 PSI",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Caisson Diam. 100 cm",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Pilotes diam. 30 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Pilotes diam. 40 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Pilotes diam. 50 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Pilotes diam. 60 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto para Pilotes diam. 80 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Pedestal columna Redonda 30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Pedestal columnas 30x30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Pedestal Cto 300 PSI",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Piso exterior Garage",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Piso exterior Terraza",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Piso exterior y Huellas",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Rampa Acceso esp.10 cm",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Viga Cimentacion 30X30",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Viga Cimentacion 30X40",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Viga Cimentacion 40X40",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Viga Cimentacion 60X60",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Viga Cinta de Cubierta 12x10 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Vigas Cubierta 10x40 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Vigas Cubierta 15x30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Vigas Cubierta 25x30 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Vigas Cubierta 30x40 cm Cto 3000 PSI",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Concreto Zapatas",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Cubierta en Policarbonato Entrada",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Cubierta en Teja Sandwich Monoroof de Metecno",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Cubierta en Teja Thermosky",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Demarcacion y se\u00F1alizacion preventiva",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Descapote y limpieza",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Dilatacion Plastica en Z",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Divisiones de Ba\u00F1o Vidrio Templado",
+      "unidades": [
+        "m2",
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Domotica Acceso Edificio.",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Domotica Basica Iluminacion, Entretenimiento, Cerradura. Seguridad, Cortinas",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Enchape Pared Area de Ropas",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Enchape Pared Areas Especiales",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Enchape pared ba\u00F1os",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Enchape pared cocina",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Enchape piso ba\u00F1os",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Ensayos de Materiales y Laboratorio",
+      "unidades": [
+        "glb"
+      ]
+    },
+    {
+      "Descripcion": "Entramado Cubierta",
+      "unidades": [
+        "kg",
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Entramado Estructura Metalica Fachada",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Equipo Bombas",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Equipo Bombas Tanque",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Escalera Metalica",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Escalera Metalica Local",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Estructura Metalica Edificio",
+      "unidades": [
+        "kg"
+      ]
+    },
+    {
+      "Descripcion": "Estuco y pintura muros Exteriores Fachada",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Estuco y pintura muros interiores",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion con Maquina",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Caisson Diam. 100 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Caisson Diam. 80 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para nivelacion",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Pilote Diam. 30 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Pilote Diam. 40 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Pilote Diam. 50 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion para Pilote Diam. 60 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion y retiro para Viga de cimentacion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Excavacion y Retiro para Zapatas",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Excavaciones alcantarillado y redes",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Excavaciones manuales",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Fachada Enchape Fachaleta",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Fachada Enchape Gris Entrada Edificio",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Fachada Enchape Gris Terraza",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Fachada Enchape Pizarra Oscuro",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Fachada Ladrillo",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Griferia lavadora",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescoba ceramica Corredores y Escaleras",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescoba en Ba\u00F1os",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescoba en Madera Alt 12 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescoba en Madera Aptos Alt 12 cm",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescoba en Porcelanato",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Guardaescobas Ceramica",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Inst. cajas pvc lavadora",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Instalacion Flanche",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Instalaciones Electricas de Media Tension",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Instalaciones Provisionales de Agua",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Instalaciones Provisionales de Energia",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardin Entrada",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardin Interno Sala",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardin nivel 5",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardin Terraza",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardines Entrada",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Jardines Posteriores",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Lavadero",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Llave terminal",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Lleno alcantarillado y redes",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Lleno y Compactacion",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Lleno y Compactacion con Afirmado",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Localizacion y Replanteo",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Medidor de \u00BD\u0022 y Acces (Incl. Valvula control y Caja para Medidor)",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Medidor Electrico y Caja",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Mueble Porteria",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Muros Ladrillo Farol",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Muros Ladrillo Farol Jardineras",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Nivelacion",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Pintura y Demarcacion Parqueaderos",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Ceramica",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Ceramica Corredores y Escaleras",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Ceramica Exteriores",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Madera",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Marmol Anticado",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Porcelanato",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en Porcelanato Parqueadero",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso en PVC",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Piso Vinilico en Madera",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Planta Electrica",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Plantilla Impermeabilizado Piso Terraza",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Plantilla Piso",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Porton Acceso",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Poseta Areas Comunes",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Poseta Trapero",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 105x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 190x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 320x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 70x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 90x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Piso 95x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza Ropas Piso 100x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza y marco Alcobas Piso 100x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza y marco Alcobas Piso 120x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza y marco Alcobas Piso 165x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Corrediza y marco Alcobas Piso 180x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta cortafuegos Escaleras 120x200 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta en Vidrio Templado",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Principal 200x300 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Principal 250x200 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta Principal Apartamentos 90x200 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco 100x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alacena Piso 75x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 100x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 100x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 110x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 70x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 80x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 80x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Alcobas Piso 90x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Areas Comunes 90x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Ba\u00F1os Piso 100x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Ba\u00F1os Piso 70x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Ba\u00F1os Piso 80x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Ba\u00F1os Piso 80x240 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Ba\u00F1os Piso 90x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco con cerradura seguridad Piso 90x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Cuarto Basura 140x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Puerta y marco Panta Electrica 180x220 cm",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Red de Gas interna a 3 puntos",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Red de Gas interna a 5 puntos",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Red de Gas interna a dos puntos",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Refuerzo Fundacion",
+      "unidades": [
+        "kg"
+      ]
+    },
+    {
+      "Descripcion": "Reja en Tubular Metalico",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Rejillas de Piso de 2\u0022 lujo",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Rejillas de Piso de 4\u0022",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Replanteo de Muros",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Resanes Muros",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Retiro de Tierra y escombros y transportes",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Revoque Impermeabilizado Fachada",
+      "unidades": [
+        "m2",
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Revoque Impermeabilizado Terraza",
+      "unidades": [
+        "m2",
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Revoque Muros Fachada",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Revoque Muros Internos",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Salida para Campanilla de Timbre",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salida PVC Sanitaria 2\u0022",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salida PVC Sanitaria 4\u0022",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas de Agua Caliente",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas de Agua Fria",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas para Interruptores",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas para Lampara",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas para Timbre",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas para tomas Dobles con Polo a Tierra",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidas para tomas Telefonicos y de T.V.",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Salidaspara tomas Dobles GFCI para areas humedas",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Sardinel",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Solados para Cimentacion 2000 PSI",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Solados Zapatas 2000 PSI",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Tablero trifasico de 32 Circuitos completo",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Tablero trifasico de 8 Circuitos completo",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Tanque de Reserva",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Tanque de Reserva 250x250x250 cm",
+      "unidades": [
+        "m3"
+      ]
+    },
+    {
+      "Descripcion": "Transformador y Acometida",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Triturado Acceso Parqueadero",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Triturado Terraza",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 1_1/2\u0022 Presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 1\u0022 presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 1/2\u0022 presion A.C.",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 1/2\u0022 presion A.F.",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 2\u0022",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 2\u0022 presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 2\u0022 Ventilacion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 21/2\u0022 presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 3\u0022 Presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 3\u0022 Ventilacion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 3/4\u0022 presion A.C.",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 3/4\u0022 presion A.F.",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 4\u0022",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 4\u0022 Presion",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Tuberia 6\u0022",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Valvulas de control",
+      "unidades": [
+        "und"
+      ]
+    },
+    {
+      "Descripcion": "Ventanales en Vidrio Templado",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Ventanales en Vidrio Templado Fachada Flotante",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Ventaneria en Aluminio",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Ventaneria en Vidrio normal",
+      "unidades": [
+        "m2"
+      ]
+    },
+    {
+      "Descripcion": "Viga de Amarre Cubierta 15x30",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Viga Metalica Cubierta IPE 270",
+      "unidades": [
+        "ml"
+      ]
+    },
+    {
+      "Descripcion": "Viga Warren Tipo 1",
+      "unidades": [
+        "kg"
+      ]
+    },
+    {
+      "Descripcion": "Viga Warren Tipo 2",
+      "unidades": [
+        "kg"
+      ]
+    }
+  ],
+  "conflictos": [
+    {
+      "descripcion": "Divisiones de Ba\u00F1o Vidrio Templado",
+      "unidades": [
+        "m2",
+        "und"
+      ]
+    },
+    {
+      "descripcion": "Entramado Cubierta",
+      "unidades": [
+        "kg",
+        "m2"
+      ]
+    },
+    {
+      "descripcion": "Revoque Impermeabilizado Fachada",
+      "unidades": [
+        "m2",
+        "ml"
+      ]
+    },
+    {
+      "descripcion": "Revoque Impermeabilizado Terraza",
+      "unidades": [
+        "m2",
+        "ml"
+      ]
+    }
+  ],
+  "catalogoOficial": [
+    {
+      "Nombre": "m2",
+      "Descripcion": "Metro cuadrado"
+    },
+    {
+      "Nombre": "m3",
+      "Descripcion": "Metro c\u00FAbico"
+    },
+    {
+      "Nombre": "ml",
+      "Descripcion": "Metro lineal"
+    },
+    {
+      "Nombre": "kg",
+      "Descripcion": "Kilogramo"
+    },
+    {
+      "Nombre": "lb",
+      "Descripcion": "Libra"
+    },
+    {
+      "Nombre": "und",
+      "Descripcion": "Unidad"
+    },
+    {
+      "Nombre": "glb",
+      "Descripcion": "Global"
+    },
+    {
+      "Nombre": "bulto",
+      "Descripcion": "Bulto"
+    },
+    {
+      "Nombre": "bolsa",
+      "Descripcion": "Bolsa"
+    },
+    {
+      "Nombre": "rollo",
+      "Descripcion": "Rollo"
+    },
+    {
+      "Nombre": "jgo",
+      "Descripcion": "Juego"
+    },
+    {
+      "Nombre": "botella",
+      "Descripcion": "Botella"
+    },
+    {
+      "Nombre": "tarro",
+      "Descripcion": "Tarro"
+    },
+    {
+      "Nombre": "l",
+      "Descripcion": "Litro"
+    },
+    {
+      "Nombre": "gal",
+      "Descripcion": "Gal\u00F3n"
+    },
+    {
+      "Nombre": "gl",
+      "Descripcion": "Gal\u00F3n (envase)"
+    },
+    {
+      "Nombre": "jorn",
+      "Descripcion": "Jornal"
+    },
+    {
+      "Nombre": "dia",
+      "Descripcion": "D\u00EDa"
+    },
+    {
+      "Nombre": "hora",
+      "Descripcion": "Hora"
+    },
+    {
+      "Nombre": "mes",
+      "Descripcion": "Mes"
+    },
+    {
+      "Nombre": "viaje",
+      "Descripcion": "Viaje"
+    },
+    {
+      "Nombre": "cun",
+      "Descripcion": "Cu\u00F1a"
+    },
+    {
+      "Nombre": "cunete",
+      "Descripcion": "Cu\u00F1ete"
+    },
+    {
+      "Nombre": "pers",
+      "Descripcion": "Persona"
+    },
+    {
+      "Nombre": "mez",
+      "Descripcion": "Mezcla / proporci\u00F3n"
+    },
+    {
+      "Nombre": "%tub",
+      "Descripcion": "Porcentaje tuber\u00EDa"
+    }
+  ]
+}

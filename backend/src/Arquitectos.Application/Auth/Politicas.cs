@@ -22,6 +22,14 @@ public static class Politicas
 
     public const string ConsultaCompras = "ConsultaCompras";
 
+    public const string MpsiViewer = "MPSI.Viewer";
+
+    public const string MpsiImporter = "MPSI.Importer";
+
+    public const string MpsiApprover = "MPSI.Approver";
+
+    public const string MpsiCatalogAdmin = "MPSI.CatalogAdmin";
+
     public static void Registrar(AuthorizationOptions opciones)
     {
         opciones.AddPolicy(SoloAdministrador, politica => politica.RequireRole(Perfiles.Administrador));
@@ -36,5 +44,9 @@ public static class Politicas
         opciones.AddPolicy(RecepcionCompras, politica => politica.RequireRole(Perfiles.Administrador, Perfiles.Almacenista));
         opciones.AddPolicy(ConsultaCompras, politica => politica.RequireRole(
             Perfiles.Administrador, Perfiles.Almacenista, Perfiles.Arquitecto, Perfiles.Revisor));
+        opciones.AddPolicy(MpsiViewer, politica => politica.RequireRole(Perfiles.Administrador));
+        opciones.AddPolicy(MpsiImporter, politica => politica.RequireRole(Perfiles.Administrador));
+        opciones.AddPolicy(MpsiApprover, politica => politica.RequireRole(Perfiles.Administrador));
+        opciones.AddPolicy(MpsiCatalogAdmin, politica => politica.RequireRole(Perfiles.Administrador));
     }
 }

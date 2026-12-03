@@ -294,7 +294,11 @@ public sealed class AuthMovilTests : IAsyncLifetime
                     ["Jwt:Issuer"] = "Arquitectos",
                     ["Jwt:Audience"] = "Arquitectos",
                     ["ConnectionStrings:Arquitectos"] = "Server=127.0.0.1;Database=Arquitectos;Trusted_Connection=True;TrustServerCertificate=True",
-                    ["Movil:VersionMinimaApp"] = versionMinima
+                    ["Movil:VersionMinimaApp"] = versionMinima,
+                    ["Mpsi:Trabajador"] = "false",
+                    ["Serilog:MinimumLevel:Default"] = "Warning",
+                    ["Serilog:MinimumLevel:Override:Microsoft"] = "Warning",
+                    ["Serilog:MinimumLevel:Override:Microsoft.AspNetCore"] = "Warning"
                 };
                 if (limiteLogin is int limite)
                 {

@@ -1,4 +1,5 @@
 using Arquitectos.Application.Dashboard;
+using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Dashboard;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -82,6 +83,40 @@ public sealed class SemillaDemoTests : IDisposable
         Assert.Equal(3, tablero.Calidad.MaterialesUnProveedor);
         Assert.True(tablero.Calidad.LineasSinMaterial > 0);
         Assert.Equal(0, await context.ProveedorMateriales.CountAsync(precio => precio.Insumo.Descripcion == "Impermeabilizante"));
+        Assert.Equal(0, await context.Actas.CountAsync(acta => acta.FechaFinal >= new DateOnly(2026, 11, 1)));
+        Assert.True(await context.OrdenesCompra.AnyAsync());
+        Assert.True(await context.Presupuestos.AnyAsync(presupuesto => presupuesto.Estado == EstadoPresupuesto.Aprobado));
+    }
+
+    [Fact]
+    public async Task La_demostracion_del_3_de_diciembre_de_2026_trae_el_mes_y_el_resto_de_tablas()
+    {
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(_conexion).Options;
+        await using var context = new ArquitectosDbContext(opciones);
+        context.Database.EnsureCreated();
+        var hoy = new DateOnly(2026, 12, 3);
+        await SemillaDemo.AplicarAsync(context, hoy: hoy);
+
+        var inicio = new DateOnly(2026, 12, 1);
+        Assert.Equal(5, await context.Actas.CountAsync(acta => acta.FechaInicial == inicio && acta.FechaFinal == hoy));
+        Assert.Equal(3, await context.OrdenesCompra.CountAsync(orden => orden.Fecha == inicio));
+        Assert.Equal(2, await context.Recepciones.CountAsync(recepcion => recepcion.FechaSoporte == hoy));
+        Assert.Equal(1, await context.Facturas.CountAsync(factura => factura.Fecha == hoy && factura.Estado == EstadoConciliacionFactura.Conciliada));
+        Assert.Equal(2, await context.Presupuestos.CountAsync(presupuesto => !presupuesto.EsPlantilla && presupuesto.Fecha == inicio));
+        Assert.True(await context.Apus.AnyAsync());
+        Assert.True(await context.Cargos.AnyAsync());
+        Assert.True(await context.Cuadrillas.AnyAsync());
+        Assert.Equal(8, await context.PrestacionesSociales.CountAsync());
+        Assert.True(await context.ParametrosManoObra.AnyAsync());
+        Assert.True(await context.ListasPrecioProveedor.AnyAsync(lista => lista.VigenteDesde == inicio));
+        Assert.True(await context.ProveedorMaterialHistorial.AnyAsync());
+        Assert.True(await context.InsumoPreciosHistorial.AnyAsync());
+        Assert.True(await context.CotizacionesPricing.AnyAsync());
+        Assert.Equal(5, await context.Usuarios.CountAsync());
+        Assert.Equal(2, await context.UsuarioConstrucciones.CountAsync());
+        Assert.True(await context.Dispositivos.AnyAsync());
+        Assert.True(await context.OperacionesMovil.AnyAsync());
+        Assert.True(await context.Auditorias.AnyAsync());
     }
 
     private static async Task<List<AlertaDto>> TodasAsync(DashboardServicio servicio, FiltroDashboard filtro, string tipo)

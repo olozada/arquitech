@@ -344,12 +344,12 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             }).ToList()
         };
         var resultado = await _recepciones.RegistrarAsync(
-            pedido.OrdenCompraId, solicitud, actor.Id, null, null, "", cancellationToken);
+            pedido.OrdenCompraId, solicitud, actor.UsuarioId, null, null, "", cancellationToken);
         _logger.LogInformation(
             "Recepción móvil {IdCliente} de la orden {OrdenId} para el usuario {UsuarioId}. Líneas {Lineas}. Cantidades conforme {Conforme}.",
             pedido.IdCliente,
             pedido.OrdenCompraId,
-            actor.Id,
+            actor.UsuarioId,
             pedido.Lineas.Count,
             string.Join(',', pedido.Lineas.Select(linea => linea.CantidadConforme.ToString(CultureInfo.InvariantCulture))));
         if (resultado.Estado == EstadoCompra.Ok)
