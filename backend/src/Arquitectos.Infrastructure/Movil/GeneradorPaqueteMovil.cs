@@ -8,6 +8,7 @@ using Arquitectos.Application.Movil;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -120,9 +121,16 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
             return DatosPaquete.Fallo(ResultadoPaquete.NoAutorizado("La sesión no es válida."));
         }
 
-        if (!PerfilesUsuario.EsOperativo(usuario.TipoUsuarioId))
+        if (!PerfilesUsuario.UsaMovil(usuario.TipoUsuarioId))
         {
             return DatosPaquete.Fallo(ResultadoPaquete.Prohibido("La aplicación móvil no está disponible para el administrador."));
+        }
+
+        if (usuario.TipoUsuarioId == PerfilesUsuario.Almacenista)
+        {
+            var compras = new DatosPaquete { Usuario = usuario, Generado = generado };
+            await CargarComprasAsync(compras, usuarioId, generado, cancellationToken);
+            return compras;
         }
 
         var desde = DateOnly.FromDateTime(generado).AddMonths(-_opciones.MesesHistorial);
@@ -168,6 +176,171 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         }
 
         return datos;
+    }
+
+    private async Task CargarComprasAsync(DatosPaquete datos, int usuarioId, DateTime generado, CancellationToken cancellationToken)
+    {
+        datos.Tipos = await _context.TiposUsuario.AsNoTracking().OrderBy(item => item.Id)
+            .Select(item => new FilaIdNombre(item.Id, item.Nombre))
+            .ToListAsync(cancellationToken);
+        var obras = await ObrasPermitidas.IdsAsync(_context, usuarioId, cancellationToken) ?? [];
+        datos.Construcciones = await _context.Construcciones.AsNoTracking()
+            .Where(item => obras.Contains(item.Id))
+            .OrderBy(item => item.Id)
+            .Select(item => new FilaIdNombre(item.Id, item.Descripcion))
+            .ToListAsync(cancellationToken);
+        if (obras.Length == 0)
+        {
+            return;
+        }
+
+        var ordenes = await _context.OrdenesCompra.AsNoTracking()
+            .Where(item => obras.Contains(item.ConstruccionId)
+                && (item.Estado == EstadoOrdenCompra.Emitida || item.Estado == EstadoOrdenCompra.RecibidaParcial))
+            .Select(item => new
+            {
+                item.Id,
+                item.Numero,
+                Proveedor = item.Proveedor.Nombre,
+                item.ConstruccionId,
+                item.Fecha,
+                item.FechaEntrega,
+                item.LugarEntrega,
+                item.Observacion,
+                item.Estado
+            })
+            .ToListAsync(cancellationToken);
+        datos.Ordenes = ordenes.Select(item => new FilaOrden(
+            item.Id,
+            item.Numero,
+            OrdenCompraServicio.Texto(item.Numero),
+            item.Proveedor,
+            item.ConstruccionId,
+            Fecha(item.Fecha),
+            item.FechaEntrega is DateOnly entrega ? Fecha(entrega) : null,
+            item.LugarEntrega,
+            item.Observacion,
+            (int)item.Estado)).ToList();
+        var idsOrdenes = ordenes.Select(item => item.Id).ToArray();
+        if (idsOrdenes.Length == 0)
+        {
+            return;
+        }
+
+        var detalles = await _context.OrdenCompraDetalles.AsNoTracking()
+            .Where(item => idsOrdenes.Contains(item.OrdenCompraId))
+            .Select(item => new
+            {
+                item.Id,
+                item.OrdenCompraId,
+                item.InsumoId,
+                item.Descripcion,
+                item.UnidadMedidaId,
+                UnidadNombre = item.UnidadMedida != null ? item.UnidadMedida.Nombre : null,
+                UnidadDescripcion = item.UnidadMedida != null ? item.UnidadMedida.Descripcion : null,
+                item.Cantidad
+            })
+            .ToListAsync(cancellationToken);
+        var idsDetalles = detalles.Select(item => item.Id).ToArray();
+        var conformes = idsDetalles.Length == 0
+            ? []
+            : await _context.RecepcionDetalles.AsNoTracking()
+                .Where(item => item.OrdenCompraDetalleId != null && idsDetalles.Contains(item.OrdenCompraDetalleId.Value))
+                .Select(item => new { item.OrdenCompraDetalleId, item.CantidadConforme })
+                .ToListAsync(cancellationToken);
+        var porLinea = conformes
+            .GroupBy(item => item.OrdenCompraDetalleId!.Value)
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.Sum(item => item.CantidadConforme));
+        datos.DetallesOrden = detalles.Select(item => new FilaDetalleOrden(
+            item.Id,
+            item.OrdenCompraId,
+            item.InsumoId,
+            item.Descripcion,
+            string.IsNullOrWhiteSpace(item.UnidadDescripcion) ? item.UnidadNombre : item.UnidadDescripcion,
+            Texto(item.Cantidad),
+            Texto(porLinea.GetValueOrDefault(item.Id)))).ToList();
+
+        var desde = generado.AddMonths(-_opciones.MesesHistorial);
+        var recepciones = await _context.Recepciones.AsNoTracking()
+            .Where(item => idsOrdenes.Contains(item.OrdenCompraId) && item.FechaRegistro >= desde)
+            .Select(item => new
+            {
+                item.Id,
+                item.IdCliente,
+                item.OrdenCompraId,
+                item.TipoSoporte,
+                item.NumeroSoporte,
+                item.FechaSoporte,
+                item.Observacion,
+                item.FechaRegistro,
+                item.Adjunto
+            })
+            .ToListAsync(cancellationToken);
+        datos.Recepciones = recepciones.Select(item => new FilaRecepcion(
+            item.IdCliente is Guid cliente ? cliente.ToString("D") : "s" + item.Id.ToString(CultureInfo.InvariantCulture),
+            item.Id,
+            item.OrdenCompraId,
+            (int)item.TipoSoporte,
+            item.NumeroSoporte,
+            Fecha(item.FechaSoporte),
+            item.Observacion,
+            Instante(item.FechaRegistro),
+            item.Adjunto is not null ? 1 : 0)).ToList();
+        var idsRecepciones = recepciones.Select(item => item.Id).ToArray();
+        var lineas = idsRecepciones.Length == 0
+            ? []
+            : await _context.RecepcionDetalles.AsNoTracking()
+                .Where(item => idsRecepciones.Contains(item.RecepcionId))
+                .Select(item => new
+                {
+                    item.RecepcionId,
+                    item.OrdenCompraDetalleId,
+                    item.InsumoId,
+                    Descripcion = item.Insumo.Descripcion,
+                    item.CantidadConforme,
+                    item.CantidadRechazada,
+                    item.MotivoRechazo,
+                    item.Observacion
+                })
+                .ToListAsync(cancellationToken);
+        var localPorId = recepciones.ToDictionary(
+            item => item.Id,
+            item => item.IdCliente is Guid cliente ? cliente.ToString("D") : "s" + item.Id.ToString(CultureInfo.InvariantCulture));
+        datos.DetallesRecepcion = lineas.Select(item => new FilaDetalleRecepcion(
+            localPorId[item.RecepcionId],
+            item.OrdenCompraDetalleId,
+            item.InsumoId,
+            item.Descripcion,
+            Texto(item.CantidadConforme),
+            Texto(item.CantidadRechazada),
+            (int)item.MotivoRechazo,
+            item.Observacion)).ToList();
+
+        var insumos = detalles.Select(item => item.InsumoId).Concat(lineas.Select(item => item.InsumoId)).Distinct().ToArray();
+        if (insumos.Length > 0)
+        {
+            var filasInsumo = await _context.Insumos.AsNoTracking()
+                .Where(item => insumos.Contains(item.Id))
+                .OrderBy(item => item.Id)
+                .Select(item => new { item.Id, item.Codigo, item.Descripcion, item.UnidadUso })
+                .ToListAsync(cancellationToken);
+            datos.Insumos = filasInsumo
+                .Select(item => new FilaInsumo(item.Id, item.Codigo, item.Descripcion, string.IsNullOrWhiteSpace(item.UnidadUso) ? null : item.UnidadUso))
+                .ToList();
+        }
+
+        var unidades = detalles.Where(item => item.UnidadMedidaId != null).Select(item => item.UnidadMedidaId!.Value).Distinct().ToArray();
+        if (unidades.Length > 0)
+        {
+            var filasUnidad = await _context.UnidadesMedida.AsNoTracking()
+                .Where(item => unidades.Contains(item.Id))
+                .OrderBy(item => item.Id)
+                .Select(item => new { item.Id, item.Nombre, item.Descripcion })
+                .ToListAsync(cancellationToken);
+            datos.Unidades = filasUnidad
+                .Select(item => new FilaIdNombre(item.Id, string.IsNullOrWhiteSpace(item.Descripcion) ? item.Nombre : item.Descripcion))
+                .ToList();
+        }
     }
 
     private async Task<List<FilaIdNombre>> PersonasAsync<T>(DbSet<T> origen, IEnumerable<int> referenciados, CancellationToken cancellationToken)
@@ -377,6 +550,50 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 item.Id, item.ConstruccionId, item.Construccion, item.Nombre, item.Version, item.Estado, item.Total, null, item.DetalleJson, item.ValidacionJson, item.SeguimientoJson
             }).ToList(),
             cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            """
+            INSERT INTO ordenes_compra (
+              id, numero, numero_texto, proveedor, construccion_id, fecha, fecha_entrega, lugar_entrega, observacion, estado)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9)
+            """,
+            datos.Ordenes.Select(item => new object?[]
+            {
+                item.Id, item.Numero, item.NumeroTexto, item.Proveedor, item.ConstruccionId, item.Fecha, item.FechaEntrega, item.LugarEntrega, item.Observacion, item.Estado
+            }).ToList(),
+            cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            """
+            INSERT INTO orden_compra_detalles (
+              id, orden_compra_id, insumo_id, descripcion, unidad, cantidad, recibido_conforme, recibido_local)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, '0')
+            """,
+            datos.DetallesOrden.Select(item => new object?[]
+            {
+                item.Id, item.OrdenCompraId, item.InsumoId, item.Descripcion, item.Unidad, item.Cantidad, item.RecibidoConforme
+            }).ToList(),
+            cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            """
+            INSERT INTO recepciones (
+              local_id, id, orden_compra_id, tipo_soporte, numero_soporte, fecha_soporte, observacion, fecha_registro, tiene_adjunto, estado_local)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, 'sincronizado')
+            """,
+            datos.Recepciones.Select(item => new object?[]
+            {
+                item.LocalId, item.Id, item.OrdenCompraId, item.TipoSoporte, item.NumeroSoporte, item.FechaSoporte, item.Observacion, item.FechaRegistro, item.TieneAdjunto
+            }).ToList(),
+            cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            """
+            INSERT INTO recepcion_detalles (
+              recepcion_local_id, orden_compra_detalle_id, insumo_id, descripcion, cantidad_conforme, cantidad_rechazada, motivo_rechazo, observacion)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7)
+            """,
+            datos.DetallesRecepcion.Select(item => new object?[]
+            {
+                item.RecepcionLocalId, item.OrdenCompraDetalleId, item.InsumoId, item.Descripcion, item.CantidadConforme, item.CantidadRechazada, item.MotivoRechazo, item.Observacion
+            }).ToList(),
+            cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
         await EjecutarAsync(conexion, null, $"PRAGMA user_version = {_opciones.VersionEsquema.ToString(CultureInfo.InvariantCulture)};", cancellationToken);
         await EjecutarAsync(conexion, null, "VACUUM;", cancellationToken);
@@ -394,6 +611,10 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Filas["actas"] = datos.Actas.Count;
         datos.Filas["acta_detalles"] = datos.Actas.Sum(acta => acta.Detalles.Count);
         datos.Filas["presupuestos"] = datos.Presupuestos.Count;
+        datos.Filas["ordenes_compra"] = datos.Ordenes.Count;
+        datos.Filas["orden_compra_detalles"] = datos.DetallesOrden.Count;
+        datos.Filas["recepciones"] = datos.Recepciones.Count;
+        datos.Filas["recepcion_detalles"] = datos.DetallesRecepcion.Count;
         datos.Filas["outbox"] = 0;
     }
 
@@ -525,6 +746,14 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
 
         public List<FilaPresupuesto> Presupuestos { get; set; } = [];
 
+        public List<FilaOrden> Ordenes { get; set; } = [];
+
+        public List<FilaDetalleOrden> DetallesOrden { get; set; } = [];
+
+        public List<FilaRecepcion> Recepciones { get; set; } = [];
+
+        public List<FilaDetalleRecepcion> DetallesRecepcion { get; set; } = [];
+
         public Dictionary<string, int> Filas { get; } = [];
 
         public static DatosPaquete Fallo(ResultadoPaquete error) => new() { Error = error };
@@ -551,4 +780,16 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         string DetalleJson,
         string? ValidacionJson,
         string? SeguimientoJson);
+
+    private sealed record FilaOrden(
+        int Id, int Numero, string NumeroTexto, string Proveedor, int ConstruccionId, string Fecha, string? FechaEntrega, string? LugarEntrega, string? Observacion, int Estado);
+
+    private sealed record FilaDetalleOrden(
+        int Id, int OrdenCompraId, int InsumoId, string Descripcion, string? Unidad, string Cantidad, string RecibidoConforme);
+
+    private sealed record FilaRecepcion(
+        string LocalId, int Id, int OrdenCompraId, int TipoSoporte, string NumeroSoporte, string FechaSoporte, string? Observacion, string FechaRegistro, int TieneAdjunto);
+
+    private sealed record FilaDetalleRecepcion(
+        string RecepcionLocalId, int? OrdenCompraDetalleId, int InsumoId, string Descripcion, string CantidadConforme, string CantidadRechazada, int MotivoRechazo, string? Observacion);
 }

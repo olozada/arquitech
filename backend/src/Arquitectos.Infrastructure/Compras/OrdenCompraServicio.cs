@@ -1,3 +1,4 @@
+using System.Data;
 using Arquitectos.Application;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Presupuestos;
@@ -372,10 +373,16 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
     {
         if (_context.Database.IsSqlServer())
         {
-            var fila = await _context.Database
-                .SqlQueryRaw<NumeroSql>("SELECT NEXT VALUE FOR dbo.OrdenCompraNumero AS Valor")
-                .SingleAsync(cancellationToken);
-            return fila.Valor;
+            var conexion = _context.Database.GetDbConnection();
+            if (conexion.State != ConnectionState.Open)
+            {
+                await conexion.OpenAsync(cancellationToken);
+            }
+
+            await using var comando = conexion.CreateCommand();
+            comando.CommandText = "SELECT NEXT VALUE FOR dbo.OrdenCompraNumero";
+            var valor = await comando.ExecuteScalarAsync(cancellationToken);
+            return Convert.ToInt32(valor);
         }
 
         var maximo = await _context.OrdenesCompra.MaxAsync(item => (int?)item.Numero, cancellationToken) ?? 0;
@@ -578,10 +585,5 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
     {
         var limpio = valor?.Trim();
         return string.IsNullOrEmpty(limpio) ? null : limpio;
-    }
-
-    private sealed class NumeroSql
-    {
-        public int Valor { get; set; }
     }
 }

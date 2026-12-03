@@ -121,6 +121,7 @@ public static class SemillaDemo
         }
 
         await context.SaveChangesAsync(cancellationToken);
-        return $"Demostración al {fecha:yyyy-MM-dd}: {actas.Count} actas.";
+        var complemento = await SemillaComplementoDemo.AplicarAsync(context, fecha, cancellationToken);
+        return $"Demostración al {fecha:yyyy-MM-dd}: {actas.Count} actas. {complemento}";
     }
 }

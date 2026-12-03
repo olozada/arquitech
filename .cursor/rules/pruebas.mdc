@@ -1,0 +1,17 @@
+---
+description: Cómo escribir y ejecutar pruebas en backend, frontend y móvil
+globs: backend/tests/**, frontend/src/**/*.test.ts, frontend/e2e/**, movil/test/**, movil/integration_test/**
+alwaysApply: false
+---
+
+# Pruebas
+
+- Toda corrección trae una prueba que falla sin la corrección. Toda regla de negocio nueva trae al menos un caso feliz y uno de rechazo.
+- Nombres de prueba en español, como oración que describe el comportamiento: `Una_factura_sin_orden_queda_con_diferencias`.
+- Backend: xUnit con SQLite en memoria y los ayudantes existentes del proyecto de pruebas (no crees otra infraestructura de pruebas). Pruebas de API con `WebApplicationFactory` cuando importe la política o el código HTTP.
+- Permisos: por cada endpoint nuevo, una prueba de que un perfil no autorizado recibe 403 y, si aplica, de que otra obra recibe 403.
+- Precios ocultos: si el Almacenista puede llamar el endpoint, una prueba de que la respuesta no contiene precios.
+- Frontend: Vitest para lógica pura; Playwright solo para recorridos (`e2e/`), contra la base de desarrollo; cada prueba crea sus propios datos con un prefijo identificable (`E2E_`) y no depende de datos existentes.
+- Móvil: `flutter test` con bases en memoria; `mocktail` para el cliente HTTP; `integration_test/` con el simulador de API existente.
+- No borres, saltes (`Skip`, `skip:`) ni debilites una prueba existente para que pase. Si una prueba está mal, explica por qué y corrígela en un cambio aparte.
+- Reporta el resultado real: qué comandos corriste y cuántas pruebas pasaron/fallaron.

@@ -64,14 +64,24 @@ class _EstadoInicio extends ConsumerState<InicioPantalla> {
             subtitulo: 'Cambios en cola y rechazados',
             onTap: () => context.push('/pendientes'),
           ),
-          _Modulo(
-            key: const Key('ir-actas'),
-            icono: Icons.edit_document,
-            titulo: 'Actas',
-            subtitulo: 'Actas de obra y sus líneas',
-            onTap: () => context.push('/actas'),
-          ),
-          if (controlador.usuario?.esArquitecto ?? false)
+          if (controlador.usuario?.esAlmacenista ?? false)
+            _Modulo(
+              key: const Key('ir-recepciones'),
+              icono: Icons.inventory_2_outlined,
+              titulo: 'Recepciones',
+              subtitulo: 'Órdenes de compra por recibir',
+              onTap: () => context.push('/recepciones'),
+            ),
+          if (!(controlador.usuario?.esAlmacenista ?? false))
+            _Modulo(
+              key: const Key('ir-actas'),
+              icono: Icons.edit_document,
+              titulo: 'Actas',
+              subtitulo: 'Actas de obra y sus líneas',
+              onTap: () => context.push('/actas'),
+            ),
+          if ((controlador.usuario?.esArquitecto ?? false) &&
+              !(controlador.usuario?.esAlmacenista ?? false))
             _Modulo(
               key: const Key('ir-presupuestos'),
               icono: Icons.request_quote_outlined,

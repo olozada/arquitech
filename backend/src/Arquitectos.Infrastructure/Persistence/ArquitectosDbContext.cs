@@ -177,6 +177,21 @@ public class ArquitectosDbContext : DbContext
                     entrada.Entity.RowVersion = Guid.NewGuid().ToByteArray();
                 }
             }
+
+            foreach (var entrada in ChangeTracker.Entries())
+            {
+                if (entrada.Metadata.ClrType.Namespace != "Arquitectos.Domain.Mpsi"
+                    || entrada.State is not (EntityState.Added or EntityState.Modified))
+                {
+                    continue;
+                }
+
+                var version = entrada.Properties.FirstOrDefault(propiedad => propiedad.Metadata.Name == "RowVersion");
+                if (version is not null)
+                {
+                    version.CurrentValue = Guid.NewGuid().ToByteArray();
+                }
+            }
         }
 
         foreach (var presupuesto in tocados)
@@ -221,6 +236,10 @@ public class ArquitectosDbContext : DbContext
     public DbSet<FacturaOrdenCompra> FacturaOrdenesCompra => Set<FacturaOrdenCompra>();
 
     public DbSet<ParametroCompras> ParametrosCompras => Set<ParametroCompras>();
+
+    public DbSet<CotizacionPricing> CotizacionesPricing => Set<CotizacionPricing>();
+
+    public DbSet<CotizacionPricingDetalle> CotizacionPricingDetalles => Set<CotizacionPricingDetalle>();
 
     public DbSet<UsuarioConstruccion> UsuarioConstrucciones => Set<UsuarioConstruccion>();
 

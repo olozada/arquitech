@@ -41,14 +41,18 @@ try
             .Enrich.FromLogContext()
             .Enrich.WithCorrelationId()
             .Enrich.With(new UsuarioIdEnricher())
-            .WriteTo.Console()
-            .WriteTo.File(
+            .WriteTo.Console();
+        var escribirArchivo = context.Configuration.GetValue("Observabilidad:EscribirLogArchivo", true);
+        if (escribirArchivo && !context.HostingEnvironment.IsEnvironment("Testing"))
+        {
+            configuration.WriteTo.File(
                 new CompactJsonFormatter(),
                 ruta,
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 30,
                 retainedFileTimeLimit: TimeSpan.FromDays(30),
                 shared: true);
+        }
 
         var seq = context.Configuration["Observabilidad:Seq"];
         if (!string.IsNullOrWhiteSpace(seq))
@@ -219,6 +223,7 @@ try
         .AddJsonOptions(opciones =>
         {
             opciones.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+            MpsiJson.Registrar(opciones.JsonSerializerOptions);
         });
 
     builder.Services.AddEndpointsApiExplorer();

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      { "command": "node .cursor/hooks/guardia-shell.mjs", "timeout": 10 }
+    ],
+    "beforeReadFile": [
+      { "command": "node .cursor/hooks/guardia-lectura.mjs", "timeout": 10 }
+    ],
+    "afterFileEdit": [
+      { "command": "node .cursor/hooks/formatear.mjs", "timeout": 30 }
+    ]
+  }
+}

@@ -11,6 +11,9 @@ import '../funciones/autenticacion/desbloqueo_pantalla.dart';
 import '../funciones/autenticacion/login_pantalla.dart';
 import '../funciones/cuenta/cuenta_pantalla.dart';
 import '../funciones/inicio/inicio_pantalla.dart';
+import '../funciones/recepciones/detalle_orden_movil.dart';
+import '../funciones/recepciones/lista_recepciones.dart';
+import '../funciones/recepciones/tomar_recepcion.dart';
 import '../funciones/presupuestos/detalle_presupuesto.dart';
 import '../funciones/presupuestos/lista_presupuestos.dart';
 import 'controlador.dart';
@@ -38,6 +41,14 @@ GoRouter crearEnrutador(ControladorAplicacion controlador) {
           '/actualice',
         };
         if (publicas.contains(lugar)) {
+          return '/inicio';
+        }
+        final almacenista = controlador.usuario?.tipoUsuarioId == 5;
+        if (almacenista &&
+            (lugar.startsWith('/actas') || lugar.startsWith('/presupuestos'))) {
+          return '/recepciones';
+        }
+        if (!almacenista && lugar.startsWith('/recepciones')) {
           return '/inicio';
         }
         return null;
@@ -97,6 +108,26 @@ GoRouter crearEnrutador(ControladorAplicacion controlador) {
                   ? state.extra! as LineaSincronizacion
                   : null,
             ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/recepciones',
+        builder: (context, state) => const ListaRecepciones(),
+        routes: [
+          GoRoute(
+            path: ':ordenId',
+            builder: (context, state) => DetalleOrdenMovil(
+              ordenId: int.parse(state.pathParameters['ordenId']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'nueva',
+                builder: (context, state) => TomarRecepcion(
+                  ordenId: int.parse(state.pathParameters['ordenId']!),
+                ),
+              ),
+            ],
           ),
         ],
       ),

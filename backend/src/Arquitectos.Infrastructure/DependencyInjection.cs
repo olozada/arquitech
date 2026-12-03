@@ -8,6 +8,7 @@ using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Application.Menu;
 using Arquitectos.Application.Presupuestos;
+using Arquitectos.Application.Pricing;
 using Arquitectos.Application.ProveedorMateriales;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
@@ -17,9 +18,12 @@ using Arquitectos.Infrastructure.Movil;
 using Arquitectos.Infrastructure.Auditoria;
 using Arquitectos.Infrastructure.Catalogos;
 using Arquitectos.Infrastructure.Dashboard;
+using Arquitectos.Infrastructure.Mpsi;
+using Microsoft.Extensions.Hosting;
 using Arquitectos.Infrastructure.Facturas;
 using Arquitectos.Infrastructure.Presupuestos;
 using Arquitectos.Infrastructure.Persistence;
+using Arquitectos.Infrastructure.Pricing;
 using Arquitectos.Infrastructure.ProveedorMateriales;
 using Arquitectos.Infrastructure.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +114,46 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddScoped<IDashboardServicio, DashboardServicio>();
+        services.AddOptions<OpcionesPricing>()
+            .Bind(configuration.GetSection(OpcionesPricing.Seccion));
+        services.AddScoped<ICotizacionPricingServicio, CotizacionPricingServicio>();
+        services.AddScoped<ICarguePricing, CarguePricingServicio>();
+        services.AddOptions<Application.Mpsi.OpcionesMpsi>()
+            .Bind(configuration.GetSection(Application.Mpsi.OpcionesMpsi.Seccion));
+        services.AddScoped<ImportacionMpsiServicio>(proveedor =>
+        {
+            var entorno = proveedor.GetRequiredService<IHostEnvironment>();
+            var opciones = proveedor.GetRequiredService<Microsoft.Extensions.Options.IOptions<Application.Mpsi.OpcionesMpsi>>().Value;
+            var carpeta = opciones.CarpetaImportaciones;
+            if (!Path.IsPathRooted(carpeta))
+            {
+                carpeta = Path.GetFullPath(Path.Combine(entorno.ContentRootPath, "..", "..", carpeta));
+            }
+
+            return new ImportacionMpsiServicio(
+                proveedor.GetRequiredService<Persistence.ArquitectosDbContext>(),
+                new Application.Mpsi.OpcionesMpsi
+                {
+                    CarpetaImportaciones = carpeta,
+                    LecturaSegundos = opciones.LecturaSegundos,
+                    LoteMinutos = opciones.LoteMinutos
+                });
+        });
+        services.AddScoped<IImportacionMpsi>(proveedor => proveedor.GetRequiredService<ImportacionMpsiServicio>());
+        if (configuration.GetValue<bool>($"{Application.Mpsi.OpcionesMpsi.Seccion}:Trabajador"))
+        {
+            services.AddHostedService<TrabajadorImportacionMpsi>();
+        }
+        services.AddSingleton<SesionPricing>();
+        services.AddHttpClient<IPricingServicio, ClientePricingHomecenter>((proveedor, cliente) =>
+        {
+            var opciones = proveedor.GetRequiredService<IOptions<OpcionesPricing>>().Value;
+            var baseUrl = string.IsNullOrWhiteSpace(opciones.BaseUrl)
+                ? "https://pricing.celuwebcloud.com"
+                : opciones.BaseUrl.TrimEnd('/');
+            cliente.BaseAddress = new Uri(baseUrl + "/");
+            cliente.Timeout = TimeSpan.FromSeconds(30);
+        });
 
         return services;
     }

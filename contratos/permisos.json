@@ -1,0 +1,12 @@
+[
+  { "metodo": "GET", "ruta": "api/mpsi/suppliers", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/mpsi/imports/preview", "politica": "MPSI.Importer", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/mpsi/imports", "politica": "MPSI.Importer", "obra": false, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/mpsi/imports", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/mpsi/imports/{id}", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/mpsi/imports/{id}/rows", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/mpsi/imports/{id}/process", "politica": "MPSI.Importer", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/mpsi/imports/{id}/retry", "politica": "MPSI.CatalogAdmin", "obra": false, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/mpsi/imports/{id}/report", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/mpsi/imports/{id}/rows/{filaId}/confirm-price", "politica": "MPSI.Importer", "obra": false, "precios": "si" }
+]

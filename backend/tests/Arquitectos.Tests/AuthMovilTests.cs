@@ -37,6 +37,68 @@ public sealed class AuthMovilTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_almacenista_con_obras_entra_y_sin_obras_es_rechazado()
+    {
+        int usuarioId;
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var obra = new Construccion { Descripcion = "Bodega", Activo = true };
+            contexto.Construcciones.Add(obra);
+            await contexto.SaveChangesAsync();
+            var servicio = alcance.ServiceProvider.GetRequiredService<IUsuarioServicio>();
+            var creado = await servicio.CrearAsync(new CrearUsuarioSolicitud
+            {
+                Usuario = "almacen.movil",
+                Nombre = "Almacén",
+                Password = Clave,
+                TipoUsuarioId = PerfilesUsuario.Almacenista,
+                ConstruccionIds = [obra.Id]
+            }, CancellationToken.None);
+            Assert.Equal(EstadoUsuario.Ok, creado.Estado);
+            usuarioId = creado.Valor!.Id;
+        }
+
+        var ingreso = await LoginMovil("almacen.movil", Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.OK, ingreso.StatusCode);
+
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var vinculos = await contexto.UsuarioConstrucciones.Where(item => item.UsuarioId == usuarioId).ToListAsync();
+            contexto.UsuarioConstrucciones.RemoveRange(vinculos);
+            await contexto.SaveChangesAsync();
+        }
+
+        var sinObras = await LoginMovil("almacen.movil", Guid.NewGuid());
+        var texto = await sinObras.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, sinObras.StatusCode);
+        Assert.Contains("No tiene obras asignadas. Pida al administrador que se las asigne.", texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Una_app_anterior_a_la_version_minima_debe_actualizarse()
+    {
+        await using var fabrica = Fabrica(_conexion, limiteLogin: 100, versionMinima: "1.1.0");
+        using var cliente = fabrica.CreateClient();
+        var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/movil/v1/auth/login")
+        {
+            Content = JsonContent.Create(new
+            {
+                usuario = "nadie",
+                contrasena = Clave,
+                dispositivo = new { id = Guid.NewGuid(), nombre = "Viejo", plataforma = "android", versionApp = "1.0.0" }
+            })
+        };
+        peticion.Headers.TryAddWithoutValidation("X-Requested-With", "arquitectos");
+        peticion.Headers.TryAddWithoutValidation("X-Version-App", "1.0.0");
+        var respuesta = await cliente.SendAsync(peticion);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.UpgradeRequired, respuesta.StatusCode);
+        Assert.Contains("Actualice la aplicación.", texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task El_administrador_recibe_403_y_el_inactivo_401()
     {
         await CrearUsuarioAsync("adminmovil", SemillaInicial.TipoAdministradorId, null);
@@ -220,7 +282,7 @@ public sealed class AuthMovilTests : IAsyncLifetime
         return encabezado.Split(';', 2)[0][(nombre.Length + 1)..];
     }
 
-    internal static WebApplicationFactory<Program> Fabrica(SqliteConnection conexion, int? limiteLogin)
+    internal static WebApplicationFactory<Program> Fabrica(SqliteConnection conexion, int? limiteLogin, string versionMinima = "1.0.0")
     {
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -232,7 +294,11 @@ public sealed class AuthMovilTests : IAsyncLifetime
                     ["Jwt:Issuer"] = "Arquitectos",
                     ["Jwt:Audience"] = "Arquitectos",
                     ["ConnectionStrings:Arquitectos"] = "Server=127.0.0.1;Database=Arquitectos;Trusted_Connection=True;TrustServerCertificate=True",
-                    ["Movil:VersionMinimaApp"] = "1.0.0"
+                    ["Movil:VersionMinimaApp"] = versionMinima,
+                    ["Mpsi:Trabajador"] = "false",
+                    ["Serilog:MinimumLevel:Default"] = "Warning",
+                    ["Serilog:MinimumLevel:Override:Microsoft"] = "Warning",
+                    ["Serilog:MinimumLevel:Override:Microsoft.AspNetCore"] = "Warning"
                 };
                 if (limiteLogin is int limite)
                 {

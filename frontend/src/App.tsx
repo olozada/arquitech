@@ -67,6 +67,10 @@ const FacturasElectronicas = lazy(() => import('./paginas/PaginasCompras').then(
 const ImportarFacturaElectronica = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ImportarFacturaElectronica })))
 const ParametrosCompras = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ParametrosCompras })))
 const ListasPrecio = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ListasPrecio })))
+const ImportacionesMpsi = lazy(() => import('./paginas/ImportacionesMpsi').then((modulo) => ({ default: modulo.ImportacionesMpsi })))
+const Pricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.Pricing })))
+const NuevaCotizacionPricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.NuevaCotizacionPricing })))
+const DetalleCotizacionPricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.DetalleCotizacionPricing })))
 
 function Inicio() {
   const { sesion } = useSesion()
@@ -151,8 +155,12 @@ export function App() {
             <Route path="compras/recepciones/:ordenId" element={<TomaRecepcion />} />
             <Route path="compras/facturas-electronicas" element={<FacturasElectronicas />} />
             <Route path="compras/facturas-electronicas/:referencia" element={<ImportarFacturaElectronica />} />
+            <Route path="compras/pricing" element={<Pricing />} />
+            <Route path="compras/pricing/nueva" element={<NuevaCotizacionPricing />} />
+            <Route path="compras/pricing/:id" element={<DetalleCotizacionPricing />} />
             <Route path="admin/parametros-compras" element={<ParametrosCompras />} />
             <Route path="admin/listas-precio" element={<ListasPrecio />} />
+            <Route path="mpsi/importaciones" element={<ImportacionesMpsi />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

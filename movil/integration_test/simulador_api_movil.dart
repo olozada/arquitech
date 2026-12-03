@@ -18,6 +18,7 @@ class SimuladorApiMovil {
 
   String get generadoPaquete => _generado;
   var _requierePaqueteTrasSync = false;
+  final fotosSubidas = <String>[];
 
   Future<void> iniciar() async {
     final carpeta = await Directory.systemTemp.createTemp('sim-movil');
@@ -99,7 +100,7 @@ INSERT INTO acta_detalles (
     return PaqueteDescargado(
       archivoGz: archivo,
       sha256: _sha256,
-      esquema: 1,
+      esquema: 2,
       generadoEn: _generado,
     );
   }
@@ -226,6 +227,17 @@ class ClienteSimuladorApi implements ClienteMovil {
   }
 
   int _tamanoGz(File archivo) => archivo.lengthSync();
+
+  @override
+  Future<int> subirAdjuntoRecepcion({
+    required String token,
+    required String idCliente,
+    required String rutaArchivo,
+    required String nombre,
+  }) async {
+    simulador.fotosSubidas.add(idCliente);
+    return 200;
+  }
 
   @override
   Future<RespuestaSincronizacion> sincronizar({

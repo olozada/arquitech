@@ -21,6 +21,7 @@ class PendientesPantalla extends ConsumerStatefulWidget {
 class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
   List<OperacionFallidaRegistro> _fallidas = const [];
   List<ResumenCola> _cola = const [];
+  List<AdjuntoPendiente> _fotos = const [];
   var _cargando = true;
 
   @override
@@ -33,12 +34,14 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
     final controlador = ref.read(controladorProvider);
     final fallidas = await controlador.listarFallidas();
     final cola = await controlador.listarCola();
+    final fotos = await controlador.adjuntosAgotados();
     if (!mounted) {
       return;
     }
     setState(() {
       _fallidas = fallidas;
       _cola = cola;
+      _fotos = fotos;
       _cargando = false;
     });
   }
@@ -110,7 +113,9 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
                     Card(
                       child: ListTile(
                         title: Text(
-                          'Acta ${item.numeroActa} · ${item.tipo}',
+                          item.tipo == 'RegistrarRecepcion'
+                              ? 'Recepción · ${item.tipo}'
+                              : 'Acta ${item.numeroActa} · ${item.tipo}',
                           style: negrita,
                         ),
                         subtitle: Text('Secuencia ${item.secuencia}'),
@@ -133,7 +138,12 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Acta ${registro.numeroActa}', style: negrita),
+                            Text(
+                              registro.tipo == 'RegistrarRecepcion'
+                                  ? 'Recepción'
+                                  : 'Acta ${registro.numeroActa}',
+                              style: negrita,
+                            ),
                             Text('${registro.tipo} · ${registro.estado}'),
                             const SizedBox(height: 4),
                             Text(
@@ -156,9 +166,19 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
                               children: [
                                 TextButton(
                                   onPressed: () async {
-                                    await controlador.descartarFallida(
-                                      registro.idOperacion,
-                                    );
+                                    if (registro.tipo == 'RegistrarRecepcion' &&
+                                        registro.localId != null) {
+                                      await controlador.descartarRecepcion(
+                                        registro.localId!,
+                                      );
+                                      await controlador.descartarFallida(
+                                        registro.idOperacion,
+                                      );
+                                    } else {
+                                      await controlador.descartarFallida(
+                                        registro.idOperacion,
+                                      );
+                                    }
                                     await _cargar();
                                   },
                                   child: const Text('Descartar'),
@@ -180,6 +200,37 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
                       ),
                     ),
                   ],
+                ],
+                if (_fotos.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text('Fotos sin subir', style: titulo),
+                  for (final foto in _fotos)
+                    Card(
+                      child: ListTile(
+                        title: Text(foto.nombre),
+                        subtitle: Text(foto.ultimoError ?? 'No se pudo subir el soporte.'),
+                        trailing: OverflowBar(
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: () async {
+                                await controlador.reintentarAdjunto(foto.idCliente);
+                                await controlador.sincronizar();
+                                await _cargar();
+                              },
+                              child: const Text('Reintentar'),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                await controlador.descartarFoto(foto.idCliente);
+                                await _cargar();
+                              },
+                              child: const Text('Descartar foto'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ],
             ),

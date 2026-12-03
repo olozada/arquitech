@@ -11,7 +11,10 @@ import '../core/api/cliente_movil.dart';
 import '../core/api/errores.dart';
 import '../core/db/base_local.dart';
 import '../core/db/consultas.dart';
+import '../core/db/consultas_compras.dart';
 import '../core/db/pendientes_db.dart';
+import '../funciones/recepciones/guardado_recepcion.dart';
+import '../funciones/recepciones/recepciones_modelos.dart';
 import '../core/errores/mensajes.dart';
 import '../core/seguridad/claves.dart';
 import '../funciones/actas/detalle_acta_acciones.dart';
@@ -29,6 +32,7 @@ part 'controlador_sesion.dart';
 part 'controlador_sincronizacion.dart';
 part 'controlador_consultas.dart';
 part 'controlador_actas.dart';
+part 'controlador_recepciones.dart';
 
 enum RutaAplicacion {
   cargando,
@@ -106,7 +110,8 @@ class ControladorAplicacion extends ControladorBase
         ControladorSesion,
         ControladorSincronizacion,
         ControladorConsultas,
-        ControladorActas
+        ControladorActas,
+        ControladorRecepciones
     implements DetalleActaAcciones {
   ControladorAplicacion(super.dependencias, {super.registro, super.rutas});
 

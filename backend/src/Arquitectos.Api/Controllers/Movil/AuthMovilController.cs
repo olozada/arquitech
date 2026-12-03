@@ -10,7 +10,7 @@ namespace Arquitectos.Api.Controllers.Movil;
 
 [ApiController]
 [Route("api/movil/v1/auth")]
-[Authorize(Policy = Politicas.PerfilOperativo)]
+[Authorize(Policy = Politicas.UsuarioMovil)]
 [ExigirVersionApp]
 public sealed class AuthMovilController : ControllerBase
 {

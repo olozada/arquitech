@@ -1,0 +1,39 @@
+---
+description: Convenciones del backend .NET (capas, servicios, validación, permisos, EF Core)
+globs: backend/**/*.cs
+alwaysApply: false
+---
+
+# Backend .NET 10
+
+## Capas
+- `Domain`: entidades y enums. Sin referencias a EF, ASP.NET ni FluentValidation.
+- `Application`: contratos (DTO `record`/`sealed class`), validadores FluentValidation, interfaces de servicio, constantes (`Politicas`, `PerfilesUsuario`).
+- `Infrastructure`: implementación de servicios, EF Core, configuraciones `IEntityTypeConfiguration`, semilla, PDF (QuestPDF), Excel.
+- `Api`: controladores delgados. Sin lógica de negocio ni consultas EF en el controlador.
+
+## Servicios
+- Devuelven `Resultado*<T>` (`Ok`, `Invalido`, `NoEncontrado`, `Prohibido`, `Conflicto`). No lanzan excepciones para reglas de negocio.
+- El controlador traduce el resultado a HTTP con el `Traducir` existente (400/404/403/409). No inventes otro mapeo.
+- Todo método que lea datos de una obra recibe `usuarioId` y valida con `ObrasPermitidas.PuedeVerOrdenAsync` / `IdsAsync`.
+- Escrituras de varios agregados van en una transacción (`BeginTransactionAsync`).
+- Concurrencia optimista con `RowVersion` donde la entidad lo tenga; ante choque → `Conflicto`.
+
+## Permisos
+- Todo controlador o acción lleva `[Authorize(Policy = Politicas.X)]`. `[AllowAnonymous]` solo en login, salud y versión.
+- Políticas nuevas se declaran en `Application/Auth/Politicas.cs`; no uses `Roles = "..."` sueltos.
+- El Almacenista (perfil 5) no ve `PrecioPactado`, `PrecioLista`, `Subtotal`, `Total` ni `ValorTotal`: usa el parámetro `verPrecios` / DTO sin precios.
+
+## Datos
+- Dinero y cantidades: `decimal` (nunca `double`/`float`). Fechas de negocio: `DateOnly`; marcas de tiempo: `DateTime` UTC.
+- Consultas de solo lectura con `AsNoTracking()`. Paginación en listados.
+- Nada de SQL concatenado; si hace falta SQL, `FromSqlInterpolated` o parámetros.
+
+## Logs
+- Serilog con plantillas (`"Recepcion {RecepcionId} aplicada"`), nunca interpolación.
+- No registres precios, claves, tokens, contraseñas ni datos personales.
+
+## Al terminar
+- `dotnet build backend --configuration Release` sin advertencias nuevas.
+- `dotnet test backend --configuration Release`.
+- Si cambiaste un controlador o DTO público: `npm run api:tipos` en `frontend/` y revisa el diff de `esquema.ts`.

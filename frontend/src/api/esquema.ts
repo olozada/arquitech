@@ -257,6 +257,7 @@ export interface paths {
                     proveedorId?: number;
                     estado?: string;
                     vista?: string;
+                    subtotales?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -302,6 +303,145 @@ export interface paths {
                     orden?: string;
                     direccion?: string;
                     vista?: string;
+                    subtotales?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actas/conceptos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    arquitectoId?: number;
+                    revisorId?: number;
+                    contratistaId?: number;
+                    construccionId?: number;
+                    estado?: string;
+                    vista?: string;
+                    orden?: string;
+                    direccion?: string;
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InformeMaterialesDto"];
+                        "application/json": components["schemas"]["InformeMaterialesDto"];
+                        "text/json": components["schemas"]["InformeMaterialesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actas/conceptos/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    arquitectoId?: number;
+                    revisorId?: number;
+                    contratistaId?: number;
+                    construccionId?: number;
+                    estado?: string;
+                    vista?: string;
+                    subtotales?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actas/conceptos/informe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    arquitectoId?: number;
+                    revisorId?: number;
+                    contratistaId?: number;
+                    construccionId?: number;
+                    estado?: string;
+                    orden?: string;
+                    direccion?: string;
+                    vista?: string;
+                    subtotales?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -612,6 +752,82 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recepciones/{id}/adjunto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recepciones/{id}/ajuste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RecepcionSolicitud"];
+                    "text/json": components["schemas"]["RecepcionSolicitud"];
+                    "application/*+json": components["schemas"]["RecepcionSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2011,6 +2227,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cuadrillas/{id}/eliminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard": {
         parameters: {
             query?: never;
@@ -2226,6 +2477,608 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    proveedorId?: number;
+                    construccionId?: number;
+                    numero?: string;
+                    nombreProveedor?: string;
+                    pagina?: number;
+                    tamano?: number;
+                    estado?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConsultaFacturasDto"];
+                        "application/json": components["schemas"]["ConsultaFacturasDto"];
+                        "text/json": components["schemas"]["ConsultaFacturasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CrearFacturaSolicitud"];
+                    "text/json": components["schemas"]["CrearFacturaSolicitud"];
+                    "application/*+json": components["schemas"]["CrearFacturaSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FacturaDto"];
+                        "application/json": components["schemas"]["FacturaDto"];
+                        "text/json": components["schemas"]["FacturaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/precarga": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ordenesCompraIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/cruce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["JustificacionFactura"];
+                    "text/json": components["schemas"]["JustificacionFactura"];
+                    "application/*+json": components["schemas"]["JustificacionFactura"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["JustificacionFactura"];
+                    "text/json": components["schemas"]["JustificacionFactura"];
+                    "application/*+json": components["schemas"]["JustificacionFactura"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    proveedorId?: number;
+                    construccionId?: number;
+                    vista?: string;
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InformeFacturasDto"];
+                        "application/json": components["schemas"]["InformeFacturasDto"];
+                        "text/json": components["schemas"]["InformeFacturasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/items/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    proveedorId?: number;
+                    construccionId?: number;
+                    vista?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/items/informe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    proveedorId?: number;
+                    construccionId?: number;
+                    vista?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FacturaDto"];
+                        "application/json": components["schemas"]["FacturaDto"];
+                        "text/json": components["schemas"]["FacturaDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CrearFacturaSolicitud"];
+                    "text/json": components["schemas"]["CrearFacturaSolicitud"];
+                    "application/*+json": components["schemas"]["CrearFacturaSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FacturaDto"];
+                        "application/json": components["schemas"]["FacturaDto"];
+                        "text/json": components["schemas"]["FacturaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas-electronicas/pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas-electronicas/{referencia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    referencia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas-electronicas/{referencia}/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    referencia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportarFacturaElectronicaSolicitud"];
+                    "text/json": components["schemas"]["ImportarFacturaElectronicaSolicitud"];
+                    "application/*+json": components["schemas"]["ImportarFacturaElectronicaSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2731,6 +3584,853 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mpsi/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VistaImportacionDto"];
+                        "application/json": components["schemas"]["VistaImportacionDto"];
+                        "text/json": components["schemas"]["VistaImportacionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoteImportacionDtoPaginaDto"];
+                        "application/json": components["schemas"]["LoteImportacionDtoPaginaDto"];
+                        "text/json": components["schemas"]["LoteImportacionDtoPaginaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                        /** Format: int32 */
+                        proveedorId?: number;
+                        hoja?: string;
+                        /** Format: int32 */
+                        filaEncabezado?: number;
+                        /** Format: int32 */
+                        columnaCodigo?: number;
+                        /** Format: int32 */
+                        columnaDescripcion?: number;
+                        /** Format: int32 */
+                        columnaUnidad?: number;
+                        /** Format: int32 */
+                        columnaPrecio?: number;
+                        /** Format: int32 */
+                        columnaGtin?: number;
+                        /** Format: int32 */
+                        columnaMarca?: number;
+                        /** Format: int32 */
+                        columnaReferenciaFabricante?: number;
+                        forzar?: boolean;
+                        correlationId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoteImportacionDto"];
+                        "application/json": components["schemas"]["LoteImportacionDto"];
+                        "text/json": components["schemas"]["LoteImportacionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoteImportacionDto"];
+                        "application/json": components["schemas"]["LoteImportacionDto"];
+                        "text/json": components["schemas"]["LoteImportacionDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    estado?: components["schemas"]["ValidationStatus"];
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FilaImportacionDtoPaginaDto"];
+                        "application/json": components["schemas"]["FilaImportacionDtoPaginaDto"];
+                        "text/json": components["schemas"]["FilaImportacionDtoPaginaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoteImportacionDto"];
+                        "application/json": components["schemas"]["LoteImportacionDto"];
+                        "text/json": components["schemas"]["LoteImportacionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoteImportacionDto"];
+                        "application/json": components["schemas"]["LoteImportacionDto"];
+                        "text/json": components["schemas"]["LoteImportacionDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/imports/{id}/rows/{filaId}/confirm-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    filaId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SolicitudConfirmacionPrecio"];
+                    "text/json": components["schemas"]["SolicitudConfirmacionPrecio"];
+                    "application/*+json": components["schemas"]["SolicitudConfirmacionPrecio"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PrecioConfirmadoDto"];
+                        "application/json": components["schemas"]["PrecioConfirmadoDto"];
+                        "text/json": components["schemas"]["PrecioConfirmadoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mpsi/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProveedorMpsiDto"][];
+                        "application/json": components["schemas"]["ProveedorMpsiDto"][];
+                        "text/json": components["schemas"]["ProveedorMpsiDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    proveedorId?: number;
+                    construccionId?: number;
+                    estado?: components["schemas"]["EstadoOrdenCompra"];
+                    desde?: string;
+                    hasta?: string;
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OrdenCompraSolicitud"];
+                    "text/json": components["schemas"]["OrdenCompraSolicitud"];
+                    "application/*+json": components["schemas"]["OrdenCompraSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OrdenCompraSolicitud"];
+                    "text/json": components["schemas"]["OrdenCompraSolicitud"];
+                    "application/*+json": components["schemas"]["OrdenCompraSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/emitir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MotivoSolicitud"];
+                    "text/json": components["schemas"]["MotivoSolicitud"];
+                    "application/*+json": components["schemas"]["MotivoSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MotivoSolicitud"];
+                    "text/json": components["schemas"]["MotivoSolicitud"];
+                    "application/*+json": components["schemas"]["MotivoSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/saldos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/pendientes-recepcion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes-compra/{id}/recepciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        datos?: string;
+                        /** Format: binary */
+                        adjunto?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/movil/v1/paquete": {
         parameters: {
             query?: never;
@@ -2757,6 +4457,80 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/parametros/compras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/parametros/compras/{clave}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clave: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuardarParametroSolicitud"];
+                    "text/json": components["schemas"]["GuardarParametroSolicitud"];
+                    "application/*+json": components["schemas"]["GuardarParametroSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -3283,6 +5057,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/presupuestos/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    rowVersion?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ParchePresupuestoDto"];
+                        "application/json": components["schemas"]["ParchePresupuestoDto"];
+                        "text/json": components["schemas"]["ParchePresupuestoDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ItemParcheSolicitud"];
+                    "text/json": components["schemas"]["ItemParcheSolicitud"];
+                    "application/*+json": components["schemas"]["ItemParcheSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ParchePresupuestoDto"];
+                        "application/json": components["schemas"]["ParchePresupuestoDto"];
+                        "text/json": components["schemas"]["ParchePresupuestoDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/presupuestos/{id}/capitulos/{capituloId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    capituloId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ItemParcheSolicitud"];
+                    "text/json": components["schemas"]["ItemParcheSolicitud"];
+                    "application/*+json": components["schemas"]["ItemParcheSolicitud"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ParchePresupuestoDto"];
+                        "application/json": components["schemas"]["ParchePresupuestoDto"];
+                        "text/json": components["schemas"]["ParchePresupuestoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presupuestos/{id}/recalcular": {
         parameters: {
             query?: never;
@@ -3582,6 +5474,332 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/productos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    nombre?: string;
+                    sku?: string;
+                    ciudad?: string;
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConsultaProductosPricing"];
+                        "application/json": components["schemas"]["ConsultaProductosPricing"];
+                        "text/json": components["schemas"]["ConsultaProductosPricing"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/productos/{codigo}/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dias?: number;
+                };
+                header?: never;
+                path: {
+                    codigo: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HistoricoPricing"];
+                        "application/json": components["schemas"]["HistoricoPricing"];
+                        "text/json": components["schemas"]["HistoricoPricing"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    ciudad?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CarguePricingDto"];
+                        "application/json": components["schemas"]["CarguePricingDto"];
+                        "text/json": components["schemas"]["CarguePricingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    sinPrecios?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                    "text/json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                    "application/*+json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/cotizaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CotizacionPricingResumenDto"][];
+                        "application/json": components["schemas"]["CotizacionPricingResumenDto"][];
+                        "text/json": components["schemas"]["CotizacionPricingResumenDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                    "text/json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                    "application/*+json": components["schemas"]["CrearCotizacionPricingSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CotizacionPricingDto"];
+                        "application/json": components["schemas"]["CotizacionPricingDto"];
+                        "text/json": components["schemas"]["CotizacionPricingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/cotizaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CotizacionPricingDto"];
+                        "application/json": components["schemas"]["CotizacionPricingDto"];
+                        "text/json": components["schemas"]["CotizacionPricingDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RenombrarCotizacionPricingSolicitud"];
+                    "text/json": components["schemas"]["RenombrarCotizacionPricingSolicitud"];
+                    "application/*+json": components["schemas"]["RenombrarCotizacionPricingSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CotizacionPricingDto"];
+                        "application/json": components["schemas"]["CotizacionPricingDto"];
+                        "text/json": components["schemas"]["CotizacionPricingDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3927,6 +6145,270 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/{proveedorId}/materiales/mapeo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proveedorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MapeoProductosDto"];
+                        "application/json": components["schemas"]["MapeoProductosDto"];
+                        "text/json": components["schemas"]["MapeoProductosDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/{proveedorId}/materiales/vista": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proveedorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                        hoja?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VistaCargueDto"];
+                        "application/json": components["schemas"]["VistaCargueDto"];
+                        "text/json": components["schemas"]["VistaCargueDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/{proveedorId}/materiales/cargar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proveedorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                        hoja?: string;
+                        codigo?: string;
+                        descripcion?: string;
+                        unidad?: string;
+                        precio?: string;
+                        codigoProveedor?: string;
+                        /** Format: date */
+                        vigenteDesde?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultadoCargueDto"];
+                        "application/json": components["schemas"]["ResultadoCargueDto"];
+                        "text/json": components["schemas"]["ResultadoCargueDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/{proveedorId}/listas-precio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proveedorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/{proveedorId}/materiales/{insumoId}/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proveedorId: number;
+                    insumoId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/movil/v1/recepciones/{idCliente}/adjunto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    idCliente: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        archivo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4564,6 +7046,7 @@ export interface components {
             /** Format: int32 */
             perfilId?: number | null;
             activo?: boolean | null;
+            construccionIds: number[];
         };
         AgregarMaterialSolicitud: {
             /** Format: int32 */
@@ -4652,6 +7135,11 @@ export interface components {
             salarioMensual: number;
             activo: boolean;
         };
+        CarguePricingDto: {
+            lineas: components["schemas"]["LineaCarguePricingDto"][];
+            noEncontrados: string[];
+            sinPrecio: string[];
+        };
         CatalogoPersonaDto: {
             /** Format: int32 */
             id: number;
@@ -4668,6 +7156,8 @@ export interface components {
             cerrada: boolean;
             rowVersion?: string | null;
         };
+        /** @enum {string} */
+        ConfirmationStatus: "NotRequired" | "Pending" | "Confirmed" | "Corrected";
         ConstruccionDto: {
             /** Format: int32 */
             id: number;
@@ -4691,6 +7181,28 @@ export interface components {
             /** Format: double */
             totalGeneral: number;
         };
+        ConsultaFacturasDto: {
+            items: components["schemas"]["FacturaResumenDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: double */
+            totalGeneral: number;
+        };
+        ConsultaProductosPricing: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalProducts: number;
+            /** Format: int32 */
+            totalPages: number;
+            products: components["schemas"]["ProductoPricing"][];
+        };
         CostoPresupuestoDto: {
             /** Format: double */
             subtotal: number;
@@ -4713,6 +7225,61 @@ export interface components {
             /** Format: double */
             valorPorM2?: number | null;
         };
+        CotizacionPricingDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            numero: number;
+            numeroTexto: string;
+            nombre: string;
+            /** Format: date-time */
+            creadaEn: string;
+            creadaPor: string;
+            /** Format: double */
+            total: number;
+            lineas: components["schemas"]["CotizacionPricingLineaDto"][];
+        };
+        CotizacionPricingLineaDto: {
+            ean: string;
+            nombre: string;
+            marca?: string | null;
+            ciudad: string;
+            /** Format: double */
+            precio: number;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            subtotal: number;
+            fechaDato?: string | null;
+            enlace?: string | null;
+        };
+        CotizacionPricingLineaSolicitud: {
+            ean: string;
+            nombre: string;
+            marca?: string | null;
+            ciudad: string;
+            /** Format: double */
+            precio: number;
+            /** Format: double */
+            cantidad: number;
+            fechaDato?: string | null;
+            enlace?: string | null;
+        };
+        CotizacionPricingResumenDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            numero: number;
+            numeroTexto: string;
+            nombre: string;
+            /** Format: date-time */
+            creadaEn: string;
+            creadaPor: string;
+            /** Format: double */
+            total: number;
+            /** Format: int32 */
+            cantidadLineas: number;
+        };
         CrearActaSolicitud: {
             /** Format: date */
             fechaInicial: string;
@@ -4726,6 +7293,29 @@ export interface components {
             contratistaId: number;
             observacion?: string | null;
             detalles: components["schemas"]["LineaActaSolicitud"][];
+            rowVersion?: string | null;
+        };
+        CrearCotizacionPricingSolicitud: {
+            nombre?: string | null;
+            lineas: components["schemas"]["CotizacionPricingLineaSolicitud"][];
+        };
+        CrearFacturaSolicitud: {
+            numero: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            proveedorId: number;
+            ordenCompra?: string | null;
+            observacion?: string | null;
+            detalles: components["schemas"]["LineaFacturaSolicitud"][];
+            ordenesCompraIds: number[];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            iva: number;
+            /** Format: double */
+            total: number;
+            origen: components["schemas"]["OrigenFactura"];
             rowVersion?: string | null;
         };
         CrearPresupuestoSolicitud: {
@@ -4761,6 +7351,7 @@ export interface components {
             tipoUsuarioId: number;
             /** Format: int32 */
             perfilId?: number | null;
+            construccionIds: number[];
         };
         CuadrillaSolicitud: {
             nombre: string;
@@ -4792,11 +7383,15 @@ export interface components {
             id: number;
             descripcion: string;
             unidad?: string | null;
+            /** Format: int32 */
+            unidadMedidaId?: number | null;
             activo: boolean;
         };
         DescripcionUnidadSolicitud: {
             descripcion: string;
             unidad?: string | null;
+            /** Format: int32 */
+            unidadMedidaId?: number | null;
             activo?: boolean | null;
         };
         DiferenciaItemDto: {
@@ -4820,6 +7415,92 @@ export interface components {
             plataforma: string;
             versionApp: string;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        EstadoOrdenCompra: 1 | 2 | 3 | 4 | 5 | 6;
+        FacturaDto: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            proveedorId: number;
+            proveedor: string;
+            ordenCompra?: string | null;
+            observacion?: string | null;
+            /** Format: date-time */
+            fechaRegistro: string;
+            /** Format: int32 */
+            usuarioRegistroId?: number | null;
+            /** Format: double */
+            total: number;
+            detalles: components["schemas"]["LineaFacturaDto"][];
+            rowVersion: string;
+            /** Format: double */
+            subtotalDocumento: number;
+            /** Format: double */
+            iva: number;
+            estado: string;
+            origen: string;
+            justificacionAprobacion?: string | null;
+            ordenesCompraIds?: number[] | null;
+        };
+        FacturaResumenDto: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
+            /** Format: date */
+            fecha: string;
+            proveedor: string;
+            ordenCompra?: string | null;
+            observacion?: string | null;
+            /** Format: double */
+            total: number;
+            estado: string;
+            origen: string;
+        };
+        FilaComparacionCargue: {
+            codigo: string;
+            descripcion: string;
+            /** Format: double */
+            precio?: number | null;
+            /** Format: double */
+            precioAnterior?: number | null;
+            accion: string;
+            /** Format: double */
+            variacionPct?: number | null;
+        };
+        FilaImportacionDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            numero: number;
+            codigo?: string | null;
+            descripcion?: string | null;
+            unidad?: string | null;
+            precioCrudo?: string | null;
+            estado: components["schemas"]["ValidationStatus"];
+            mensaje?: string | null;
+            /** Format: double */
+            precioOriginal?: number | null;
+            /** Format: double */
+            precioVigente?: number | null;
+            confirmacion: components["schemas"]["ConfirmationStatus"];
+            /** Format: int32 */
+            productoProveedorId?: number | null;
+        };
+        FilaImportacionDtoPaginaDto: {
+            items: components["schemas"]["FilaImportacionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+        };
         FiltroDashboard: {
             /** Format: date */
             desde: string;
@@ -4840,6 +7521,53 @@ export interface components {
             /** Format: double */
             divisor: number;
             lineas: components["schemas"]["LineaApuSolicitud"][];
+        };
+        GuardarParametroSolicitud: {
+            /** Format: double */
+            valor: number;
+            rowVersion: string;
+        };
+        HistoricoPricing: {
+            ean: string;
+            name: string;
+            brand?: string | null;
+            imageLink?: string | null;
+            from?: string | null;
+            to?: string | null;
+            series: components["schemas"]["SeriePrecioPricing"][];
+        };
+        HojaVistaDto: {
+            nombre: string;
+            /** Format: int32 */
+            encabezadoSugerido: number;
+            encabezados: string[];
+            mapeoSugerido: {
+                [key: string]: number | null;
+            };
+            muestra: string[][];
+        };
+        /** @enum {string} */
+        ImportBatchStatus: "Uploaded" | "Validating" | "Ready" | "Processing" | "Completed" | "Failed" | "Duplicate" | "Cancelled";
+        ImportarFacturaElectronicaSolicitud: {
+            ordenesCompraIds: number[];
+            lineas: components["schemas"]["LineaImportacionSolicitud"][];
+        };
+        InformeFacturasDto: {
+            agrupado: boolean;
+            /** Format: date */
+            desde?: string | null;
+            /** Format: date */
+            hasta?: string | null;
+            items: components["schemas"]["ItemFacturaInformeDto"][];
+            /** Format: double */
+            total: number;
+            encabezado: string[];
+            /** Format: int32 */
+            cantidad: number;
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
         };
         InformeImportacionDto: {
             /** Format: int32 */
@@ -4940,6 +7668,24 @@ export interface components {
             /** Format: double */
             precio?: number | null;
         };
+        ItemFacturaInformeDto: {
+            /** Format: int32 */
+            facturaId?: number | null;
+            numero?: string | null;
+            /** Format: date */
+            fecha?: string | null;
+            construccion: string;
+            codigo: string;
+            insumo: string;
+            descripcion: string;
+            unidad: string;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            precio: number;
+            /** Format: double */
+            subtotal: number;
+        };
         ItemInformeDto: {
             /** Format: int32 */
             id?: number | null;
@@ -4973,7 +7719,29 @@ export interface components {
             aprobado: boolean;
             /** Format: int32 */
             numeroActa?: number | null;
-            construccion?: string | null;
+            construccion: string;
+        };
+        ItemParcheSolicitud: {
+            rowVersion: string;
+            codigo?: string | null;
+            descripcion?: string | null;
+            unidad?: string | null;
+            /** Format: int32 */
+            unidadMedidaId?: number | null;
+            /** Format: int32 */
+            apuId?: number | null;
+            /** Format: double */
+            factorConversionApu?: number | null;
+            /** Format: int32 */
+            conceptoId?: number | null;
+            /** Format: double */
+            cantidad?: number | null;
+            formulaCantidad?: string | null;
+            /** Format: double */
+            valorMaterialUnitario?: number | null;
+            /** Format: double */
+            valorManoObraUnitario?: number | null;
+            desdeApu?: boolean | null;
         };
         ItemPresupuestoDto: {
             /** Format: int32 */
@@ -5040,6 +7808,10 @@ export interface components {
         ItemsDesdeApuSolicitud: {
             apuIds: number[];
             rowVersion?: string | null;
+        };
+        JustificacionFactura: {
+            justificacion: string;
+            motivo?: string | null;
         };
         KpiDto: {
             codigo: string;
@@ -5123,6 +7895,71 @@ export interface components {
             /** Format: double */
             factor: number;
         };
+        LineaCarguePricingDto: {
+            ean: string;
+            nombre: string;
+            marca?: string | null;
+            ciudad: string;
+            /** Format: double */
+            precio: number;
+            /** Format: double */
+            cantidad: number;
+            fechaDato?: string | null;
+            enlace?: string | null;
+        };
+        LineaFacturaDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            construccionId: number;
+            construccion: string;
+            /** Format: int32 */
+            insumoId: number;
+            codigoInsumo?: string | null;
+            insumo: string;
+            /** Format: int32 */
+            unidadMedidaId?: number | null;
+            unidadMedida: string;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            precio: number;
+            descripcion: string;
+            /** Format: double */
+            subtotal: number;
+            /** Format: int32 */
+            ordenCompraDetalleId?: number | null;
+            resultadoCruce?: string | null;
+            /** Format: double */
+            diferenciaPrecio?: number | null;
+            /** Format: double */
+            diferenciaCantidad?: number | null;
+        };
+        LineaFacturaSolicitud: {
+            /** Format: int32 */
+            construccionId: number;
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: int32 */
+            unidadMedidaId?: number | null;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            precio: number;
+            descripcion: string;
+            /** Format: int32 */
+            ordenCompraDetalleId?: number | null;
+        };
+        LineaImportacionSolicitud: {
+            /** Format: int32 */
+            linea: number;
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: int32 */
+            ordenCompraDetalleId?: number | null;
+            /** Format: int32 */
+            construccionId: number;
+        };
         LineaMovilSolicitud: {
             /** Format: int32 */
             construccionId: number;
@@ -5140,6 +7977,44 @@ export interface components {
             precio: number;
             descripcion: string;
         };
+        LineaOrdenCompraSolicitud: {
+            /** Format: int32 */
+            construccionId: number;
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            precioPactado: number;
+            motivoPrecio?: string | null;
+            /** Format: int32 */
+            presupuestoItemId?: number | null;
+            descripcion: string;
+        };
+        LineaRecepcionMovilSolicitud: {
+            /** Format: int32 */
+            ordenCompraDetalleId?: number | null;
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: double */
+            cantidadConforme: number;
+            /** Format: double */
+            cantidadRechazada: number;
+            motivoRechazo: components["schemas"]["MotivoRechazoRecepcion"];
+            observacion?: string | null;
+        };
+        LineaRecepcionSolicitud: {
+            /** Format: int32 */
+            ordenCompraDetalleId?: number | null;
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: double */
+            cantidadConforme: number;
+            /** Format: double */
+            cantidadRechazada: number;
+            motivoRechazo: components["schemas"]["MotivoRechazoRecepcion"];
+            observacion?: string | null;
+        };
         LoginMovilSolicitud: {
             usuario: string;
             contrasena: string;
@@ -5154,9 +8029,48 @@ export interface components {
             usuario: string;
             password: string;
         };
+        LoteImportacionDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            proveedorId: number;
+            archivo: string;
+            hash: string;
+            hoja?: string | null;
+            estado: components["schemas"]["ImportBatchStatus"];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            validas: number;
+            /** Format: int32 */
+            invalidas: number;
+            /** Format: int32 */
+            duplicadas: number;
+            /** Format: int32 */
+            omitidas: number;
+            aviso?: string | null;
+        };
+        LoteImportacionDtoPaginaDto: {
+            items: components["schemas"]["LoteImportacionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+        };
+        MapeoProductosDto: {
+            hoja: string;
+            codigo: string;
+            descripcion: string;
+            unidad: string;
+            precio: string;
+            codigoProveedor: string;
+        };
         MaterialAgregadoDto: {
             /** Format: int32 */
             id: number;
+            codigo: string;
             descripcion: string;
             /** Format: double */
             precio: number;
@@ -5164,6 +8078,7 @@ export interface components {
         MaterialDisponibleDto: {
             /** Format: int32 */
             id: number;
+            codigo: string;
             descripcion: string;
         };
         MedicionDto: {
@@ -5192,6 +8107,14 @@ export interface components {
             /** Format: double */
             alto?: number | null;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        MotivoRechazoRecepcion: 0 | 1 | 2 | 3 | 4;
+        MotivoSolicitud: {
+            motivo: string;
+        };
         MoverItemSolicitud: {
             /** Format: int32 */
             capituloDestinoId: number;
@@ -5199,6 +8122,22 @@ export interface components {
         };
         NombrePlantillaSolicitud: {
             nombre: string;
+        };
+        OfertaPricing: {
+            enterprise?: string | null;
+            city: string;
+            scrapeDay?: string | null;
+            /** Format: double */
+            priceNormal?: number | null;
+            /** Format: double */
+            priceDiscount?: number | null;
+            /** Format: double */
+            priceCard?: number | null;
+            /** Format: double */
+            effectivePrice?: number | null;
+            /** Format: int32 */
+            stock?: number | null;
+            productLink?: string | null;
         };
         OpcionMenuDto: {
             /** Format: int32 */
@@ -5245,8 +8184,23 @@ export interface components {
             rowVersionLinea?: string | null;
             aprobado?: boolean | null;
             linea: components["schemas"]["LineaMovilSolicitud"];
+            recepcion: components["schemas"]["RecepcionMovilSolicitud"];
             /** Format: date-time */
             creadaEn: string;
+        };
+        OrdenCompraSolicitud: {
+            /** Format: int32 */
+            proveedorId: number;
+            /** Format: int32 */
+            construccionId: number;
+            /** Format: date */
+            fecha: string;
+            /** Format: date */
+            fechaEntrega?: string | null;
+            lugarEntrega?: string | null;
+            observacion?: string | null;
+            rowVersion?: string | null;
+            detalles: components["schemas"]["LineaOrdenCompraSolicitud"][];
         };
         OrdenItemSolicitud: {
             /** Format: int32 */
@@ -5259,6 +8213,11 @@ export interface components {
             capitulos: components["schemas"]["OrdenItemSolicitud"][];
             rowVersion?: string | null;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        OrigenFactura: 1 | 2;
         PaginaAlertasDto: {
             alertas: components["schemas"]["AlertaDto"][];
             /** Format: int32 */
@@ -5284,6 +8243,11 @@ export interface components {
             /** Format: int32 */
             diasHabilesAnio: number;
         };
+        ParchePresupuestoDto: {
+            rowVersion: string;
+            resumen: components["schemas"]["CostoPresupuestoDto"];
+            items: components["schemas"]["ItemPresupuestoDto"][];
+        };
         PlantillaResumenDto: {
             /** Format: int32 */
             id: number;
@@ -5294,6 +8258,14 @@ export interface components {
             items: number;
             /** Format: date */
             actualizado: string;
+        };
+        PrecioConfirmadoDto: {
+            /** Format: int32 */
+            filaId: number;
+            /** Format: double */
+            precio: number;
+            /** Format: int32 */
+            precioId?: number | null;
         };
         PrestacionSolicitud: {
             concepto: string;
@@ -5389,12 +8361,34 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        ProductoAusenteCargue: {
+            /** Format: int32 */
+            insumoId: number;
+            codigo: string;
+            descripcion: string;
+            /** Format: double */
+            precio: number;
+        };
+        ProductoPricing: {
+            ean: string;
+            sku: string;
+            name: string;
+            brand?: string | null;
+            imageLink?: string | null;
+            offers: components["schemas"]["OfertaPricing"][];
+        };
         ProveedorDto: {
             /** Format: int32 */
             id: number;
             nombre: string;
             nit?: string | null;
             activo: boolean;
+        };
+        ProveedorMpsiDto: {
+            /** Format: int32 */
+            id: number;
+            codigo: string;
+            nombre: string;
         };
         ProveedorSolicitud: {
             nombre: string;
@@ -5437,6 +8431,17 @@ export interface components {
             /** Format: int32 */
             lineas: number;
         };
+        PuntoPrecioPricing: {
+            scrapeDay?: string | null;
+            /** Format: double */
+            priceNormal?: number | null;
+            /** Format: double */
+            priceDiscount?: number | null;
+            /** Format: double */
+            priceCard?: number | null;
+            /** Format: double */
+            effectivePrice?: number | null;
+        };
         RankingDto: {
             /** Format: int32 */
             id: number;
@@ -5456,10 +8461,46 @@ export interface components {
             diferencias: components["schemas"]["DiferenciaItemDto"][];
             aplicado: boolean;
         };
+        RecepcionMovilSolicitud: {
+            /** Format: uuid */
+            idCliente: string;
+            /** Format: int32 */
+            ordenCompraId: number;
+            tipoSoporte: components["schemas"]["TipoSoporteRecepcion"];
+            numeroSoporte: string;
+            /** Format: date */
+            fechaSoporte: string;
+            observacion?: string | null;
+            lineas: components["schemas"]["LineaRecepcionMovilSolicitud"][];
+        };
+        RecepcionSolicitud: {
+            tipoSoporte: components["schemas"]["TipoSoporteRecepcion"];
+            numeroSoporte: string;
+            /** Format: date */
+            fechaSoporte: string;
+            observacion?: string | null;
+            /** Format: uuid */
+            idCliente?: string | null;
+            detalles: components["schemas"]["LineaRecepcionSolicitud"][];
+        };
+        RenombrarCotizacionPricingSolicitud: {
+            nombre: string;
+        };
         RenovarMovilSolicitud: {
             refreshToken: string;
             /** Format: uuid */
             dispositivoId: string;
+        };
+        ResultadoCargueDto: {
+            /** Format: int32 */
+            productosNuevos: number;
+            /** Format: int32 */
+            preciosNuevos: number;
+            /** Format: int32 */
+            preciosActualizados: number;
+            /** Format: int32 */
+            omitidos: number;
+            avisos: string[];
         };
         SeguimientoDto: {
             /** Format: int32 */
@@ -5507,6 +8548,11 @@ export interface components {
             /** Format: double */
             proyeccionCierre: number;
         };
+        SeriePrecioPricing: {
+            enterprise?: string | null;
+            city: string;
+            points: components["schemas"]["PuntoPrecioPricing"][];
+        };
         SincronizacionMovilSolicitud: {
             /** Format: uuid */
             dispositivoId: string;
@@ -5514,6 +8560,17 @@ export interface components {
             versionEsquema: number;
             operaciones: components["schemas"]["OperacionMovilSolicitud"][];
         };
+        SolicitudConfirmacionPrecio: {
+            accion: string;
+            /** Format: double */
+            precio?: number | null;
+            razon: string;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        TipoSoporteRecepcion: 1 | 2;
         TipoUsuarioDto: {
             /** Format: int32 */
             id: number;
@@ -5542,6 +8599,7 @@ export interface components {
             activo: boolean;
             /** Format: int32 */
             perfilId?: number | null;
+            construccionIds?: number[] | null;
         };
         UsuarioDtoPaginaDto: {
             items: components["schemas"]["UsuarioDto"][];
@@ -5559,8 +8617,22 @@ export interface components {
             tipo: string;
             mensaje: string;
         };
+        /** @enum {string} */
+        ValidationStatus: "Valid" | "Invalid" | "Duplicate" | "Skipped";
         VersionSolicitud: {
             rowVersion?: string | null;
+        };
+        VistaCargueDto: {
+            hojas: string[];
+            hoja: string;
+            columnas: string[];
+            muestra: string[][];
+            sugerido: components["schemas"]["MapeoProductosDto"];
+            comparacion?: components["schemas"]["FilaComparacionCargue"][] | null;
+            ausentes?: components["schemas"]["ProductoAusenteCargue"][] | null;
+        };
+        VistaImportacionDto: {
+            hojas: components["schemas"]["HojaVistaDto"][];
         };
     };
     responses: never;

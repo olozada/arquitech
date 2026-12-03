@@ -33,7 +33,10 @@
       <OpenApiSalida>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\frontend\swagger\v1\swagger.json'))</OpenApiSalida>
     </PropertyGroup>
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(OpenApiSalida)'))" />
-    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="dotnet tool run swagger -- tofile --output &quot;$(OpenApiSalida)&quot; &quot;$(TargetPath)&quot; v1" />
+    <PropertyGroup>
+      <SwaggerCli>$([System.IO.Path]::Combine('$(NuGetPackageRoot)', 'swashbuckle.aspnetcore.cli', '10.3.1', 'tools', 'net10.0', 'any', 'dotnet-swagger.dll'))</SwaggerCli>
+    </PropertyGroup>
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="dotnet exec &quot;$(SwaggerCli)&quot; tofile --output &quot;$(OpenApiSalida)&quot; &quot;$(TargetPath)&quot; v1" />
   </Target>
 
   <ItemGroup>

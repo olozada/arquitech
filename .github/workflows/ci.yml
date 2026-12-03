@@ -17,7 +17,7 @@ jobs:
       - name: Prueba de volumen
         run: dotnet test backend --configuration Release --filter FullyQualifiedName~VolumenAlertasTests
       - name: Pruebas con cobertura
-        run: dotnet test backend --configuration Release --settings backend/cobertura.runsettings --collect:"XPlat Code Coverage" --results-directory backend/cobertura --filter FullyQualifiedName!~VolumenAlertasTests
+        run: dotnet test backend --configuration Release --settings backend/cobertura.runsettings --collect:"XPlat Code Coverage" --results-directory backend/cobertura --filter "FullyQualifiedName!~VolumenAlertasTests&FullyQualifiedName!~MpsiSqlServerTests"
       - name: Umbral de cobertura
         shell: pwsh
         working-directory: backend

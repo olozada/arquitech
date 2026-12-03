@@ -1,6 +1,7 @@
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Microsoft.EntityFrameworkCore;
 
 namespace Arquitectos.Infrastructure.Seguridad;
@@ -23,6 +24,17 @@ public sealed partial class AutenticacionServicio
         {
             await _context.SaveChangesAsync(cancellationToken);
             return ResultadoMovil<LoginMovilRespuesta>.Prohibido("La aplicación móvil no está disponible para el administrador.");
+        }
+
+        if (usuario.TipoUsuarioId == PerfilesUsuario.Almacenista)
+        {
+            var obras = await ObrasPermitidas.IdsAsync(_context, usuario.Id, cancellationToken);
+            if (obras is null || obras.Length == 0)
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return ResultadoMovil<LoginMovilRespuesta>.Prohibido(
+                    "No tiene obras asignadas. Pida al administrador que se las asigne.");
+            }
         }
 
         var dispositivo = solicitud.Dispositivo!;
@@ -94,7 +106,7 @@ public sealed partial class AutenticacionServicio
         string? versionApp,
         CancellationToken cancellationToken)
     {
-        if (!PerfilesUsuario.EsOperativo(usuario.TipoUsuarioId))
+        if (!PerfilesUsuario.UsaMovil(usuario.TipoUsuarioId))
         {
             return true;
         }

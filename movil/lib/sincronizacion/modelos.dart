@@ -66,6 +66,7 @@ class OperacionSalida {
     this.rowVersionLinea,
     this.aprobado,
     this.linea,
+    this.recepcion,
   });
 
   final String idOperacion;
@@ -78,6 +79,7 @@ class OperacionSalida {
   final String? rowVersionLinea;
   final bool? aprobado;
   final LineaSincronizacion? linea;
+  final Map<String, Object?>? recepcion;
 
   Map<String, Object?> aSolicitud() => {
     'idOperacion': idOperacion,
@@ -90,6 +92,7 @@ class OperacionSalida {
     if (rowVersionLinea != null) 'rowVersionLinea': rowVersionLinea,
     if (aprobado != null) 'aprobado': aprobado,
     if (linea != null) 'linea': linea!.aJson(),
+    if (recepcion != null) 'recepcion': recepcion,
   };
 }
 
@@ -102,6 +105,7 @@ class ResultadoOperacion {
     this.rowVersion,
     this.mensaje,
     this.lineaServidor,
+    this.recepcionId,
   });
 
   final String idOperacion;
@@ -111,6 +115,7 @@ class ResultadoOperacion {
   final String? rowVersion;
   final String? mensaje;
   final Map<String, Object?>? lineaServidor;
+  final int? recepcionId;
 
   factory ResultadoOperacion.desdeJson(Map<String, Object?> mapa) {
     return ResultadoOperacion(
@@ -123,6 +128,7 @@ class ResultadoOperacion {
       lineaServidor: mapa['lineaServidor'] is Map
           ? Map<String, Object?>.from(mapa['lineaServidor']! as Map)
           : null,
+      recepcionId: _opcional(mapa['recepcionId']),
     );
   }
 

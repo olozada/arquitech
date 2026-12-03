@@ -1,0 +1,33 @@
+# Secretos: el agente no los lee ni los indexa
+.env
+.env.*
+!.env.example
+**/appsettings.Production.json
+Codigo_anterior/**/web.config
+**/*.pfx
+**/*.key
+movil/android/key.properties
+
+# Datos legacy y con credenciales
+datos_demo/*.mdb
+datos_demo/migrar_desde_mdb.sql
+datos_demo/recrear_*.sql
+
+# Generados, binarios y ruido
+**/bin/
+**/obj/
+**/publish/
+**/dist/
+**/coverage/
+backend/cobertura/
+**/logs/
+*.log
+*.zip
+*.rar
+movil/build/
+movil/.dart_tool/
+frontend/swagger/
+*.jpeg
+*.jpg
+*.png
+!movil/assets/imagenes/**

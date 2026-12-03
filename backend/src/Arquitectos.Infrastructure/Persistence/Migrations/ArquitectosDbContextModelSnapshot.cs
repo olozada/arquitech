@@ -539,6 +539,94 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.ToTable("Contratistas", (string)null);
                 });
 
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.CotizacionPricing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreadaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("CotizacionesPricing", (string)null);
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.CotizacionPricingDetalle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Ciudad")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CotizacionPricingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Ean")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Enlace")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly?>("FechaDato")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Marca")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Precio")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CotizacionPricingId");
+
+                    b.ToTable("CotizacionPricingDetalles", (string)null);
+                });
+
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Cuadrilla", b =>
                 {
                     b.Property<int>("Id")
@@ -1242,6 +1330,15 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = 34,
+                            Descripcion = "Pricing",
+                            Icono = "tags",
+                            Orden = 4,
+                            PadreId = 28,
+                            Url = "/compras/pricing"
+                        },
+                        new
+                        {
                             Id = 24,
                             Descripcion = "Facturas",
                             Icono = "receipt",
@@ -1333,6 +1430,50 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Orden = 4,
                             PadreId = 18,
                             Url = "/presupuesto/apu"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Descripcion = "MPSI",
+                            Icono = "package",
+                            Orden = 7,
+                            Url = "/mpsi"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Descripcion = "Importaciones",
+                            Icono = "file-up",
+                            Orden = 1,
+                            PadreId = 35,
+                            Url = "/mpsi/importaciones"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Descripcion = "Homologación",
+                            Icono = "clipboard-check",
+                            Orden = 2,
+                            PadreId = 35,
+                            Url = "/mpsi/homologacion"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Descripcion = "Catálogo",
+                            Icono = "ruler",
+                            Orden = 3,
+                            PadreId = 35,
+                            Url = "/mpsi/catalogo"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Descripcion = "Precios",
+                            Icono = "tags",
+                            Orden = 4,
+                            PadreId = 35,
+                            Url = "/mpsi/precios"
                         });
                 });
 
@@ -1458,6 +1599,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            MenuOpcionId = 34,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
                             MenuOpcionId = 24,
                             TipoUsuarioId = 1
                         },
@@ -1509,6 +1655,31 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         new
                         {
                             MenuOpcionId = 22,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 35,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 36,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 37,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 38,
+                            TipoUsuarioId = 1
+                        },
+                        new
+                        {
+                            MenuOpcionId = 39,
                             TipoUsuarioId = 1
                         },
                         new
@@ -2607,6 +2778,2342 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.ToTable("UsuarioConstrucciones", (string)null);
                 });
 
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.CatalogState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CatalogState", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogState_Unica", "[Id] = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ConfigVersion = 1,
+                            NormalizationVersion = 1,
+                            RowVersion = new byte[0]
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.CategoryAllowedDimension", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Dimension")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.HasKey("CategoryId", "Dimension");
+
+                    b.ToTable("CategoryAllowedDimension", "mpsi");
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryId = 1,
+                            Dimension = 2,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 1,
+                            Dimension = 5,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Dimension = 2,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Dimension = 3,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Dimension = 1,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 3,
+                            Dimension = 3,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 3,
+                            Dimension = 1,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Dimension = 1,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Dimension = 2,
+                            IsActive = true
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Dimension = 5,
+                            IsActive = true
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ColumnMappingJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("DuplicateRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ErrorRows")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorSummary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("HeaderRowNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ImportedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("SheetName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("SkippedRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ValidRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ImportBatch_Procesando")
+                        .HasFilter("[Status] = 4");
+
+                    b.HasIndex("SupplierId", "FileHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ImportBatch_Archivo")
+                        .HasFilter("[Status] <> 7 AND [Status] <> 8");
+
+                    b.ToTable("ImportBatch", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ImportBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RawCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("RawDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RawPayloadJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RawPrice")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("RawUnit")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportBatchId", "RowNumber")
+                        .IsUnique();
+
+                    b.ToTable("ImportRow", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportRowResult", b =>
+                {
+                    b.Property<int>("ImportRowId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConfirmationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ConfirmationStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ConfirmedBy")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("OriginalParsedPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ParsedPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("RequiredConfirmation")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ResolvedUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnitResolutionStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ValidationMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ValidationStatus")
+                        .HasColumnType("int");
+
+                    b.HasKey("ImportRowId");
+
+                    b.HasIndex("ResolvedUnitId");
+
+                    b.HasIndex("SupplierProductId");
+
+                    b.ToTable("ImportRowResult", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ImportRowResult_Confirmacion", "(([RequiredConfirmation] = 1 AND [ConfirmationStatus] <> 1) OR ([RequiredConfirmation] = 0 AND [ConfirmationStatus] = 1))");
+
+                            t.HasCheckConstraint("CK_ImportRowResult_Unidad", "(([ResolvedUnitId] IS NULL AND [UnitResolutionStatus] = 1) OR ([ResolvedUnitId] IS NOT NULL AND [UnitResolutionStatus] = 2))");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchCandidate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AttributeScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<int?>("CandidateProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CandidateSupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConfidenceBand")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CriticalCompatibility")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EvaluationReason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExplanationJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("FinalScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("InboxVisibleFromCandidate")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("InboxVisibleFromSource")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MatchClusterId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MatchRunId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PairCompatibility")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RankFromCandidate")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RankFromSource")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuggestedRelation")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TextScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProductId");
+
+                    b.HasIndex("CandidateSupplierProductId");
+
+                    b.HasIndex("MatchClusterId");
+
+                    b.HasIndex("SupplierProductId");
+
+                    b.HasIndex("MatchRunId", "Status");
+
+                    b.HasIndex("MatchRunId", "SupplierProductId", "CandidateProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchCandidate_ModoB")
+                        .HasFilter("[CandidateProductId] IS NOT NULL");
+
+                    b.HasIndex("MatchRunId", "SupplierProductId", "CandidateSupplierProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchCandidate_ModoA")
+                        .HasFilter("[CandidateSupplierProductId] IS NOT NULL");
+
+                    b.ToTable("MatchCandidate", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_MatchCandidate_ParCanonico", "[CandidateSupplierProductId] IS NULL OR [CandidateSupplierProductId] > [SupplierProductId]");
+
+                            t.HasCheckConstraint("CK_MatchCandidate_UnDestino", "([CandidateProductId] IS NOT NULL AND [CandidateSupplierProductId] IS NULL) OR ([CandidateProductId] IS NULL AND [CandidateSupplierProductId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchCluster", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClusterKind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CompatibilityMatrixJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MatchRunId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("MinPairScore")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("ProposedAttributesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProposedName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("ResultProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedBy")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("MatchRunId");
+
+                    b.HasIndex("ResultProductId");
+
+                    b.ToTable("MatchCluster", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchClusterMember", b =>
+                {
+                    b.Property<int>("MatchClusterId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AlternativeClusterId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MemberStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MatchClusterId", "SupplierProductId");
+
+                    b.HasIndex("AlternativeClusterId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("SupplierProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchClusterMember_Abierto")
+                        .HasFilter("[IsOpen] = 1");
+
+                    b.HasIndex("MatchClusterId", "SupplierId")
+                        .IsUnique();
+
+                    b.ToTable("MatchClusterMember", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchRejection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("RejectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RejectedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceApprovalFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetApprovalFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("TargetProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TargetSupplierProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetProductId");
+
+                    b.HasIndex("TargetSupplierProductId");
+
+                    b.HasIndex("SupplierProductId", "TargetProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchRejection_Producto")
+                        .HasFilter("[TargetProductId] IS NOT NULL");
+
+                    b.HasIndex("SupplierProductId", "TargetSupplierProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchRejection_Referencia")
+                        .HasFilter("[TargetSupplierProductId] IS NOT NULL");
+
+                    b.ToTable("MatchRejection", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_MatchRejection_ParCanonico", "[TargetSupplierProductId] IS NULL OR [SupplierProductId] < [TargetSupplierProductId]");
+
+                            t.HasCheckConstraint("CK_MatchRejection_UnDestino", "([TargetProductId] IS NOT NULL AND [TargetSupplierProductId] IS NULL) OR ([TargetProductId] IS NULL AND [TargetSupplierProductId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ThresholdsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TriggeredBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WeightsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchRun_Activa")
+                        .HasFilter("[Status] = 1");
+
+                    b.ToTable("MatchRun", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProcessingJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("JobType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LockedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("MaxAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(3);
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobType", "TargetId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProcessingJob_Activo")
+                        .HasFilter("[Status] IN (1, 2)");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("ProcessingJob", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BaseUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OfficialCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BaseUnitId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("OfficialCode")
+                        .IsUnique();
+
+                    b.ToTable("Product", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_Product_Status", "[Status] IN (1, 2, 3, 4)");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductAttributeDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AllowedValuesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("AllowsVariant")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EconomicDimension")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsCritical")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEconomicInput")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequiredForApproval")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MatchingWeight")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(1m);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UnitId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitId");
+
+                    b.HasIndex("CategoryId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ProductAttributeDefinition", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductAttributeDefinition_Economico", "([IsEconomicInput] = 0 OR [EconomicDimension] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ProductAttributeDefinition_Peso", "[MatchingWeight] > 0");
+
+                            t.HasCheckConstraint("CK_ProductAttributeDefinition_Variante", "NOT ([IsCritical] = 1 AND [AllowsVariant] = 1)");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AllowsVariant = false,
+                            CategoryId = 1,
+                            Code = "TIPO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "Tipo",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AllowsVariant = false,
+                            CategoryId = 1,
+                            Code = "CLASIFICACION",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "Clasificación",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AllowsVariant = false,
+                            CategoryId = 1,
+                            Code = "RESISTENCIA",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Resistencia",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            AllowsVariant = false,
+                            CategoryId = 1,
+                            Code = "PESO_EMPAQUE_KG",
+                            DataType = 2,
+                            EconomicDimension = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Peso del empaque",
+                            Role = 2,
+                            UnitId = 6
+                        },
+                        new
+                        {
+                            Id = 5,
+                            AllowsVariant = false,
+                            CategoryId = 2,
+                            Code = "TIPO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "Tipo",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 6,
+                            AllowsVariant = false,
+                            CategoryId = 2,
+                            Code = "DIAMETRO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Diámetro",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            AllowsVariant = false,
+                            CategoryId = 2,
+                            Code = "GRADO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 2m,
+                            Name = "Grado",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 8,
+                            AllowsVariant = false,
+                            CategoryId = 2,
+                            Code = "LONGITUD_BARRA_M",
+                            DataType = 2,
+                            EconomicDimension = 2,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Longitud de barra",
+                            Role = 2,
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 9,
+                            AllowsVariant = false,
+                            CategoryId = 2,
+                            Code = "PESO_ROLLO_KG",
+                            DataType = 2,
+                            EconomicDimension = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Peso por rollo",
+                            Role = 2,
+                            UnitId = 6
+                        },
+                        new
+                        {
+                            Id = 10,
+                            AllowsVariant = false,
+                            CategoryId = 3,
+                            Code = "USO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Uso",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AllowsVariant = false,
+                            CategoryId = 3,
+                            Code = "DIAMETRO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Diámetro",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AllowsVariant = false,
+                            CategoryId = 3,
+                            Code = "RDE_CLASE",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "RDE o clase",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 13,
+                            AllowsVariant = true,
+                            CategoryId = 3,
+                            Code = "TIPO_UNION",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Tipo de unión",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 14,
+                            AllowsVariant = false,
+                            CategoryId = 3,
+                            Code = "LONGITUD_TUBO_M",
+                            DataType = 2,
+                            EconomicDimension = 2,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Longitud de tubo",
+                            Role = 2,
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 15,
+                            AllowsVariant = false,
+                            CategoryId = 5,
+                            Code = "USO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Uso",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 16,
+                            AllowsVariant = false,
+                            CategoryId = 5,
+                            Code = "DIAMETRO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Diámetro",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 17,
+                            AllowsVariant = false,
+                            CategoryId = 5,
+                            Code = "RDE_CLASE",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "RDE o clase",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 18,
+                            AllowsVariant = true,
+                            CategoryId = 5,
+                            Code = "TIPO_UNION",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Tipo de unión",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 19,
+                            AllowsVariant = false,
+                            CategoryId = 5,
+                            Code = "LONGITUD_TUBO_M",
+                            DataType = 2,
+                            EconomicDimension = 2,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Longitud de tubo",
+                            Role = 2,
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 20,
+                            AllowsVariant = false,
+                            CategoryId = 6,
+                            Code = "USO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Uso",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 21,
+                            AllowsVariant = false,
+                            CategoryId = 6,
+                            Code = "DIAMETRO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Diámetro",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 22,
+                            AllowsVariant = false,
+                            CategoryId = 6,
+                            Code = "RDE_CLASE",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "RDE o clase",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 23,
+                            AllowsVariant = true,
+                            CategoryId = 6,
+                            Code = "TIPO_UNION",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Tipo de unión",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 24,
+                            AllowsVariant = false,
+                            CategoryId = 6,
+                            Code = "LONGITUD_TUBO_M",
+                            DataType = 2,
+                            EconomicDimension = 2,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Longitud de tubo",
+                            Role = 2,
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 25,
+                            AllowsVariant = false,
+                            CategoryId = 7,
+                            Code = "USO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Uso",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 26,
+                            AllowsVariant = false,
+                            CategoryId = 7,
+                            Code = "DIAMETRO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Diámetro",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 27,
+                            AllowsVariant = false,
+                            CategoryId = 7,
+                            Code = "RDE_CLASE",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 3m,
+                            Name = "RDE o clase",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 28,
+                            AllowsVariant = true,
+                            CategoryId = 7,
+                            Code = "TIPO_UNION",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Tipo de unión",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 29,
+                            AllowsVariant = false,
+                            CategoryId = 7,
+                            Code = "LONGITUD_TUBO_M",
+                            DataType = 2,
+                            EconomicDimension = 2,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Longitud de tubo",
+                            Role = 2,
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 30,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "TIPO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Tipo",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 31,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "MEDIDA",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 4m,
+                            Name = "Medida",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 32,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "MATERIAL",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 2m,
+                            Name = "Material",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 33,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "CALIBRE",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = true,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = true,
+                            MatchingWeight = 2m,
+                            Name = "Calibre",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 34,
+                            AllowsVariant = true,
+                            CategoryId = 4,
+                            Code = "ACABADO",
+                            DataType = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = false,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Acabado",
+                            Role = 1
+                        },
+                        new
+                        {
+                            Id = 35,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "CANTIDAD_EMPAQUE",
+                            DataType = 2,
+                            EconomicDimension = 4,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Cantidad por empaque",
+                            Role = 2,
+                            UnitId = 1
+                        },
+                        new
+                        {
+                            Id = 36,
+                            AllowsVariant = false,
+                            CategoryId = 4,
+                            Code = "PESO_KG",
+                            DataType = 2,
+                            EconomicDimension = 1,
+                            IsActive = true,
+                            IsCritical = false,
+                            IsEconomicInput = true,
+                            IsRequiredForApproval = false,
+                            MatchingWeight = 1m,
+                            Name = "Peso",
+                            Role = 2,
+                            UnitId = 6
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductAttributeValue", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ValueBoolean")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("ValueDecimal")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int?>("ValueInteger")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ValueText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("ProductId", "AttributeId");
+
+                    b.HasIndex("AttributeId");
+
+                    b.ToTable("ProductAttributeValue", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductAttributeValue_UnValor", "(CASE WHEN [ValueText] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [ValueDecimal] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [ValueInteger] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [ValueBoolean] IS NOT NULL THEN 1 ELSE 0 END) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int?>("ParentCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("UnitIsIdentity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("[Code] IS NOT NULL");
+
+                    b.HasIndex("ParentCategoryId");
+
+                    b.ToTable("ProductCategory", "mpsi");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "CEMENTO",
+                            IsActive = true,
+                            Name = "Cemento",
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "ACERO",
+                            IsActive = true,
+                            Name = "Acero",
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "PVC",
+                            IsActive = true,
+                            Name = "PVC",
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "FERRETERIA",
+                            IsActive = true,
+                            Name = "Ferretería",
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "PVC_PRESION",
+                            IsActive = true,
+                            Name = "Presión",
+                            ParentCategoryId = 3,
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "PVC_SANITARIO",
+                            IsActive = true,
+                            Name = "Sanitario",
+                            ParentCategoryId = 3,
+                            UnitIsIdentity = false
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "PVC_CONDUIT",
+                            IsActive = true,
+                            Name = "Conduit",
+                            ParentCategoryId = 3,
+                            UnitIsIdentity = false
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DecisionSource")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MappingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MappingType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PresentationJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<int?>("SourceMatchCandidateId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SupplierProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProductMapping_Aprobado")
+                        .HasFilter("[MappingStatus] = 2");
+
+                    b.ToTable("ProductMapping", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductMapping_Aprobado", "([MappingStatus] <> 2 OR ([ApprovedBy] IS NOT NULL AND [ApprovedAt] IS NOT NULL AND [DecisionSource] = 1))");
+
+                            t.HasCheckConstraint("CK_ProductMapping_Tipo", "[MappingType] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CapturedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime?>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("FreightAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("FreightBasis")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("FreightReferenceQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("ImportBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ImportRowId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("NetQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("NormalizationStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("NormalizedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("NormalizedUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("NormalizedUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("PackageQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("PresentationFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("PriceConfirmationStatus")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RawUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("RawUnitText")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SupplierUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("TaxIncluded")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("TaxRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportBatchId");
+
+                    b.HasIndex("ImportRowId")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierUnitId");
+
+                    b.HasIndex("SupplierProductId", "CapturedAt");
+
+                    b.ToTable("ProductPrice", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductPrice_Flete", "([FreightBasis] IS NULL AND [FreightAmount] IS NULL) OR ([FreightBasis] IS NOT NULL AND [FreightAmount] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ProductPrice_FleteNoNegativo", "[FreightAmount] IS NULL OR [FreightAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_ProductPrice_FletePedido", "([FreightBasis] IS NULL OR [FreightBasis] <> 2 OR [FreightReferenceQuantity] > 0)");
+
+                            t.HasCheckConstraint("CK_ProductPrice_Iva", "[TaxRate] IS NULL OR ([TaxRate] >= 0 AND [TaxRate] < 1)");
+
+                            t.HasCheckConstraint("CK_ProductPrice_IvaIncluido", "[TaxIncluded] IS NULL OR [TaxIncluded] = 0 OR [TaxRate] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProductPrice_UnidadPendiente", "(([SupplierUnitId] IS NULL AND [NormalizationStatus] = 4) OR ([SupplierUnitId] IS NOT NULL AND [NormalizationStatus] <> 4))");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductRelationship", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ApprovedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsBidirectional")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RelatedProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RelationType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RelatedProductId");
+
+                    b.HasIndex("ProductId", "RelatedProductId", "RelationType")
+                        .IsUnique();
+
+                    b.ToTable("ProductRelationship", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductRelationship_Distintos", "[ProductId] <> [RelatedProductId]");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.Supplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Supplier", "mpsi");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "AND",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Proveedor simulado AND"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "NOR",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Proveedor simulado NOR"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "OBR",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Proveedor simulado OBR"
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProduct", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApprovalIdentityFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CategoryRuleId")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("CategorySource")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DescriptionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("IdentityFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("IdentityStatus")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NormalizedDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OriginalDescription")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PresentationFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("SupplierCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SupplierUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VariantFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SupplierUnitId");
+
+                    b.HasIndex("SupplierId", "SupplierCode")
+                        .IsUnique();
+
+                    b.ToTable("SupplierProduct", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductAttribute", b =>
+                {
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Confidence")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("decimal(5,4)");
+
+                    b.Property<string>("ExtractionRule")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("IsUnknown")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RawFragment")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("SetAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("SetBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ValueBoolean")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("ValueDecimal")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int?>("ValueInteger")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ValueText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("SupplierProductId", "AttributeId");
+
+                    b.HasIndex("AttributeId");
+
+                    b.ToTable("SupplierProductAttribute", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupplierProductAttribute_Confianza", "[Confidence] >= 0 AND [Confidence] <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AttributesSnapshotJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DescriptionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("IdentityFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ImportBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NormalizationVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalDescription")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PresentationFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SupplierUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ValidTo")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportBatchId");
+
+                    b.HasIndex("SupplierProductId");
+
+                    b.ToTable("SupplierProductHistory", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductIdentifier", b =>
+                {
+                    b.Property<int>("SupplierProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("IsValid")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SourceColumn")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ValidationMessage")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("SupplierProductId", "Type");
+
+                    b.ToTable("SupplierProductIdentifier", "mpsi");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.UnitAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Alias")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Alias")
+                        .IsUnique();
+
+                    b.HasIndex("UnitId");
+
+                    b.ToTable("UnitAlias", "mpsi");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Alias = "und",
+                            UnitId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Alias = "un",
+                            UnitId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Alias = "unid",
+                            UnitId = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Alias = "u",
+                            UnitId = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Alias = "bto",
+                            UnitId = 2
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Alias = "bulto",
+                            UnitId = 2
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Alias = "mt",
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Alias = "mts",
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Alias = "m",
+                            UnitId = 7
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Alias = "kg",
+                            UnitId = 6
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Alias = "kgs",
+                            UnitId = 6
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.UnitConversion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Factor")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("FromUnitId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToUnitId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ToUnitId");
+
+                    b.HasIndex("FromUnitId", "ToUnitId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UnitConversion_Global")
+                        .HasFilter("[CategoryId] IS NULL AND [ProductId] IS NULL AND [IsActive] = 1");
+
+                    b.HasIndex("FromUnitId", "ToUnitId", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UnitConversion_Categoria")
+                        .HasFilter("[CategoryId] IS NOT NULL AND [IsActive] = 1");
+
+                    b.HasIndex("FromUnitId", "ToUnitId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UnitConversion_Producto")
+                        .HasFilter("[ProductId] IS NOT NULL AND [IsActive] = 1");
+
+                    b.ToTable("UnitConversion", "mpsi", t =>
+                        {
+                            t.HasCheckConstraint("CK_UnitConversion_Alcance", "NOT ([CategoryId] IS NOT NULL AND [ProductId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_UnitConversion_Distintas", "[FromUnitId] <> [ToUnitId]");
+
+                            t.HasCheckConstraint("CK_UnitConversion_Factor", "[Factor] > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Factor = 1000m,
+                            FromUnitId = 11,
+                            IsActive = true,
+                            ToUnitId = 6
+                        });
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.UnitOfMeasure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Dimension")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("UnitOfMeasure", "mpsi");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "UND",
+                            Dimension = 1,
+                            IsActive = true,
+                            Name = "Unidad"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "BULTO",
+                            Dimension = 5,
+                            IsActive = true,
+                            Name = "Bulto"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "BOLSA",
+                            Dimension = 5,
+                            IsActive = true,
+                            Name = "Bolsa"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "BARRA",
+                            Dimension = 1,
+                            IsActive = true,
+                            Name = "Barra"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "TUBO",
+                            Dimension = 1,
+                            IsActive = true,
+                            Name = "Tubo"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "KG",
+                            Dimension = 2,
+                            IsActive = true,
+                            Name = "Kilogramo"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "M",
+                            Dimension = 3,
+                            IsActive = true,
+                            Name = "Metro"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "GL",
+                            Dimension = 4,
+                            IsActive = true,
+                            Name = "Galón"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Code = "ROLLO",
+                            Dimension = 5,
+                            IsActive = true,
+                            Name = "Rollo"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Code = "CAJA",
+                            Dimension = 5,
+                            IsActive = true,
+                            Name = "Caja"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Code = "TON",
+                            Dimension = 2,
+                            IsActive = true,
+                            Name = "Tonelada"
+                        });
+                });
+
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Acta", b =>
                 {
                     b.HasOne("Arquitectos.Domain.Entidades.Arquitecto", "Arquitecto")
@@ -2765,6 +5272,28 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("UnidadMedida");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.CotizacionPricing", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.CotizacionPricingDetalle", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Entidades.CotizacionPricing", "Cotizacion")
+                        .WithMany("Detalles")
+                        .HasForeignKey("CotizacionPricingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cotizacion");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.CuadrillaCargo", b =>
@@ -3218,6 +5747,445 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.CategoryAllowedDimension", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportBatch", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportRow", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ImportBatch", "ImportBatch")
+                        .WithMany()
+                        .HasForeignKey("ImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("ImportBatch");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportRowResult", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ImportRow", "ImportRow")
+                        .WithOne("Result")
+                        .HasForeignKey("Arquitectos.Domain.Mpsi.ImportRowResult", "ImportRowId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "ResolvedUnit")
+                        .WithMany()
+                        .HasForeignKey("ResolvedUnitId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("ImportRow");
+
+                    b.Navigation("ResolvedUnit");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchCandidate", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "CandidateProduct")
+                        .WithMany()
+                        .HasForeignKey("CandidateProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "CandidateSupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("CandidateSupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.MatchCluster", "MatchCluster")
+                        .WithMany()
+                        .HasForeignKey("MatchClusterId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.MatchRun", "MatchRun")
+                        .WithMany()
+                        .HasForeignKey("MatchRunId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProduct");
+
+                    b.Navigation("CandidateSupplierProduct");
+
+                    b.Navigation("MatchCluster");
+
+                    b.Navigation("MatchRun");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchCluster", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.MatchRun", "MatchRun")
+                        .WithMany()
+                        .HasForeignKey("MatchRunId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "ResultProduct")
+                        .WithMany()
+                        .HasForeignKey("ResultProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("MatchRun");
+
+                    b.Navigation("ResultProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchClusterMember", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.MatchCluster", "AlternativeCluster")
+                        .WithMany()
+                        .HasForeignKey("AlternativeClusterId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.MatchCluster", "MatchCluster")
+                        .WithMany("Members")
+                        .HasForeignKey("MatchClusterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AlternativeCluster");
+
+                    b.Navigation("MatchCluster");
+
+                    b.Navigation("Supplier");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchRejection", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "TargetProduct")
+                        .WithMany()
+                        .HasForeignKey("TargetProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "TargetSupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("TargetSupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("SupplierProduct");
+
+                    b.Navigation("TargetProduct");
+
+                    b.Navigation("TargetSupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.Product", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "BaseUnit")
+                        .WithMany()
+                        .HasForeignKey("BaseUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("BaseUnit");
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductAttributeDefinition", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductAttributeValue", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductAttributeDefinition", "Attribute")
+                        .WithMany()
+                        .HasForeignKey("AttributeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "Product")
+                        .WithMany("Attributes")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Attribute");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductCategory", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductMapping", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductPrice", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ImportBatch", "ImportBatch")
+                        .WithMany()
+                        .HasForeignKey("ImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.ImportRow", "ImportRow")
+                        .WithMany()
+                        .HasForeignKey("ImportRowId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "SupplierUnit")
+                        .WithMany()
+                        .HasForeignKey("SupplierUnitId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("ImportBatch");
+
+                    b.Navigation("ImportRow");
+
+                    b.Navigation("SupplierProduct");
+
+                    b.Navigation("SupplierUnit");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductRelationship", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "RelatedProduct")
+                        .WithMany()
+                        .HasForeignKey("RelatedProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("RelatedProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProduct", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "SupplierUnit")
+                        .WithMany()
+                        .HasForeignKey("SupplierUnitId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Supplier");
+
+                    b.Navigation("SupplierUnit");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductAttribute", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductAttributeDefinition", "Attribute")
+                        .WithMany()
+                        .HasForeignKey("AttributeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Attribute");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductHistory", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ImportBatch", "ImportBatch")
+                        .WithMany()
+                        .HasForeignKey("ImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("ImportBatch");
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.SupplierProductIdentifier", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.SupplierProduct", "SupplierProduct")
+                        .WithMany()
+                        .HasForeignKey("SupplierProductId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("SupplierProduct");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.UnitAlias", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "Unit")
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.UnitConversion", b =>
+                {
+                    b.HasOne("Arquitectos.Domain.Mpsi.ProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "FromUnit")
+                        .WithMany()
+                        .HasForeignKey("FromUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Arquitectos.Domain.Mpsi.UnitOfMeasure", "ToUnit")
+                        .WithMany()
+                        .HasForeignKey("ToUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("FromUnit");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("ToUnit");
+                });
+
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Acta", b =>
                 {
                     b.Navigation("Detalles");
@@ -3236,6 +6204,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Cargo", b =>
                 {
                     b.Navigation("Cuadrillas");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Entidades.CotizacionPricing", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Cuadrilla", b =>
@@ -3309,6 +6282,26 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Arquitectos.Domain.Entidades.Usuario", b =>
                 {
                     b.Navigation("Sesiones");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ImportRow", b =>
+                {
+                    b.Navigation("Result");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.MatchCluster", b =>
+                {
+                    b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.Product", b =>
+                {
+                    b.Navigation("Attributes");
+                });
+
+            modelBuilder.Entity("Arquitectos.Domain.Mpsi.ProductCategory", b =>
+                {
+                    b.Navigation("Children");
                 });
 #pragma warning restore 612, 618
         }

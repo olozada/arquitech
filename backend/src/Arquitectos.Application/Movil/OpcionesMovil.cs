@@ -7,10 +7,10 @@ public sealed class OpcionesMovil
     public const string Seccion = "Movil";
 
     [Range(1, 100)]
-    public int VersionEsquema { get; set; } = 1;
+    public int VersionEsquema { get; set; } = 2;
 
     [Required]
-    public string VersionMinimaApp { get; set; } = "1.0.0";
+    public string VersionMinimaApp { get; set; } = "1.1.0";
 
     [Range(1, 120)]
     public int MesesHistorial { get; set; } = 12;
