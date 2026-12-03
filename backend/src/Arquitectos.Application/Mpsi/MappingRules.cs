@@ -91,8 +91,11 @@ public static class MappingRules
         return new ResultadoAprobacion(true, null, permitido, []);
     }
 
-    public static LadoHomologacion DesdeAtributosExtraidos(int? categoryId, IEnumerable<AtributoExtraido> atributos, IEnumerable<ProductAttributeDefinition> definiciones) =>
-        new(categoryId, AtributosDesdeExtraidos(atributos, definiciones, categoryId));
+    public static LadoHomologacion DesdeAtributosExtraidos(int? categoryId, IEnumerable<AtributoExtraido> atributos, IEnumerable<ProductAttributeDefinition> definiciones)
+    {
+        var defsCategoria = DefinicionesDeCategoria(categoryId, definiciones);
+        return new LadoHomologacion(categoryId, AtributosDesdeExtraidos(atributos, definiciones, categoryId), defsCategoria);
+    }
 
     public static LadoHomologacion DesdeProducto(int categoryId, IEnumerable<ProductAttributeValue> valores, IEnumerable<ProductAttributeDefinition> definiciones)
     {
@@ -118,8 +121,13 @@ public static class MappingRules
                 false));
         }
 
-        return new LadoHomologacion(categoryId, lista);
+        return new LadoHomologacion(categoryId, lista, DefinicionesDeCategoria(categoryId, definiciones));
     }
+
+    private static IReadOnlyList<ProductAttributeDefinition> DefinicionesDeCategoria(int? categoryId, IEnumerable<ProductAttributeDefinition> definiciones) =>
+        categoryId is int categoria
+            ? definiciones.Where(item => item.CategoryId == categoria && item.IsActive).ToList()
+            : [];
 
     private static IReadOnlyList<ValorAtributoHomologacion> AtributosDesdeExtraidos(
         IEnumerable<AtributoExtraido> atributos,
@@ -177,25 +185,52 @@ public static class MappingRules
             return PairCompatibility.Conflict;
         }
 
-        var identidadIzq = izquierda.Attributes.Where(item => item.Role == AttributeRole.Identity).ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
-        var identidadDer = derecha.Attributes.Where(item => item.Role == AttributeRole.Identity).ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
-        var codigos = identidadIzq.Keys.Union(identidadDer.Keys, StringComparer.OrdinalIgnoreCase);
+        var identidadIzq = izquierda.Attributes.Where(item => item.Role == AttributeRole.Identity)
+            .ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
+        var identidadDer = derecha.Attributes.Where(item => item.Role == AttributeRole.Identity)
+            .ToDictionary(item => item.Code, StringComparer.OrdinalIgnoreCase);
+        var definiciones = DefinicionesCompatibilidad(izquierda, derecha);
+        var criticas = definiciones.Where(item => item.IsCritical && item.Role == AttributeRole.Identity).ToList();
         var marcaVariante = false;
 
-        foreach (var codigo in codigos)
+        foreach (var definicion in criticas)
+        {
+            identidadIzq.TryGetValue(definicion.Code, out var a);
+            identidadDer.TryGetValue(definicion.Code, out var b);
+            var evaluableA = EsEvaluable(a);
+            var evaluableB = EsEvaluable(b);
+            if (!evaluableA || !evaluableB)
+            {
+                faltantesCriticos = faltantesCriticos.Append(definicion.Code).ToArray();
+                continue;
+            }
+
+            if (!ValoresIguales(a!, b!))
+            {
+                codigoRechazo = CriticalConflict;
+                critico = CriticalCompatibility.Conflict;
+                return PairCompatibility.Conflict;
+            }
+        }
+
+        var codigosNoCriticos = identidadIzq.Keys
+            .Union(identidadDer.Keys, StringComparer.OrdinalIgnoreCase)
+            .Where(codigo => !criticas.Any(item => item.Code.Equals(codigo, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        foreach (var codigo in codigosNoCriticos)
         {
             identidadIzq.TryGetValue(codigo, out var a);
             identidadDer.TryGetValue(codigo, out var b);
             var criticoAtributo = a?.IsCritical == true || b?.IsCritical == true;
-            var evaluableA = EsEvaluable(a);
-            var evaluableB = EsEvaluable(b);
-            if (criticoAtributo && (!evaluableA || !evaluableB))
+            if (criticoAtributo)
             {
-                faltantesCriticos = faltantesCriticos.Append(codigo).ToArray();
                 continue;
             }
 
-            if (!criticoAtributo && (!evaluableA || !evaluableB))
+            var evaluableA = EsEvaluable(a);
+            var evaluableB = EsEvaluable(b);
+            if (!evaluableA || !evaluableB)
             {
                 if (!evaluableA ^ !evaluableB)
                 {
@@ -205,21 +240,9 @@ public static class MappingRules
                 continue;
             }
 
-            if (a is null || b is null)
+            if (!ValoresIguales(a!, b!))
             {
-                continue;
-            }
-
-            if (!ValoresIguales(a, b))
-            {
-                if (criticoAtributo)
-                {
-                    codigoRechazo = CriticalConflict;
-                    critico = CriticalCompatibility.Conflict;
-                    return PairCompatibility.Conflict;
-                }
-
-                var permiteVariante = a.AllowsVariant && b.AllowsVariant;
+                var permiteVariante = a!.AllowsVariant && b!.AllowsVariant;
                 if (!permiteVariante)
                 {
                     codigoRechazo = NoncriticalBlockingDiff;
@@ -242,6 +265,11 @@ public static class MappingRules
         tipoPermitido = marcaVariante ? MappingType.Variant : MappingType.Exact;
         return marcaVariante ? PairCompatibility.Variant : PairCompatibility.Compatible;
     }
+
+    private static IReadOnlyList<ProductAttributeDefinition> DefinicionesCompatibilidad(LadoHomologacion izquierda, LadoHomologacion derecha) =>
+        izquierda.DefinicionesCategoria.Count > 0
+            ? izquierda.DefinicionesCategoria
+            : derecha.DefinicionesCategoria;
 
     private static bool EsEvaluable(ValorAtributoHomologacion? valor) =>
         valor is not null && !valor.IsUnknown && (valor.ValueText is not null || valor.ValueDecimal is not null || valor.ValueInteger is not null || valor.ValueBoolean is not null);

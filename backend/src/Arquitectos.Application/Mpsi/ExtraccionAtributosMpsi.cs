@@ -12,21 +12,28 @@ public static partial class ExtraccionAtributosMpsi
         int? categoryId,
         string original,
         string busqueda,
-        IReadOnlyList<ProductAttributeDefinition> definiciones)
+        IReadOnlyList<ProductAttributeDefinition> definiciones,
+        IReadOnlyList<ProductCategory> categorias)
     {
         if (categoryId is not int categoria)
         {
             return [];
         }
 
+        var codigoCategoria = categorias.FirstOrDefault(item => item.Id == categoria)?.Code;
+        if (codigoCategoria is null)
+        {
+            return [];
+        }
+
         var mapa = definiciones.Where(item => item.CategoryId == categoria && item.IsActive)
             .ToDictionary(item => item.Code, item => item, StringComparer.OrdinalIgnoreCase);
-        var extraidos = categoria switch
+        var extraidos = codigoCategoria switch
         {
-            1 => ExtraerCemento(busqueda, mapa),
-            2 => ExtraerAcero(busqueda, mapa),
-            5 or 6 or 7 => ExtraerPvc(busqueda, mapa, categoria),
-            4 => ExtraerFerreteria(busqueda, original, mapa),
+            "CEMENTO" => ExtraerCemento(busqueda, mapa),
+            "ACERO" => ExtraerAcero(busqueda, mapa),
+            "PVC_PRESION" or "PVC_SANITARIO" or "PVC_CONDUIT" => ExtraerPvc(busqueda, mapa, codigoCategoria),
+            "FERRETERIA" => ExtraerFerreteria(busqueda, original, mapa),
             _ => []
         };
 
@@ -68,9 +75,33 @@ public static partial class ExtraccionAtributosMpsi
             }
         }
 
-        if (mapa.ContainsKey("RESISTENCIA") && Regex.Match(busqueda, @"\b(\d{2,3})\s*(mpa|kg/cm2|kg/cm²)?\b", RegexOptions.CultureInvariant) is { Success: true } resistencia)
+        if (mapa.ContainsKey("RESISTENCIA"))
         {
-            lista.Add(Texto("RESISTENCIA", resistencia.Groups[1].Value, resistencia.Value, "resistencia", 0.8m));
+            var conContexto = Regex.Match(
+                busqueda,
+                @"(?:resistencia|res\.)\s*(\d{2,3}(?:[.,]\d+)?)\s*(?:mpa|kg/cm2|kg/cm²|psi)?\b",
+                RegexOptions.CultureInvariant);
+            if (conContexto.Success)
+            {
+                lista.Add(Texto(
+                    "RESISTENCIA",
+                    conContexto.Groups[1].Value.Replace(',', '.'),
+                    conContexto.Value,
+                    "resistencia",
+                    0.8m));
+            }
+            else if (Regex.Match(
+                busqueda,
+                @"\b(\d{2,3}(?:[.,]\d+)?)\s*(mpa|kg/cm2|kg/cm²|psi)\b",
+                RegexOptions.CultureInvariant) is { Success: true } conUnidad)
+            {
+                lista.Add(Texto(
+                    "RESISTENCIA",
+                    conUnidad.Groups[1].Value.Replace(',', '.'),
+                    conUnidad.Value,
+                    "resistencia",
+                    0.8m));
+            }
         }
 
         if (mapa.ContainsKey("PESO_EMPAQUE_KG") && Regex.Match(busqueda, @"\bx\s*(\d+(?:[.,]\d+)?)\s*kg\b", RegexOptions.CultureInvariant) is { Success: true } peso)
@@ -99,18 +130,10 @@ public static partial class ExtraccionAtributosMpsi
 
         if (mapa.ContainsKey("DIAMETRO"))
         {
-            var coincidencia = Regex.Match(busqueda, @"(?:n[°o.]?\s*)?(\d+\s*/\s*\d+|\d+(?:[.,]\d+)?)\s*(?:""|pulg|in\b)", RegexOptions.CultureInvariant);
-            if (coincidencia.Success)
+            var diametro = TryExtraerDiametroAcero(busqueda);
+            if (diametro is not null)
             {
-                var fragmento = coincidencia.Groups[1].Value;
-                if (MedidasMpsi.TryPulgadaDesdeFraccion(fragmento, out var pulgadas))
-                {
-                    lista.Add(Texto("DIAMETRO", pulgadas.ToString("0.####", CultureInfo.InvariantCulture), coincidencia.Value, "diametro", 0.9m));
-                }
-                else
-                {
-                    lista.Add(Texto("DIAMETRO", fragmento, coincidencia.Value, "diametro", 0.75m));
-                }
+                lista.Add(diametro);
             }
         }
 
@@ -129,16 +152,46 @@ public static partial class ExtraccionAtributosMpsi
         return lista;
     }
 
-    private static List<AtributoExtraido> ExtraerPvc(string busqueda, IReadOnlyDictionary<string, ProductAttributeDefinition> mapa, int categoryId)
+    private static AtributoExtraido? TryExtraerDiametroAcero(string busqueda)
+    {
+        var numeroVarilla = Regex.Match(busqueda, @"(?:no\.?|n[°ºo.]?\s*|#)\s*(\d+)\b", RegexOptions.CultureInvariant);
+        if (numeroVarilla.Success
+            && int.TryParse(numeroVarilla.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero)
+            && MedidasMpsi.TryPulgadaDesdeNumeroVarilla(numero, out var pulgadasVarilla))
+        {
+            return Texto(
+                "DIAMETRO",
+                pulgadasVarilla.ToString("0.####", CultureInfo.InvariantCulture),
+                numeroVarilla.Value,
+                "diametro-varilla",
+                0.9m);
+        }
+
+        var coincidencia = Regex.Match(busqueda, @"(\d+\s*/\s*\d+|\d+(?:[.,]\d+)?)\s*(?:""|pulg|in\b)", RegexOptions.CultureInvariant);
+        if (!coincidencia.Success)
+        {
+            return null;
+        }
+
+        var fragmento = coincidencia.Groups[1].Value;
+        if (MedidasMpsi.TryPulgadaDesdeFraccion(fragmento, out var pulgadas))
+        {
+            return Texto("DIAMETRO", pulgadas.ToString("0.####", CultureInfo.InvariantCulture), coincidencia.Value, "diametro", 0.9m);
+        }
+
+        return Texto("DIAMETRO", fragmento, coincidencia.Value, "diametro", 0.75m);
+    }
+
+    private static List<AtributoExtraido> ExtraerPvc(string busqueda, IReadOnlyDictionary<string, ProductAttributeDefinition> mapa, string codigoCategoria)
     {
         var lista = new List<AtributoExtraido>();
         if (mapa.ContainsKey("USO"))
         {
-            var uso = categoryId switch
+            var uso = codigoCategoria switch
             {
-                5 => "presion",
-                6 => "sanitario",
-                7 => "conduit",
+                "PVC_PRESION" => "presion",
+                "PVC_SANITARIO" => "sanitario",
+                "PVC_CONDUIT" => "conduit",
                 _ => null
             };
             if (uso is not null)
@@ -147,9 +200,18 @@ public static partial class ExtraccionAtributosMpsi
             }
         }
 
-        if (mapa.ContainsKey("DIAMETRO") && Regex.Match(busqueda, @"\b(\d+(?:[.,]\d+)?)\s*(?:""|pulg|in\b|mm\b)\b", RegexOptions.CultureInvariant) is { Success: true } diametro)
+        if (mapa.ContainsKey("DIAMETRO"))
         {
-            lista.Add(Texto("DIAMETRO", diametro.Groups[1].Value, diametro.Value, "diametro-pvc", 0.9m));
+            var diametro = Regex.Match(busqueda, @"\b(\d+(?:[.,]\d+)?)\s*(?:""|pulg|in\b|mm\b)", RegexOptions.CultureInvariant);
+            if (!diametro.Success)
+            {
+                diametro = Regex.Match(busqueda, @"\b(\d+(?:[.,]\d+)?)""", RegexOptions.CultureInvariant);
+            }
+
+            if (diametro.Success)
+            {
+                lista.Add(Texto("DIAMETRO", diametro.Groups[1].Value, diametro.Value, "diametro-pvc", 0.9m));
+            }
         }
 
         if (mapa.ContainsKey("RDE_CLASE") && Regex.Match(busqueda, @"\brde\s*(\d+(?:[.,]\d+)?)|clase\s*(\d+)\b", RegexOptions.CultureInvariant) is { Success: true } rde)

@@ -38,7 +38,8 @@ public sealed record ValorAtributoHomologacion(
 
 public sealed record LadoHomologacion(
     int? CategoryId,
-    IReadOnlyList<ValorAtributoHomologacion> Attributes);
+    IReadOnlyList<ValorAtributoHomologacion> Attributes,
+    IReadOnlyList<ProductAttributeDefinition> DefinicionesCategoria);
 
 public sealed record ResultadoCompatibilidad(
     PairCompatibility Compatibility,

@@ -18,7 +18,7 @@
   "categoryRules": [
     { "id": "pvc-presion", "categoryCode": "PVC_PRESION", "priority": 100, "keywords": ["pvc presion", "presion", "agua potable"] },
     { "id": "pvc-sanitario", "categoryCode": "PVC_SANITARIO", "priority": 100, "keywords": ["pvc sanitario", "sanitario", "desague", "desagüe"] },
-    { "id": "pvc-conduit", "categoryCode": "PVC_CONDUIT", "priority": 100, "keywords": ["conduit", "electric"] },
+    { "id": "pvc-conduit", "categoryCode": "PVC_CONDUIT", "priority": 100, "keywords": ["conduit", "electric", "electrico"] },
     { "id": "cemento", "categoryCode": "CEMENTO", "priority": 50, "keywords": ["cemento", "cem "] },
     { "id": "acero", "categoryCode": "ACERO", "priority": 50, "keywords": ["varilla", "acero", "alambre", "malla electrosoldada", "alambron"] },
     { "id": "ferreteria", "categoryCode": "FERRETERIA", "priority": 40, "keywords": ["tornillo", "puntilla", "chazo", "torn ", "perno", "tuerca"] }

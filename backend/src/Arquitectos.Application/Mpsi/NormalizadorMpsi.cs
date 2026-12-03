@@ -5,27 +5,25 @@ using Arquitectos.Domain.Mpsi;
 
 namespace Arquitectos.Application.Mpsi;
 
+/// <summary>
+/// Normalización determinista de descripciones de proveedor (§7). La unidad comercial del Excel
+/// (<paramref name="unidadTexto"/>) no aporta atributos en esta fase; el importador la usa aparte.
+/// </summary>
 public static partial class NormalizadorMpsi
 {
     public const string NonLatinChar = "NON_LATIN_CHAR";
 
-    private static readonly Dictionary<string, int> CategoriaPorCodigo = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["CEMENTO"] = 1,
-        ["ACERO"] = 2,
-        ["PVC"] = 3,
-        ["FERRETERIA"] = 4,
-        ["PVC_PRESION"] = 5,
-        ["PVC_SANITARIO"] = 6,
-        ["PVC_CONDUIT"] = 7
-    };
+    private static readonly string[] SustantivosFerreteria =
+        ["tornillo", "perno", "chazo", "puntilla", "tuerca"];
 
     public static ResultadoNormalizacion Procesar(
         string descripcion,
         string? unidadTexto,
         IReadOnlyList<ProductAttributeDefinition> definiciones,
+        IReadOnlyList<ProductCategory> categorias,
         DiccionarioNormalizacionMpsi? diccionario = null)
     {
+        _ = unidadTexto;
         diccionario ??= DiccionarioNormalizacionMpsi.Predeterminado;
         var original = descripcion ?? "";
         var avisos = new List<AvisoNormalizacion>();
@@ -37,12 +35,11 @@ public static partial class NormalizadorMpsi
         var fracciones = MedidasMpsi.UnificarFraccionPulgada(original.ToLowerInvariant());
         var busqueda = FormaBusqueda(fracciones, diccionario, avisos);
         var normalizada = string.Join(' ', original.Trim().Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
-        var (categoriaId, reglaId, fuente) = Clasificar(busqueda, diccionario);
-        var atributos = ExtraccionAtributosMpsi.Extraer(categoriaId, original, busqueda, definiciones);
-        if (!string.IsNullOrWhiteSpace(unidadTexto))
-        {
-            atributos = atributos.Concat(ExtraerPresentacionUnidad(unidadTexto.Trim())).ToList();
-        }
+        var mapaCategorias = categorias
+            .Where(item => !string.IsNullOrWhiteSpace(item.Code))
+            .ToDictionary(item => item.Code!, item => item.Id, StringComparer.OrdinalIgnoreCase);
+        var (categoriaId, reglaId, fuente) = Clasificar(busqueda, diccionario, mapaCategorias);
+        var atributos = ExtraccionAtributosMpsi.Extraer(categoriaId, original, busqueda, definiciones, categorias);
 
         return new ResultadoNormalizacion(
             original,
@@ -89,11 +86,6 @@ public static partial class NormalizadorMpsi
             .ToList();
     }
 
-    private static IEnumerable<AtributoExtraido> ExtraerPresentacionUnidad(string unidad)
-    {
-        yield break;
-    }
-
     private static string FormaBusqueda(string texto, DiccionarioNormalizacionMpsi diccionario, ICollection<AvisoNormalizacion> avisos)
     {
         var sinAcentos = QuitarAcentos(texto.ToLowerInvariant());
@@ -116,21 +108,17 @@ public static partial class NormalizadorMpsi
 
     private static string NormalizarTokensUnidad(string texto)
     {
-        var reemplazos = new (string patron, string destino)[]
+        var sustituciones = new (string patron, string destino)[]
         {
-            (@"\b\d+\s*mm\b", " mm"),
-            (@"\b\d+\s*cm\b", " cm"),
-            (@"\b\d+\s*m\b", " m"),
-            (@"\bkg\b", " kg"),
-            (@"\bkgs\b", " kg"),
-            (@"\bmt\b", " m"),
-            (@"\bmts\b", " m"),
-            (@"\bpulg\b", " pulg"),
-            (@"\bin\b", " pulg"),
-            (@"\b""""", " pulg")
+            (@"\bkgs\b", "kg"),
+            (@"\bkg\b", "kg"),
+            (@"\bmts\b", "m"),
+            (@"\bmt\b", "m"),
+            (@"\bpulg\b", "pulg"),
+            (@"\bin\b", "pulg"),
         };
         var salida = texto;
-        foreach (var (patron, destino) in reemplazos)
+        foreach (var (patron, destino) in sustituciones)
         {
             salida = Regex.Replace(salida, patron, destino, RegexOptions.CultureInvariant);
         }
@@ -138,26 +126,51 @@ public static partial class NormalizadorMpsi
         return salida;
     }
 
-    private static (int? CategoryId, string? RuleId, CategorySource Source) Clasificar(string busqueda, DiccionarioNormalizacionMpsi diccionario)
+    private static (int? CategoryId, string? RuleId, CategorySource Source) Clasificar(
+        string busqueda,
+        DiccionarioNormalizacionMpsi diccionario,
+        IReadOnlyDictionary<string, int> categoriasPorCodigo)
     {
         var coincidencias = diccionario.CategoryRules
-            .OrderByDescending(regla => regla.Priority)
-            .Select(regla => (regla, coincide: regla.Keywords.Any(palabra => busqueda.Contains(palabra, StringComparison.Ordinal))))
-            .Where(par => par.coincide)
+            .Where(regla => regla.Keywords.Any(palabra => busqueda.Contains(palabra, StringComparison.Ordinal)))
             .ToList();
         if (coincidencias.Count == 0)
         {
             return (null, null, CategorySource.None);
         }
 
-        var distintas = coincidencias.Select(par => par.regla.CategoryCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (distintas.Count > 1)
+        var distintas = coincidencias.Select(par => par.CategoryCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        ReglaCategoriaMpsi elegida;
+        if (distintas.Count == 1)
         {
-            return (null, null, CategorySource.None);
+            elegida = coincidencias.OrderByDescending(regla => regla.Priority).First();
+        }
+        else if (SustantivosFerreteria.Any(sustantivo => busqueda.Contains(sustantivo, StringComparison.Ordinal))
+            && coincidencias.Any(regla => regla.CategoryCode.Equals("FERRETERIA", StringComparison.OrdinalIgnoreCase)))
+        {
+            elegida = coincidencias
+                .Where(regla => regla.CategoryCode.Equals("FERRETERIA", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(regla => regla.Priority)
+                .First();
+        }
+        else
+        {
+            var ordenadas = coincidencias.OrderByDescending(regla => regla.Priority).ToList();
+            var prioridadMaxima = ordenadas[0].Priority;
+            var enEmpate = ordenadas
+                .Where(regla => regla.Priority == prioridadMaxima)
+                .Select(regla => regla.CategoryCode)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (enEmpate.Count > 1)
+            {
+                return (null, null, CategorySource.None);
+            }
+
+            elegida = ordenadas[0];
         }
 
-        var elegida = coincidencias[0].regla;
-        return CategoriaPorCodigo.TryGetValue(elegida.CategoryCode, out var id)
+        return categoriasPorCodigo.TryGetValue(elegida.CategoryCode, out var id)
             ? (id, elegida.Id, CategorySource.Rule)
             : (null, null, CategorySource.None);
     }
@@ -197,16 +210,16 @@ public static partial class NormalizadorMpsi
         return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\s+")]
-    private static partial System.Text.RegularExpressions.Regex RegexEspacios();
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex RegexEspacios();
 }
 
 file static class RegexMpsi
 {
     public static string EscapePalabra(string palabra, string texto, string destino) =>
-        System.Text.RegularExpressions.Regex.Replace(
+        Regex.Replace(
             texto,
-            $@"\b{System.Text.RegularExpressions.Regex.Escape(palabra)}\b",
+            $@"\b{Regex.Escape(palabra)}\b",
             destino,
-            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            RegexOptions.CultureInvariant);
 }

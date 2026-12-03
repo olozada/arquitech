@@ -49,6 +49,12 @@ public static partial class MedidasMpsi
         return decimal.TryParse(texto, NumberStyles.Number, CultureInfo.InvariantCulture, out pulgadas);
     }
 
+    public static bool TryPulgadaDesdeNumeroVarilla(int numero, out decimal pulgadas)
+    {
+        pulgadas = numero / 8m;
+        return numero is >= 2 and <= 18;
+    }
+
     public static string UnificarFraccionPulgada(string texto) =>
         FraccionPulgada().Replace(texto, coincidencia =>
         {
