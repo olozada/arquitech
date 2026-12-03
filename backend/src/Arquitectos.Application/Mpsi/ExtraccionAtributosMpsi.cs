@@ -154,7 +154,7 @@ public static partial class ExtraccionAtributosMpsi
 
     private static AtributoExtraido? TryExtraerDiametroAcero(string busqueda)
     {
-        var numeroVarilla = Regex.Match(busqueda, @"(?:no\.?|n[°ºo.]?\s*|#)\s*(\d+)\b", RegexOptions.CultureInvariant);
+        var numeroVarilla = Regex.Match(busqueda, @"(?:\b(?:no\.?|n[°º])|(?<!\w)#)\s*(\d{1,2})\b", RegexOptions.CultureInvariant);
         if (numeroVarilla.Success
             && int.TryParse(numeroVarilla.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero)
             && MedidasMpsi.TryPulgadaDesdeNumeroVarilla(numero, out var pulgadasVarilla))

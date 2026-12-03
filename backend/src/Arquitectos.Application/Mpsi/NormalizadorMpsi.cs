@@ -32,7 +32,8 @@ public static partial class NormalizadorMpsi
             avisos.Add(new AvisoNormalizacion(NonLatinChar, "La descripción contiene caracteres fuera del rango latino; se conservan en el original."));
         }
 
-        var fracciones = MedidasMpsi.UnificarFraccionPulgada(original.ToLowerInvariant());
+        var preparado = TraducirSimbolosComunes(original);
+        var fracciones = MedidasMpsi.UnificarFraccionPulgada(preparado.ToLowerInvariant());
         var busqueda = FormaBusqueda(fracciones, diccionario, avisos);
         var normalizada = string.Join(' ', original.Trim().Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
         var mapaCategorias = categorias
@@ -85,6 +86,14 @@ public static partial class NormalizadorMpsi
             })
             .ToList();
     }
+
+    internal static string TraducirSimbolosComunes(string texto) =>
+        texto
+            .Replace("½", "1/2", StringComparison.Ordinal)
+            .Replace("¼", "1/4", StringComparison.Ordinal)
+            .Replace("¾", "3/4", StringComparison.Ordinal)
+            .Replace("²", "2", StringComparison.Ordinal)
+            .Replace('º', '°');
 
     private static string FormaBusqueda(string texto, DiccionarioNormalizacionMpsi diccionario, ICollection<AvisoNormalizacion> avisos)
     {
@@ -176,7 +185,10 @@ public static partial class NormalizadorMpsi
     }
 
     private static bool ContieneNoLatino(string texto) =>
-        texto.Any(c => c > 127 && !EsLatinExtendido(c));
+        texto.Any(c => !EsSimboloLatinoPermitido(c) && c > 127 && !EsLatinExtendido(c));
+
+    private static bool EsSimboloLatinoPermitido(char c) =>
+        c is '½' or '¼' or '¾' or '²' or '°' or 'º';
 
     private static bool EsLatinExtendido(char c) =>
         c is >= '\u00C0' and <= '\u024F' or >= '\u1E00' and <= '\u1EFF';
@@ -186,7 +198,7 @@ public static partial class NormalizadorMpsi
         var builder = new StringBuilder(texto.Length);
         foreach (var c in texto)
         {
-            if (c <= 127 || EsLatinExtendido(c) || char.IsWhiteSpace(c) || char.IsDigit(c) || c is '.' or ',' or '/' or '-' or '"' or '\'')
+            if (c <= 127 || EsLatinExtendido(c) || c is '°' || char.IsWhiteSpace(c) || char.IsDigit(c) || c is '.' or ',' or '/' or '-' or '"' or '\'')
             {
                 builder.Append(c);
             }

@@ -53,6 +53,22 @@ public class MpsiFase3Tests
         NormalizadorMpsi.Procesar(descripcion, unidad, Definiciones(), Categorias());
 
     [Fact]
+    public void El_tubo_con_media_pulgada_unicode_extrae_DIAMETRO_sin_NON_LATIN_CHAR()
+    {
+        var resultado = Procesar("Tubo PVC presión ½\" RDE 21", "tubo");
+        Assert.DoesNotContain(resultado.Avisos, aviso => aviso.Codigo == NormalizadorMpsi.NonLatinChar);
+        Assert.Equal("0.5", Assert.Single(resultado.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+    }
+
+    [Fact]
+    public void El_cemento_con_resistencia_kg_cm2_unicode_extrae_RESISTENCIA()
+    {
+        var resultado = Procesar("Cemento gris resistencia 280 kg/cm² x 50 kg", "bulto");
+        Assert.DoesNotContain(resultado.Avisos, aviso => aviso.Codigo == NormalizadorMpsi.NonLatinChar);
+        Assert.Equal("280", Assert.Single(resultado.Attributes, item => item.Codigo == "RESISTENCIA").ValueText);
+    }
+
+    [Fact]
     public void El_caracter桶_no_tumba_el_proceso_y_registra_NON_LATIN_CHAR()
     {
         var resultado = Procesar("Estuco 桶 refuerzo 25 kg", "bulto");
@@ -108,11 +124,19 @@ public class MpsiFase3Tests
     [InlineData("Varilla corrugada 1/2\" 6 m", "0.5")]
     [InlineData("Varilla No. 4 12 m", "0.5")]
     [InlineData("Varilla N°4 grado 60", "0.5")]
+    [InlineData("Varilla N° 4 grado 60", "0.5")]
     [InlineData("Varilla #4 lisa", "0.5")]
     public void El_acero_convierte_fracciones_y_numero_de_varilla_a_DIAMETRO(string descripcion, string pulgadas)
     {
         var resultado = Procesar(descripcion, "barra");
         Assert.Equal(pulgadas, Assert.Single(resultado.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+    }
+
+    [Fact]
+    public void El_alambron_en_mm_no_interpreta_numero_como_varilla()
+    {
+        var resultado = Procesar("Alambron 5.5 mm espesor", "rollo");
+        Assert.DoesNotContain(resultado.Attributes, item => item.Codigo == "DIAMETRO");
     }
 
     [Fact]
