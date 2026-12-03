@@ -53,6 +53,47 @@ public class MpsiFase3Tests
         NormalizadorMpsi.Procesar(descripcion, unidad, Definiciones(), Categorias());
 
     [Fact]
+    public void La_fraccion_unicode_pegada_a_un_digito_queda_como_numero_mixto()
+    {
+        Assert.Equal("1 1/2", NormalizadorMpsi.TraducirSimbolosComunes("1½"));
+        Assert.Equal("2 1/4", NormalizadorMpsi.TraducirSimbolosComunes("2¼"));
+        Assert.Equal("1/2", NormalizadorMpsi.TraducirSimbolosComunes("½"));
+    }
+
+    [Fact]
+    public void El_tubo_con_una_y_media_pulgada_unicode_extrae_DIAMETRO_1_5()
+    {
+        var resultado = Procesar("Tubo PVC presión 1½\" RDE 21", "tubo");
+        Assert.Equal("1.5", Assert.Single(resultado.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+    }
+
+    [Fact]
+    public void El_tubo_con_dos_y_media_pulgada_unicode_extrae_DIAMETRO_2_5()
+    {
+        var resultado = Procesar("Tubo PVC 2½\"", "tubo");
+        Assert.Equal("2.5", Assert.Single(resultado.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+    }
+
+    [Fact]
+    public void El_tubo_de_una_y_media_unicode_y_ascii_dan_el_mismo_DIAMETRO_y_son_Compatible()
+    {
+        var defs = Definiciones();
+        var unicode = Procesar("Tubo PVC 1½\"", "tubo");
+        var ascii = Procesar("Tubo PVC 1-1/2\"", "tubo");
+        Assert.Equal(
+            Assert.Single(unicode.Attributes, item => item.Codigo == "DIAMETRO").ValueText,
+            Assert.Single(ascii.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+        var unicodeRde = Procesar("Tubo PVC presión 1½\" RDE 21", "tubo");
+        var asciiRde = Procesar("Tubo PVC presión 1-1/2\" RDE 21", "tubo");
+        Assert.Equal(
+            Assert.Single(unicodeRde.Attributes, item => item.Codigo == "DIAMETRO").ValueText,
+            Assert.Single(asciiRde.Attributes, item => item.Codigo == "DIAMETRO").ValueText);
+        var ladoUnicode = MappingRules.DesdeAtributosExtraidos(unicodeRde.CategoryId, unicodeRde.Attributes, defs);
+        var ladoAscii = MappingRules.DesdeAtributosExtraidos(asciiRde.CategoryId, asciiRde.Attributes, defs);
+        Assert.Equal(PairCompatibility.Compatible, MappingRules.ValidatePairCompatibility(ladoUnicode, ladoAscii).Compatibility);
+    }
+
+    [Fact]
     public void El_tubo_con_media_pulgada_unicode_extrae_DIAMETRO_sin_NON_LATIN_CHAR()
     {
         var resultado = Procesar("Tubo PVC presión ½\" RDE 21", "tubo");

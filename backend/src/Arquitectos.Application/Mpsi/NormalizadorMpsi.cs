@@ -87,13 +87,22 @@ public static partial class NormalizadorMpsi
             .ToList();
     }
 
-    internal static string TraducirSimbolosComunes(string texto) =>
-        texto
-            .Replace("½", "1/2", StringComparison.Ordinal)
-            .Replace("¼", "1/4", StringComparison.Ordinal)
-            .Replace("¾", "3/4", StringComparison.Ordinal)
-            .Replace("²", "2", StringComparison.Ordinal)
-            .Replace('º', '°');
+    public static string TraducirSimbolosComunes(string texto)
+    {
+        var conFracciones = RegexFraccionUnicode().Replace(texto, coincidencia =>
+        {
+            var fraccion = coincidencia.Groups[2].Value switch
+            {
+                "½" => "1/2",
+                "¼" => "1/4",
+                "¾" => "3/4",
+                _ => coincidencia.Groups[2].Value
+            };
+            var digito = coincidencia.Groups[1].Value;
+            return digito.Length > 0 ? digito + " " + fraccion : fraccion;
+        });
+        return conFracciones.Replace("²", "2", StringComparison.Ordinal).Replace('º', '°');
+    }
 
     private static string FormaBusqueda(string texto, DiccionarioNormalizacionMpsi diccionario, ICollection<AvisoNormalizacion> avisos)
     {
@@ -224,6 +233,9 @@ public static partial class NormalizadorMpsi
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex RegexEspacios();
+
+    [GeneratedRegex(@"(\d)?([½¼¾])")]
+    private static partial Regex RegexFraccionUnicode();
 }
 
 file static class RegexMpsi
