@@ -403,6 +403,18 @@ Skills: `nuevo-endpoint`, `verificar`.
 4. `ProcessingJob` para el lote, recuperación de lease al arrancar e idempotencia por bloque → prueba de la máquina de estados. El `UPDATE` con hints se revisa en el SQL, no en SQLite.
 5. Endpoints de §10.2 del importador, políticas `MPSI.Importer` y `MPSI.Viewer`, 409 por hash, 403 del Almacenista → prueba de API. Entrada en `permisos.json` y tipos regenerados en el mismo cambio.
 
+#### Pendientes heredados
+
+Los cinco ya fallaban en `d0b709a`, antes de cualquier commit de MPSI. No son regresiones de las Fases 0–2.
+
+| Prueba | Error en `d0b709a` | Cierre |
+| --- | --- | --- |
+| `EvaluadorFormulaCantidadTests.Referencia_inexistente` | `System.FormatException : One of the identified items was in an invalid format.` | Corregida: una referencia ausente ya deja el aviso `FormulaReferenciaInvalida` y no se vuelve a evaluar. |
+| `EvaluadorFormulaCantidadTests.Referencia_simple` | `Assert.Equal() Failure: Values differ. Expected: 135. Actual: 0` | Corregida: una fórmula que apunta a una cantidad manual ya no se trata como ciclo. |
+| `EvaluadorFormulaCantidadTests.Cadena_de_tres_niveles` | `Assert.Equal() Failure: Values differ. Expected: 7. Actual: 0` | Corregida por la misma causa. |
+| `ActaServicioTests.El_informe_por_materiales_suma_cantidades_y_promedia_el_precio` | `Assert.Equal() Failure: Values differ. Expected: 2. Actual: 1` | Sigue pendiente. `ConsultarMaterialesAsync` filtra `detalle.Aprobado` y la prueba espera también la línea rechazada. Quedó con `Skip`. |
+| `SesionSeguraTests.Renovar_rota_el_token_y_reutilizarlo_revoca_todas_las_sesiones` | `Assert.Equal() Failure: Values differ. Expected: Unauthorized. Actual: NoContent` | Corregida en la prueba: el cliente guardaba la cookie nueva y el reenvío del token viejo no era el que llegaba al servidor. La regla de rotación no cambió. |
+
 ### Fase 3 — Homologación
 
 1. Diccionario v1 y normalizador: texto, unidades, atributos, `NON_LATIN_CHAR`, calibre no interpretable → `Unknown`. El carácter `桶` no tumba el proceso.

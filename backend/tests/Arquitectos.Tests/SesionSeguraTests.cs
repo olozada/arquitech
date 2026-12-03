@@ -46,7 +46,7 @@ public sealed class SesionHost : IDisposable
         });
         using var alcance = Fabrica.Services.CreateScope();
         alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>().Database.EnsureCreated();
-        Cliente = Fabrica.CreateClient();
+        Cliente = Fabrica.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
     }
 
     public WebApplicationFactory<Program> Fabrica { get; }

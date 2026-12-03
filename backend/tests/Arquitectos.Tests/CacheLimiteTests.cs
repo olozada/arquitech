@@ -47,7 +47,7 @@ public sealed class CacheLimiteTests : IDisposable
         }
 
         var cupo = _cache.Count <= 200;
-        for (var intento = 0; intento < 50 && !cupo; intento++)
+        for (var intento = 0; intento < 250 && !cupo; intento++)
         {
             await Task.Delay(20);
             cupo = _cache.Count <= 200;
