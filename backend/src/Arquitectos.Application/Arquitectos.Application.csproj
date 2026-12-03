@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Usuarios\contrasenas-comunes.txt" />
+    <EmbeddedResource Include="Mpsi\mpsi-normalization.v1.json" />
   </ItemGroup>
 
   <ItemGroup>
