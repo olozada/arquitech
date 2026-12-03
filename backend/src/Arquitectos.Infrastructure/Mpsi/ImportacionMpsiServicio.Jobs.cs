@@ -95,6 +95,12 @@ public sealed partial class ImportacionMpsiServicio
     {
         _contexto.ChangeTracker.Clear();
         var job = await _contexto.Set<ProcessingJob>().FirstAsync(item => item.Id == jobId, cancellationToken);
+        if (job.JobType == JobType.MatchRun)
+        {
+            await EjecutarCorridaAsync(job, cancellationToken);
+            return;
+        }
+
         var lote = await _contexto.Set<ImportBatch>().FirstAsync(item => item.Id == job.TargetId, cancellationToken);
         var loteId = lote.Id;
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

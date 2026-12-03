@@ -108,6 +108,14 @@ public class ModeloTests
         Assert.Contains(menu, fila => Equals(fila[nameof(MenuOpcion.Url)], "/facturas"));
         Assert.Contains(menu, fila => Equals(fila[nameof(MenuOpcion.Url)], "/informes/facturas"));
         Assert.Contains(menu, fila => Equals(fila[nameof(MenuOpcion.Url)], "/informes/conceptos"));
+        Assert.Contains(menu, fila =>
+            Equals(fila[nameof(MenuOpcion.Id)], 34)
+            && Equals(fila[nameof(MenuOpcion.Descripcion)], "Pricing")
+            && Equals(fila[nameof(MenuOpcion.Url)], "/compras/pricing")
+            && Equals(fila[nameof(MenuOpcion.PadreId)], 28));
+        var permisos = modelo.FindEntityType(typeof(MenuOpcionTipoUsuario))!.GetSeedData();
+        var pricing = permisos.Where(fila => Equals(fila[nameof(MenuOpcionTipoUsuario.MenuOpcionId)], 34)).ToList();
+        Assert.Equal([SemillaInicial.TipoAdministradorId], pricing.Select(fila => fila[nameof(MenuOpcionTipoUsuario.TipoUsuarioId)]));
     }
 
     [Fact]

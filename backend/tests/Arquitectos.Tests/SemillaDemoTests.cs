@@ -112,11 +112,80 @@ public sealed class SemillaDemoTests : IDisposable
         Assert.True(await context.ProveedorMaterialHistorial.AnyAsync());
         Assert.True(await context.InsumoPreciosHistorial.AnyAsync());
         Assert.True(await context.CotizacionesPricing.AnyAsync());
+        var pricing = await context.MenuOpciones.SingleAsync(opcion => opcion.Id == 34);
+        Assert.Equal("Pricing", pricing.Descripcion);
+        Assert.Equal("/compras/pricing", pricing.Url);
+        Assert.Equal(
+            [SemillaInicial.TipoAdministradorId],
+            await context.MenuOpcionTipoUsuario
+                .Where(permiso => permiso.MenuOpcionId == 34)
+                .Select(permiso => permiso.TipoUsuarioId)
+                .ToListAsync());
         Assert.Equal(5, await context.Usuarios.CountAsync());
         Assert.Equal(2, await context.UsuarioConstrucciones.CountAsync());
         Assert.True(await context.Dispositivos.AnyAsync());
         Assert.True(await context.OperacionesMovil.AnyAsync());
         Assert.True(await context.Auditorias.AnyAsync());
+    }
+
+    [Fact]
+    public async Task La_semilla_repone_la_opcion_de_pricing_si_falta()
+    {
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(_conexion).Options;
+        await using var context = new ArquitectosDbContext(opciones);
+        context.Database.EnsureCreated();
+        var permisos = await context.MenuOpcionTipoUsuario.Where(permiso => permiso.MenuOpcionId == 34).ToListAsync();
+        context.MenuOpcionTipoUsuario.RemoveRange(permisos);
+        context.MenuOpciones.Remove(await context.MenuOpciones.SingleAsync(opcion => opcion.Id == 34));
+        await context.SaveChangesAsync();
+
+        await SemillaInicial.AsegurarOpcionPricingAsync(context);
+
+        var pricing = await context.MenuOpciones.AsNoTracking().SingleAsync(opcion => opcion.Id == 34);
+        Assert.Equal("Pricing", pricing.Descripcion);
+        Assert.Equal("/compras/pricing", pricing.Url);
+        Assert.Equal(28, pricing.PadreId);
+        Assert.Equal("tags", pricing.Icono);
+        Assert.Equal(4, pricing.Orden);
+        Assert.Equal(
+            [SemillaInicial.TipoAdministradorId],
+            await context.MenuOpcionTipoUsuario.AsNoTracking()
+                .Where(permiso => permiso.MenuOpcionId == 34)
+                .Select(permiso => permiso.TipoUsuarioId)
+                .ToListAsync());
+    }
+
+    [Fact]
+    public async Task La_semilla_crea_compras_si_no_existe_y_cuelga_pricing()
+    {
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(_conexion).Options;
+        await using var context = new ArquitectosDbContext(opciones);
+        context.Database.EnsureCreated();
+        var hijos = await context.MenuOpciones.Where(opcion => opcion.PadreId == 28).ToListAsync();
+        var ids = hijos.Select(opcion => opcion.Id).Append(28).ToArray();
+        var permisos = await context.MenuOpcionTipoUsuario.Where(permiso => ids.Contains(permiso.MenuOpcionId)).ToListAsync();
+        context.MenuOpcionTipoUsuario.RemoveRange(permisos);
+        context.MenuOpciones.RemoveRange(hijos);
+        context.MenuOpciones.Remove(await context.MenuOpciones.SingleAsync(opcion => opcion.Id == 28));
+        await context.SaveChangesAsync();
+
+        await SemillaInicial.AsegurarOpcionPricingAsync(context);
+
+        var compras = await context.MenuOpciones.AsNoTracking().SingleAsync(opcion => opcion.Id == 28);
+        var pricing = await context.MenuOpciones.AsNoTracking().SingleAsync(opcion => opcion.Id == 34);
+        Assert.Equal("Compras", compras.Descripcion);
+        Assert.Null(compras.PadreId);
+        Assert.Equal("shopping-cart", compras.Icono);
+        Assert.Equal(28, pricing.PadreId);
+        Assert.Equal("/compras/pricing", pricing.Url);
+        Assert.Equal(
+            [28, 34],
+            await context.MenuOpcionTipoUsuario.AsNoTracking()
+                .Where(permiso => permiso.TipoUsuarioId == SemillaInicial.TipoAdministradorId
+                    && (permiso.MenuOpcionId == 28 || permiso.MenuOpcionId == 34))
+                .OrderBy(permiso => permiso.MenuOpcionId)
+                .Select(permiso => permiso.MenuOpcionId)
+                .ToListAsync());
     }
 
     private static async Task<List<AlertaDto>> TodasAsync(DashboardServicio servicio, FiltroDashboard filtro, string tipo)
