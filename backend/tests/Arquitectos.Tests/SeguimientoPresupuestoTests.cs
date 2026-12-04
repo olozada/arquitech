@@ -1,5 +1,10 @@
 using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Presupuestos;
+using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Persistence;
+using Arquitectos.Infrastructure.Presupuestos;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace Arquitectos.Tests;
 
@@ -64,5 +69,102 @@ public class SeguimientoPresupuestoTests
         Assert.Empty(dentro);
         Assert.Equal("Alta", Assert.Single(alta).Severidad);
         Assert.Equal("A8", Assert.Single(suelto).Tipo);
+    }
+
+    [Fact]
+    public async Task LineaPendiente_NoCuentaComoEjecutado()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        var obra = new Construccion { Descripcion = "Obra", Propietario = "Dueño" };
+        var concepto = new Concepto { Descripcion = "Muro", Unidad = "m2" };
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        contexto.AddRange(obra, concepto, unidad);
+        await contexto.SaveChangesAsync();
+        var presupuesto = new Presupuesto
+        {
+            ConstruccionId = obra.Id,
+            Nombre = "Obra",
+            Estado = EstadoPresupuesto.Aprobado,
+            Fecha = new DateOnly(2026, 3, 1),
+            Capitulos =
+            [
+                new PresupuestoCapitulo
+                {
+                    Numero = 1,
+                    Nombre = "Preliminares",
+                    Orden = 1,
+                    Items =
+                    [
+                        new PresupuestoItem
+                        {
+                            Codigo = "01",
+                            Descripcion = "Muro",
+                            Unidad = "m2",
+                            ConceptoId = concepto.Id,
+                            UnidadMedidaId = unidad.Id,
+                            Cantidad = 10,
+                            Orden = 1,
+                            ValorMaterialUnitario = 100,
+                            ValorManoObraUnitario = 0
+                        }
+                    ]
+                }
+            ]
+        };
+        contexto.Presupuestos.Add(presupuesto);
+        await contexto.SaveChangesAsync();
+        var itemId = presupuesto.Capitulos.Single().Items.Single().Id;
+        var arquitecto = new Arquitecto { Nombre = "Arq" };
+        var revisor = new Revisor { Nombre = "Rev" };
+        var contratista = new Contratista { Nombre = "Con" };
+        contexto.AddRange(arquitecto, revisor, contratista);
+        await contexto.SaveChangesAsync();
+        contexto.Actas.Add(new Acta
+        {
+            FechaInicial = new DateOnly(2026, 3, 1),
+            FechaFinal = new DateOnly(2026, 3, 10),
+            ArquitectoId = arquitecto.Id,
+            RevisorId = revisor.Id,
+            ContratistaId = contratista.Id,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new ActaDetalle
+                {
+                    ConstruccionId = obra.Id,
+                    ConceptoId = concepto.Id,
+                    UnidadMedidaId = unidad.Id,
+                    PresupuestoItemId = itemId,
+                    Cantidad = 2,
+                    Precio = 100,
+                    Descripcion = "Pendiente",
+                    TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+                    Aprobado = null
+                },
+                new ActaDetalle
+                {
+                    ConstruccionId = obra.Id,
+                    ConceptoId = concepto.Id,
+                    UnidadMedidaId = unidad.Id,
+                    PresupuestoItemId = itemId,
+                    Cantidad = 1,
+                    Precio = 50,
+                    Descripcion = "Aprobada",
+                    TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+                    Aprobado = true
+                }
+            ]
+        });
+        await contexto.SaveChangesAsync();
+
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var seguimiento = await servicio.SeguimientoAsync(presupuesto.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoOperacion.Ok, seguimiento.Estado);
+        Assert.Equal(50m, seguimiento.Valor!.Ejecutado);
     }
 }

@@ -30,7 +30,7 @@ CREATE TABLE acta_detalles (
   construccion_id INTEGER NOT NULL, concepto_id INTEGER NOT NULL,
   unidad_medida_id INTEGER, insumo_id INTEGER, presupuesto_item_id INTEGER,
   cantidad TEXT NOT NULL, precio TEXT NOT NULL, subtotal TEXT NOT NULL,
-  descripcion TEXT NOT NULL, tipo_usuario_id INTEGER NOT NULL, aprobado INTEGER NOT NULL,
+  descripcion TEXT NOT NULL, tipo_usuario_id INTEGER NOT NULL, aprobado INTEGER NULL,
   row_version TEXT,
   estado_local TEXT NOT NULL DEFAULT 'sincronizado'  -- sincronizado | nuevo | modificado | eliminado
 );

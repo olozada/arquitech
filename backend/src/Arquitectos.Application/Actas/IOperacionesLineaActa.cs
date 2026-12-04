@@ -33,4 +33,4 @@ public interface IOperacionesLineaActa
         CancellationToken cancellationToken);
 }
 
-public sealed record LineaAplicadaDto(int Id, Guid? IdCliente, string RowVersion, decimal Subtotal, bool Aprobado);
+public sealed record LineaAplicadaDto(int Id, Guid? IdCliente, string RowVersion, decimal Subtotal, bool? Aprobado);

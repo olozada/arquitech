@@ -87,7 +87,7 @@ class LineaDetalle {
   final String cantidad;
   final String precio;
   final String subtotal;
-  final bool aprobado;
+  final bool? aprobado;
   final String estadoLocal;
   final int? unidadMedidaId;
   final int? insumoId;
@@ -164,6 +164,7 @@ class DetalleActa {
     required this.observacion,
     required this.cerrada,
     required this.totalAprobado,
+    this.totalPendiente = Decimal.zero,
     required this.lineas,
   });
 
@@ -176,6 +177,7 @@ class DetalleActa {
   final String? observacion;
   final bool cerrada;
   final Decimal totalAprobado;
+  final Decimal totalPendiente;
   final List<LineaDetalle> lineas;
 }
 

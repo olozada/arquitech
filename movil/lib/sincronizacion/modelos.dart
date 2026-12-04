@@ -106,6 +106,7 @@ class ResultadoOperacion {
     this.mensaje,
     this.lineaServidor,
     this.recepcionId,
+    this.aprobado,
   });
 
   final String idOperacion;
@@ -116,6 +117,7 @@ class ResultadoOperacion {
   final String? mensaje;
   final Map<String, Object?>? lineaServidor;
   final int? recepcionId;
+  final bool? aprobado;
 
   factory ResultadoOperacion.desdeJson(Map<String, Object?> mapa) {
     return ResultadoOperacion(
@@ -129,6 +131,7 @@ class ResultadoOperacion {
           ? Map<String, Object?>.from(mapa['lineaServidor']! as Map)
           : null,
       recepcionId: _opcional(mapa['recepcionId']),
+      aprobado: mapa.containsKey('aprobado') ? mapa['aprobado'] as bool? : null,
     );
   }
 

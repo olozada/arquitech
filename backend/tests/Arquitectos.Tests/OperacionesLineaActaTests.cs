@@ -55,9 +55,9 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var acta = await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None);
 
         Assert.Equal(EstadoActa.Ok, agregada.Estado);
-        Assert.True(agregada.Valor!.Aprobado);
+        Assert.Null(agregada.Valor!.Aprobado);
         Assert.Equal(EstadoActa.Ok, editar.Estado);
-        Assert.True(editar.Valor!.Aprobado);
+        Assert.Null(editar.Valor!.Aprobado);
         Assert.Equal(EstadoActa.Ok, eliminar.Estado);
         Assert.Equal(CrearActaValidador.MensajeRevisorAgrega, revisorAgrega.Mensaje);
         Assert.Equal(CrearActaValidador.MensajeRevisorNoEdita, revisorEdita.Mensaje);
@@ -66,6 +66,41 @@ public sealed class OperacionesLineaActaTests : IDisposable
         Assert.Equal("Corregida", propia.Descripcion);
         Assert.Equal(3m, propia.Cantidad);
         Assert.DoesNotContain(acta.Valor.Detalles, detalle => detalle.Descripcion == "Nueva");
+    }
+
+    [Fact]
+    public async Task Contratista_NoPuedeAprobarAlAgregar()
+    {
+        var catalogos = await SembrarAsync();
+        var numero = await CrearActaAsync(catalogos);
+        var contratista = await UsuarioAsync(PerfilesUsuario.Contratista, catalogos);
+        var linea = Linea(catalogos, "Del contratista", 2, 40);
+        linea.Aprobado = true;
+
+        var agregada = await _operaciones.AgregarAsync(numero, Guid.NewGuid(), linea, contratista, CancellationToken.None);
+
+        Assert.Equal(EstadoActa.Ok, agregada.Estado);
+        Assert.Null(agregada.Valor!.Aprobado);
+    }
+
+    [Fact]
+    public async Task Revisar_GuardaRevisorYFecha()
+    {
+        var catalogos = await SembrarAsync();
+        var numero = await CrearActaAsync(catalogos);
+        var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
+        var linea = (await _servicio.ObtenerAsync(numero, revisor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = await VersionLineaAsync(linea.Id);
+        var antes = DateTime.UtcNow;
+
+        var revisada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
+        var detalle = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
+
+        Assert.Equal(EstadoActa.Ok, revisada.Estado);
+        Assert.True(revisada.Valor!.Aprobado);
+        Assert.Equal(revisor.UsuarioId, detalle.RevisadaPorId);
+        Assert.NotNull(detalle.RevisadaEn);
+        Assert.InRange(detalle.RevisadaEn!.Value, antes.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
     }
 
     [Fact]

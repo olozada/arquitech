@@ -62,6 +62,10 @@ function textoComplemento(kpi: Kpi) {
     return `${formatoPct(kpi.complemento)} del presupuesto. `
   }
 
+  if (kpi.codigo === 'K11' && kpi.complemento !== null) {
+    return `${formatoEntero(kpi.complemento)} líneas. `
+  }
+
   return ''
 }
 

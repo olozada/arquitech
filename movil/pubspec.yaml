@@ -1,7 +1,7 @@
 name: arquitectos_movil
 description: Aplicación móvil offline de Arquitectos.
 publish_to: "none"
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.0
@@ -41,7 +41,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/esquema_movil_v2.sql
+    - assets/esquema_movil_v3.sql
     - assets/esquema_pendientes_v2.sql
     - assets/contrasenas-comunes.txt
     - assets/imagenes/logo_arquitech.png

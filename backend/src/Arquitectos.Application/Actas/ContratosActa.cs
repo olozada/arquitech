@@ -39,7 +39,7 @@ public sealed class LineaActaSolicitud
 
     public int TipoUsuarioId { get; set; }
 
-    public bool Aprobado { get; set; } = true;
+    public bool? Aprobado { get; set; }
 
     public int? PresupuestoItemId { get; set; }
 }
@@ -75,7 +75,7 @@ public sealed record ItemInformeDto(
     decimal Cantidad,
     decimal Precio,
     decimal Subtotal,
-    bool Aprobado,
+    bool? Aprobado,
     decimal? TotalActa = null);
 
 public sealed record ItemMaterialInformeDto(
@@ -85,7 +85,7 @@ public sealed record ItemMaterialInformeDto(
     decimal Cantidad,
     decimal Precio,
     decimal Subtotal,
-    bool Aprobado,
+    bool? Aprobado,
     int? NumeroActa = null,
     string Construccion = "");
 
@@ -129,7 +129,7 @@ public sealed record LineaActaDto(
     decimal Subtotal,
     int TipoUsuarioId,
     string TipoUsuario,
-    bool Aprobado,
+    bool? Aprobado,
     int? PresupuestoItemId = null,
     string? ItemPresupuesto = null);
 
@@ -149,7 +149,8 @@ public sealed record ActaDto(
     decimal Total,
     IReadOnlyList<LineaActaDto> Detalles,
     bool Cerrada,
-    string RowVersion);
+    string RowVersion,
+    decimal TotalPendiente = 0);
 
 public sealed class CierreActaSolicitud
 {

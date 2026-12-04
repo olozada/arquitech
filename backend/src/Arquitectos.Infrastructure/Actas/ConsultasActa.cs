@@ -82,7 +82,7 @@ public sealed partial class ActaServicio : IActaServicio
             ? new Dictionary<int, decimal>()
             : await _context.ActaDetalles
                 .AsNoTracking()
-                .Where(detalle => detalle.Aprobado && ids.Contains(detalle.NumeroActa))
+                .Where(detalle => detalle.Aprobado == true && ids.Contains(detalle.NumeroActa))
                 .GroupBy(detalle => detalle.NumeroActa)
                 .Select(grupo => new { Numero = grupo.Key, Total = grupo.Sum(detalle => detalle.Subtotal) })
                 .ToDictionaryAsync(grupo => grupo.Numero, grupo => grupo.Total, cancellationToken);
@@ -288,7 +288,7 @@ public sealed partial class ActaServicio : IActaServicio
                 detalle.Cantidad,
                 detalle.Precio,
                 detalle.Descripcion,
-                detalle.Aprobado ? detalle.Subtotal : 0,
+                detalle.Aprobado == false ? 0 : detalle.Subtotal,
                 detalle.TipoUsuarioId,
                 detalle.TipoUsuario.Nombre,
                 detalle.Aprobado,
@@ -312,7 +312,8 @@ public sealed partial class ActaServicio : IActaServicio
             TotalActa(detalles.Select(detalle => (detalle.Subtotal, detalle.Aprobado))),
             detalles,
             acta.Cerrada,
-            Convert.ToBase64String(acta.RowVersion ?? []));
+            Convert.ToBase64String(acta.RowVersion ?? []),
+            TotalPendiente(detalles.Select(detalle => (detalle.Subtotal, detalle.Aprobado))));
     }
 
 

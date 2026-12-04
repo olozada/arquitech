@@ -124,7 +124,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
         var numeros = lineas.Select(linea => linea.NumeroActa).Distinct().ToList();
         var rechazadas = await _context.ActaDetalles
             .AsNoTracking()
-            .Where(detalle => numeros.Contains(detalle.NumeroActa) && !detalle.Aprobado)
+            .Where(detalle => numeros.Contains(detalle.NumeroActa) && detalle.Aprobado != true)
             .Select(detalle => detalle.Id)
             .ToListAsync(cancellationToken);
         var idsRechazados = rechazadas.ToHashSet();

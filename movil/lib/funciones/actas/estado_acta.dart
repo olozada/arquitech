@@ -22,21 +22,37 @@ class EtiquetaEstadoActa extends StatelessWidget {
   }
 }
 
-/// Insignia «Aprobado» (verde, con visto) o «Rechazado» (roja, con equis) de
-/// una línea.
+/// Insignia Pendiente, Aprobada o Rechazada de una línea.
 class EtiquetaAprobacion extends StatelessWidget {
   const EtiquetaAprobacion({required this.aprobado, super.key});
 
-  final bool aprobado;
+  final bool? aprobado;
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
+    final pendiente = aprobado == null;
     return EtiquetaEstado(
-      texto: aprobado ? 'Aprobado' : 'Rechazado',
-      icono: aprobado ? Icons.check : Icons.close,
-      fondo: aprobado ? ColoresMarca.de(context).exito : esquema.error,
-      frente: aprobado ? Colors.white : esquema.onError,
+      texto: pendiente
+          ? 'Pendiente'
+          : aprobado!
+          ? 'Aprobada'
+          : 'Rechazada',
+      icono: pendiente
+          ? Icons.hourglass_empty
+          : aprobado!
+          ? Icons.check
+          : Icons.close,
+      fondo: pendiente
+          ? esquema.surfaceContainerHighest
+          : aprobado!
+          ? ColoresMarca.de(context).exito
+          : esquema.error,
+      frente: pendiente
+          ? esquema.onSurface
+          : aprobado!
+          ? Colors.white
+          : esquema.onError,
     );
   }
 }

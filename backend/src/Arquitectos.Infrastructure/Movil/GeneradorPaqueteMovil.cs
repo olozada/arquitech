@@ -534,7 +534,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 Texto(detalle.Subtotal),
                 detalle.Descripcion,
                 detalle.TipoUsuarioId,
-                detalle.Aprobado ? 1 : 0,
+                detalle.Aprobado switch { true => 1, false => 0, _ => null },
                 detalle.RowVersion.Length == 0 ? null : Convert.ToBase64String(detalle.RowVersion),
                 "sincronizado"
             }).ToList(),

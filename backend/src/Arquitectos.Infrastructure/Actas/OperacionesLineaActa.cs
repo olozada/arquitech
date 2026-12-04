@@ -163,9 +163,11 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                     detalle.Id.ToString(),
                     aprobado ? AccionAuditoria.Aprobar : AccionAuditoria.Rechazar,
                     actor.UsuarioId,
-                    CambiosAuditoria.Json("Aprobado", detalle.Aprobado, aprobado),
+                    CambiosAuditoria.Json("Aprobado", ValorAuditoria(detalle.Aprobado), ValorAuditoria(aprobado)),
                     cancellationToken);
                 detalle.Aprobado = aprobado;
+                detalle.RevisadaPorId = actor.UsuarioId;
+                detalle.RevisadaEn = DateTime.UtcNow;
             }
 
             Marcar(acta);
@@ -239,6 +241,8 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             Convert.ToBase64String(detalle.RowVersion ?? []),
             detalle.Subtotal,
             detalle.Aprobado);
+
+    private static object ValorAuditoria(bool? aprobado) => aprobado is null ? "Pendiente" : aprobado;
 
     private static bool VersionDistinta(byte[]? actual, string? token) =>
         string.IsNullOrWhiteSpace(token) || ReglasPresupuesto.VersionDistinta(actual, token);

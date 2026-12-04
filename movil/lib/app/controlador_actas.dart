@@ -103,7 +103,7 @@ mixin ControladorActas on ControladorBase implements DetalleActaAcciones {
       return;
     }
     for (final linea in detalle.lineas) {
-      if (!linea.aprobado) {
+      if (linea.aprobado != true) {
         await revisarLinea(numeroActa, linea.localId, true);
       }
     }

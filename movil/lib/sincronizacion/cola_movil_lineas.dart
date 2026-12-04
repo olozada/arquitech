@@ -29,7 +29,7 @@ INSERT INTO acta_detalles (
   local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, unidad_medida_id,
   insumo_id, presupuesto_item_id, cantidad, precio, subtotal, descripcion, tipo_usuario_id,
   aprobado, row_version, estado_local
-) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, 'nuevo')
+) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'nuevo')
 ''',
         [
           localId,

@@ -101,7 +101,7 @@ Future<PaqueteListo> paqueteDePrueba(Directory carpeta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v2.sql').readAsStringSync(),
+    File('assets/esquema_movil_v3.sql').readAsStringSync(),
   );
   await sembrar(base);
   await base.cerrar();
@@ -117,14 +117,14 @@ Future<BaseLocal> baseConEsquema(String ruta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v2.sql').readAsStringSync(),
+    File('assets/esquema_movil_v3.sql').readAsStringSync(),
   );
   return base;
 }
 
 Future<void> sembrar(BaseLocal base) async {
   await base.ejecutar(
-    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '2')",
+    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '3')",
   );
   await base.ejecutar(
     "INSERT INTO tipos_usuario (id, nombre) VALUES (2, 'Arquitecto'), (3, 'Contratista')",

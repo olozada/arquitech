@@ -29,8 +29,9 @@ public sealed class EsquemaMovilTests
         }
 
         Assert.NotNull(directorio);
-        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v2.sql"));
+        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v3.sql"));
         Assert.Equal(EsquemaPaqueteMovil.Leer(), asset);
+        Assert.Contains("aprobado INTEGER NULL", asset, StringComparison.Ordinal);
     }
 }
 
@@ -60,6 +61,33 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         await contexto.Database.EnsureCreatedAsync();
         await SembrarAsync(contexto);
         _cliente = _fabrica.CreateClient();
+    }
+
+    [Fact]
+    public async Task Cliente_v2_recibe_pantalla_de_actualizacion()
+    {
+        await using var conexion = new SqliteConnection("Data Source=paquete-v2;Mode=Memory;Cache=Shared");
+        await conexion.OpenAsync();
+        await using var fabrica = AuthMovilTests.Fabrica(conexion, limiteLogin: 100, versionMinima: "1.2.0");
+        using var alcance = fabrica.Services.CreateScope();
+        await alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>().Database.EnsureCreatedAsync();
+        using var cliente = fabrica.CreateClient();
+        var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/movil/v1/auth/login")
+        {
+            Content = JsonContent.Create(new
+            {
+                usuario = "nadie",
+                contrasena = "x",
+                dispositivo = new { id = Guid.NewGuid(), nombre = "v2", plataforma = "android", versionApp = "1.1.0" }
+            })
+        };
+        peticion.Headers.TryAddWithoutValidation("X-Requested-With", "arquitectos");
+        peticion.Headers.TryAddWithoutValidation("X-Version-App", "1.1.0");
+
+        var respuesta = await cliente.SendAsync(peticion);
+
+        Assert.Equal(HttpStatusCode.UpgradeRequired, respuesta.StatusCode);
+        Assert.Contains("Actualice la aplicación.", await respuesta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -101,7 +129,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
 
         await using (var propio = await AbrirAsync(arquitecto.Sqlite))
         {
-            Assert.Equal(2L, await EscalarAsync(propio, "PRAGMA user_version"));
+            Assert.Equal(3L, await EscalarAsync(propio, "PRAGMA user_version"));
             Assert.Equal(0L, await EscalarAsync(propio, "SELECT COUNT(*) FROM ordenes_compra"));
             Assert.Equal(Canonicas(), await TablasAsync(propio));
             Assert.DoesNotContain(await ColumnasAsync(propio), nombre => nombre.Contains("hash", StringComparison.OrdinalIgnoreCase) || nombre.Contains("password", StringComparison.OrdinalIgnoreCase) || nombre.Contains("contrasena", StringComparison.OrdinalIgnoreCase));
@@ -330,7 +358,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         var cuerpo = respuesta.StatusCode == HttpStatusCode.OK ? "" : await respuesta.Content.ReadAsStringAsync();
         Assert.True(respuesta.StatusCode == HttpStatusCode.OK, cuerpo);
         Assert.Equal("application/gzip", respuesta.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("2", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
+        Assert.Equal("3", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
         var sha = respuesta.Headers.GetValues("X-Paquete-Sha256").Single();
         var bytes = await respuesta.Content.ReadAsByteArrayAsync();
         Assert.Equal(bytes.Length, respuesta.Content.Headers.ContentLength);

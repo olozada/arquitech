@@ -1,6 +1,13 @@
 part of 'consultas.dart';
 
 mixin ConsultasActas on ConsultasBase {
+  bool? _estadoAprobado(Object? valor) {
+    if (valor == null) {
+      return null;
+    }
+    return _entero(valor) == 1;
+  }
+
   Future<DetalleActa?> detalleActa(int numero) async {
     final actas = await base.consultar(
       '''
@@ -34,11 +41,15 @@ ORDER BY c.descripcion, d.local_id
       [numero],
     );
     var total = Decimal.zero;
+    var pendiente = Decimal.zero;
     final visibles = <LineaDetalle>[];
     for (final fila in lineas) {
       final subtotal = Decimal.parse(_texto(fila['subtotal']));
-      if (_entero(fila['aprobado']) == 1) {
+      final aprobado = _estadoAprobado(fila['aprobado']);
+      if (aprobado == true) {
         total += subtotal;
+      } else if (aprobado == null) {
+        pendiente += subtotal;
       }
       visibles.add(
         LineaDetalle(
@@ -52,7 +63,7 @@ ORDER BY c.descripcion, d.local_id
           cantidad: _texto(fila['cantidad']),
           precio: _texto(fila['precio']),
           subtotal: _texto(fila['subtotal']),
-          aprobado: _entero(fila['aprobado']) == 1,
+          aprobado: aprobado,
           estadoLocal: _texto(fila['estado_local']),
           unidadMedidaId: _opcional(fila['unidad_medida_id']),
           insumoId: _opcional(fila['insumo_id']),
@@ -74,6 +85,7 @@ ORDER BY c.descripcion, d.local_id
           : observacion,
       cerrada: _entero(acta['cerrada']) == 1,
       totalAprobado: total,
+      totalPendiente: pendiente,
       lineas: visibles,
     );
   }

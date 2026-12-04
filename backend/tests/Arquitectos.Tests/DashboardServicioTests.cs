@@ -36,12 +36,7 @@ public sealed class DashboardServicioTests : IDisposable
         var catalogos = await SembrarAsync();
         await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 200m, 2);
 
-        var filtro = new FiltroDashboard
-        {
-            Desde = new DateOnly(2026, 3, 1),
-            Hasta = new DateOnly(2026, 3, 31)
-        };
-        var tablero = await _servicio.ObtenerAsync(filtro, CancellationToken.None);
+        var tablero = await _servicio.ObtenerAsync(FiltroMarzo(), CancellationToken.None);
         var valor = tablero.Kpis.Single(kpi => kpi.Codigo == "K1");
 
         Assert.Equal(new DateOnly(2026, 1, 29), tablero.DesdeAnterior);
@@ -49,6 +44,31 @@ public sealed class DashboardServicioTests : IDisposable
         Assert.Equal(400m, valor.Valor);
         Assert.Equal(0m, valor.ValorAnterior);
         Assert.Null(valor.VariacionPct);
+    }
+
+    [Fact]
+    public async Task LineaPendiente_NoSumaEnCosto()
+    {
+        var catalogos = await SembrarAsync();
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 200m, 2, aprobada: false);
+
+        var tablero = await _servicio.ObtenerAsync(FiltroMarzo(), CancellationToken.None);
+
+        Assert.Equal(0m, tablero.Kpis.Single(kpi => kpi.Codigo == "K1").Valor);
+    }
+
+    [Fact]
+    public async Task LineaPendiente_SumaEnPorRevisar()
+    {
+        var catalogos = await SembrarAsync();
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 200m, 2, aprobada: false);
+
+        var tablero = await _servicio.ObtenerAsync(FiltroMarzo(), CancellationToken.None);
+        var kpi = tablero.Kpis.Single(item => item.Codigo == "K11");
+
+        Assert.Equal("Por revisar", kpi.Titulo);
+        Assert.Equal(400m, kpi.Valor);
+        Assert.Equal(1m, kpi.Complemento);
     }
 
     [Fact]
@@ -170,7 +190,8 @@ public sealed class DashboardServicioTests : IDisposable
         int? contratistaId = null,
         int? arquitectoId = null,
         int? revisorId = null,
-        bool cerrada = false)
+        bool cerrada = false,
+        bool aprobada = true)
     {
         _context.Actas.Add(new Acta
         {
@@ -193,12 +214,19 @@ public sealed class DashboardServicioTests : IDisposable
                     Cantidad = cantidad,
                     Precio = precio,
                     Descripcion = "Línea",
+                    Aprobado = aprobada ? true : null,
                     TipoUsuarioId = SemillaInicial.TipoArquitectoId
                 }
             ]
         });
         await _context.SaveChangesAsync();
     }
+
+    private static FiltroDashboard FiltroMarzo() => new()
+    {
+        Desde = new DateOnly(2026, 3, 1),
+        Hasta = new DateOnly(2026, 3, 31)
+    };
 
     private sealed record CatalogosDashboard(
         int ArquitectoId,

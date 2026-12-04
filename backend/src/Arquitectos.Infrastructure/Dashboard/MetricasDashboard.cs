@@ -68,7 +68,8 @@ public sealed partial class DashboardServicio : IDashboardServicio
             Kpi("K7", "Días promedio de registro", actual.DiasPromedio, anterior.DiasPromedio, "dias", actual.PctTarde),
             Kpi("K8", "Alertas abiertas", abiertas.Count, abiertasAntes.Count, "entero"),
             Kpi("K9", "% de ejecución del presupuesto", metricas.Ejecucion, metricasAnteriores.Ejecucion, "pct"),
-            Kpi("K10", "Desviación proyectada", metricas.Desviacion, metricasAnteriores.Desviacion, "moneda", metricas.DesviacionPct)
+            Kpi("K10", "Desviación proyectada", metricas.Desviacion, metricasAnteriores.Desviacion, "moneda", metricas.DesviacionPct),
+            Kpi("K11", "Por revisar", actual.Pendiente, anterior.Pendiente, "moneda", actual.LineasPendientes)
         };
 
         var tablero = new DashboardDto(
@@ -103,6 +104,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
             .Where(obra => obra.Activo && (filtro.ConstruccionId == null || obra.Id == filtro.ConstruccionId))
             .CountAsync(cancellationToken);
 
+        var pendiente = await PendienteAsync(filtro, desde, hasta, cancellationToken);
         return new Periodo(
             lineas.Sum(linea => linea.Subtotal),
             actas.Count,
@@ -111,7 +113,9 @@ public sealed partial class DashboardServicio : IDashboardServicio
             dias.Count == 0 ? 0 : Math.Round((decimal)dias.Average(), 1),
             dias.Count == 0 ? 0 : Math.Round((decimal)dias.Count(dia => dia > _opciones.DiasRegistroTardio) / dias.Count * 100m, 1),
             lineas,
-            alertas);
+            alertas,
+            pendiente.Valor,
+            pendiente.Lineas);
     }
 
 
@@ -235,6 +239,39 @@ public sealed partial class DashboardServicio : IDashboardServicio
 
     private sealed record ItemPresupuestoMetrica(int Id, int ConstruccionId, string Construccion, string Codigo, decimal Cantidad, decimal Unitario);
 
+    private async Task<(decimal Valor, int Lineas)> PendienteAsync(
+        FiltroDashboard filtro,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken cancellationToken)
+    {
+        var consulta = _context.ActaDetalles.AsNoTracking()
+            .Where(detalle => detalle.Aprobado == null && detalle.Acta.FechaInicial <= hasta && detalle.Acta.FechaFinal >= desde);
+        if (filtro.ConstruccionId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.ConstruccionId == filtro.ConstruccionId);
+        }
+
+        if (filtro.ContratistaId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.ContratistaId == filtro.ContratistaId);
+        }
+
+        if (filtro.ArquitectoId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.ArquitectoId == filtro.ArquitectoId);
+        }
+
+        if (filtro.RevisorId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.RevisorId == filtro.RevisorId);
+        }
+
+        consulta = AplicarEstado(consulta, filtro);
+        var subtotales = await consulta.Select(detalle => detalle.Subtotal).ToListAsync(cancellationToken);
+        return (subtotales.Sum(), subtotales.Count);
+    }
+
     private sealed record Periodo(
         decimal Valor,
         int Actas,
@@ -243,7 +280,9 @@ public sealed partial class DashboardServicio : IDashboardServicio
         decimal DiasPromedio,
         decimal PctTarde,
         IReadOnlyList<LineaParaAlerta> Lineas,
-        IReadOnlyList<AlertaDto> Alertas);
+        IReadOnlyList<AlertaDto> Alertas,
+        decimal Pendiente,
+        int LineasPendientes);
 
     private sealed record PaqueteDashboard(DashboardDto Tablero, IReadOnlyList<AlertaDto> Alertas);
 

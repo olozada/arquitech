@@ -32,7 +32,7 @@ public sealed partial class PresupuestoServicio
 
         var items = presupuesto.Capitulos.SelectMany(capitulo => capitulo.Items).ToList();
         var ejecutado = await _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.PresupuestoItemId != null && items.Select(item => item.Id).Contains(detalle.PresupuestoItemId!.Value))
+            .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId != null && items.Select(item => item.Id).Contains(detalle.PresupuestoItemId!.Value))
             .Select(detalle => new { detalle.PresupuestoItemId, detalle.Cantidad, detalle.Subtotal, detalle.Acta.FechaFinal })
             .ToListAsync(cancellationToken);
         var porItem = ejecutado.GroupBy(linea => linea.PresupuestoItemId!.Value)
@@ -79,7 +79,7 @@ public sealed partial class PresupuestoServicio
         }
 
         var sueltos = await _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.PresupuestoItemId == null && detalle.ConstruccionId == presupuesto.ConstruccionId)
+            .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId == null && detalle.ConstruccionId == presupuesto.ConstruccionId)
             .Select(detalle => new { detalle.Concepto.Descripcion, detalle.Cantidad, detalle.Precio, detalle.Subtotal, detalle.Acta.FechaFinal, detalle.NumeroActa })
             .ToListAsync(cancellationToken);
         var noPresupuestados = sueltos.Select(linea => new SeguimientoFilaDto(
@@ -155,7 +155,7 @@ public sealed partial class PresupuestoServicio
         }
 
         var lineas = await _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.PresupuestoItemId != null && items.Contains(detalle.PresupuestoItemId.Value))
+            .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId != null && items.Contains(detalle.PresupuestoItemId.Value))
             .Select(detalle => new { detalle.PresupuestoItemId, detalle.Subtotal })
             .ToListAsync(cancellationToken);
         return lineas.GroupBy(linea => linea.PresupuestoItemId!.Value).ToDictionary(grupo => grupo.Key, grupo => grupo.Sum(linea => linea.Subtotal));

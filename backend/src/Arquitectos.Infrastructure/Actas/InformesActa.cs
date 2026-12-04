@@ -82,7 +82,7 @@ public sealed partial class ActaServicio : IActaServicio
             items = filas
                 .GroupBy(fila => new { fila.NumeroActa, fila.Construccion, fila.Concepto, fila.Material, fila.Unidad, fila.Precio, fila.Aprobado })
                 .OrderByDescending(grupo => grupo.Key.NumeroActa)
-                .ThenByDescending(grupo => grupo.Sum(fila => fila.Aprobado ? fila.Subtotal : 0))
+                .ThenByDescending(grupo => grupo.Sum(fila => fila.Aprobado == true ? fila.Subtotal : 0))
                 .ThenBy(grupo => grupo.Min(fila => fila.Id))
                 .Select(grupo => new ItemInformeDto(
                     null,
@@ -94,7 +94,7 @@ public sealed partial class ActaServicio : IActaServicio
                     grupo.Key.Unidad,
                     grupo.Sum(fila => fila.Cantidad),
                     grupo.Key.Precio,
-                    grupo.Sum(fila => fila.Aprobado ? fila.Subtotal : 0),
+                    grupo.Sum(fila => fila.Aprobado == true ? fila.Subtotal : 0),
                     grupo.Key.Aprobado))
                 .ToList();
         }
@@ -102,7 +102,7 @@ public sealed partial class ActaServicio : IActaServicio
         {
             items = filas
                 .GroupBy(fila => new { fila.Construccion, fila.Concepto, fila.Material, fila.Unidad, fila.Precio, fila.Aprobado })
-                .OrderByDescending(grupo => grupo.Sum(fila => fila.Aprobado ? fila.Subtotal : 0))
+                .OrderByDescending(grupo => grupo.Sum(fila => fila.Aprobado == true ? fila.Subtotal : 0))
                 .ThenByDescending(grupo => grupo.Max(fila => fila.NumeroActa))
                 .ThenBy(grupo => grupo.Min(fila => fila.Id))
                 .Select(grupo => new ItemInformeDto(
@@ -115,14 +115,14 @@ public sealed partial class ActaServicio : IActaServicio
                     grupo.Key.Unidad,
                     grupo.Sum(fila => fila.Cantidad),
                     grupo.Key.Precio,
-                    grupo.Sum(fila => fila.Aprobado ? fila.Subtotal : 0),
+                    grupo.Sum(fila => fila.Aprobado == true ? fila.Subtotal : 0),
                     grupo.Key.Aprobado))
                 .ToList();
         }
         else
         {
             items = filas
-                .OrderByDescending(fila => fila.Aprobado ? fila.Subtotal : 0)
+                .OrderByDescending(fila => fila.Aprobado == true ? fila.Subtotal : 0)
                 .ThenByDescending(fila => fila.NumeroActa)
                 .ThenBy(fila => fila.Id)
                 .Select(fila => new ItemInformeDto(
@@ -135,7 +135,7 @@ public sealed partial class ActaServicio : IActaServicio
                     fila.Unidad,
                     fila.Cantidad,
                     fila.Precio,
-                    fila.Aprobado ? fila.Subtotal : 0,
+                    fila.Aprobado == true ? fila.Subtotal : 0,
                     fila.Aprobado))
                 .ToList();
         }
@@ -266,7 +266,7 @@ public sealed partial class ActaServicio : IActaServicio
                         grupo.Key.Unidad,
                         cantidad,
                         precio,
-                        grupo.Sum(fila => fila.Aprobado ? fila.Subtotal : 0),
+                        grupo.Sum(fila => fila.Aprobado == true ? fila.Subtotal : 0),
                         grupo.Key.Aprobado,
                         Construccion: grupo.Key.Construccion);
                 })
@@ -281,7 +281,7 @@ public sealed partial class ActaServicio : IActaServicio
                     fila.Unidad,
                     fila.Cantidad,
                     fila.Precio,
-                    fila.Aprobado ? fila.Subtotal : 0,
+                    fila.Aprobado == true ? fila.Subtotal : 0,
                     fila.Aprobado,
                     fila.NumeroActa,
                     variasConstrucciones ? fila.Construccion : ""))
@@ -740,8 +740,8 @@ public sealed partial class ActaServicio : IActaServicio
             "precio" => izquierda.Precio.CompareTo(derecha.Precio),
             "subtotal" => izquierda.Subtotal.CompareTo(derecha.Subtotal),
             "estado" => string.Compare(
-                izquierda.Aprobado ? "aprobado" : "rechazado",
-                derecha.Aprobado ? "aprobado" : "rechazado",
+                EstadoRevisionLinea.Texto(izquierda.Aprobado),
+                EstadoRevisionLinea.Texto(derecha.Aprobado),
                 StringComparison.Ordinal),
             "construccion" => Comparacion.Compare(izquierda.Construccion, derecha.Construccion, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace),
             "concepto" => Comparacion.Compare(izquierda.Concepto, derecha.Concepto, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace),
