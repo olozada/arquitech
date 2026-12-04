@@ -10,6 +10,8 @@ import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
 import type { ItemPresupuestoActa } from '../api/actas'
 import { errorItemPresupuesto, lineasConErrorEmision, obraTieneItems } from '../actas/itemPresupuesto'
+import { NombreParametro } from '../compras/controlesAprobacionFactura'
+import { claveUmbral } from '../compras/aprobacionFactura'
 import { columnasRecepcion, exigeMotivoPrecio, textoCruce } from '../compras/reglas'
 
 type OrdenResumen = {
@@ -479,9 +481,16 @@ export function ParametrosCompras() {
         <tbody>
           {(lista.data ?? []).map((fila) => (
             <tr key={fila.clave}>
-              <td>{fila.clave}</td>
+              <td><NombreParametro clave={fila.clave} /></td>
               <td>{fila.descripcion}</td>
-              <td><Form.Control value={valores[fila.clave] ?? String(fila.valor)} onChange={(evento) => setValores((actual) => ({ ...actual, [fila.clave]: evento.target.value }))} /></td>
+              <td>
+                <Form.Control
+                  id={fila.clave === claveUmbral ? 'parametro-umbral' : undefined}
+                  aria-label={fila.clave === claveUmbral ? 'Umbral de aprobación de diferencias ($)' : fila.clave}
+                  value={valores[fila.clave] ?? String(fila.valor)}
+                  onChange={(evento) => setValores((actual) => ({ ...actual, [fila.clave]: evento.target.value }))}
+                />
+              </td>
               <td>{fila.modificadoPor ?? ''} {fila.modificadoEn ? fecha(fila.modificadoEn) : ''}</td>
               <td><Button type="button" size="sm" onClick={() => void guardar(fila.clave, fila.rowVersion)}>Guardar</Button></td>
             </tr>

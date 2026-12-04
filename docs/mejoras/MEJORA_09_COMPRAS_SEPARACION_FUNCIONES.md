@@ -70,3 +70,4 @@ En el detalle de la factura: la diferencia total, quién la registró y, si el u
 - [x] Diferencias sobre el umbral exigen el permiso de aprobador. `Aprobar_SobreUmbral_SinPermiso_Rechaza`, `Aprobar_SobreUmbral_ConPermiso_Ok`, `Aprobar_BajoUmbral_OtroAdmin_Ok`. `La_diferencia_suma_precio_cantidad_y_mixta`.
 - [x] Aprobación y rechazo quedan en auditoría. `Aprobar_y_Rechazar_RegistranAuditoriaConDiferencia`.
 - [x] `verificar -Backend` en verde (build, pruebas, migraciones).
+- [x] La web muestra la diferencia y quién registró, deshabilita Aprobar con el motivo, la etiqueta «Aprobada sin segregación», el filtro del listado, el interruptor de usuarios y el umbral en parámetros. Si el servidor rechaza, muestra su mensaje. `aprobacionFactura.test.ts`.

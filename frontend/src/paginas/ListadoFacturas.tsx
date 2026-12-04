@@ -9,6 +9,8 @@ import { tamanoListado } from '../api/pagina'
 import { dinero, fecha } from '../actas/formato'
 import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
+import { FiltroSinSegregacion } from '../compras/controlesAprobacionFactura'
+import { paramsSinSegregacion } from '../compras/aprobacionFactura'
 import { Paginador } from '../componentes/Paginador'
 
 export function ListadoFacturas() {
@@ -19,9 +21,10 @@ export function ListadoFacturas() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [pagina, setPagina] = useState(1)
+  const [sinSegregacion, setSinSegregacion] = useState(false)
   const fechasInvalidas = Boolean(desde && hasta && hasta < desde)
   const listado = useQuery({
-    queryKey: ['facturas', numero, proveedor, desde, hasta, pagina],
+    queryKey: ['facturas', numero, proveedor, desde, hasta, sinSegregacion, pagina],
     queryFn: async () =>
       (await cliente.get<ConsultaFacturas>('/api/facturas', {
         params: {
@@ -31,11 +34,12 @@ export function ListadoFacturas() {
           hasta: !fechasInvalidas && hasta ? hasta : undefined,
           pagina,
           tamano: tamanoListado,
+          ...paramsSinSegregacion(sinSegregacion),
         },
       })).data,
   })
   const facturas = listado.data?.items ?? []
-  const hayFiltro = Boolean(numero.trim() || proveedor.trim() || desde || hasta)
+  const hayFiltro = Boolean(numero.trim() || proveedor.trim() || desde || hasta || sinSegregacion)
 
   async function eliminar(id: number) {
     const confirmacion = await Swal.fire({
@@ -95,6 +99,9 @@ export function ListadoFacturas() {
             </Form.Group>
           </Col>
         </Row>
+        <div className="mt-3">
+          <FiltroSinSegregacion activo={sinSegregacion} alCambiar={(valor) => { setPagina(1); setSinSegregacion(valor) }} />
+        </div>
         <div className="catalogo-acciones mt-3">
           <Button
             type="button"
@@ -106,6 +113,7 @@ export function ListadoFacturas() {
               setProveedor('')
               setDesde('')
               setHasta('')
+              setSinSegregacion(false)
             }}
           >
             Limpiar

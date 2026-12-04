@@ -11,6 +11,8 @@ import { tamanoListado } from '../api/pagina'
 import type { Pagina } from '../api/pagina'
 import { errorContrasena } from '../auth/contrasena'
 import { useSesion } from '../auth/contextoSesion'
+import { InterruptorAprobador } from '../compras/controlesAprobacionFactura'
+import { mostrarInterruptorAprobador } from '../compras/aprobacionFactura'
 
 const esquema = z.object({
   usuario: z
@@ -39,6 +41,7 @@ type Usuario = {
   activo: boolean
   perfilId: number | null
   construccionIds?: number[]
+  puedeAprobarCompras?: boolean
 }
 
 type TipoUsuario = {
@@ -69,6 +72,7 @@ export function Usuarios() {
   const consultas = useQueryClient()
   const [seleccionId, setSeleccionId] = useState<number | null>(null)
   const [obras, setObras] = useState<number[]>([])
+  const [puedeAprobarCompras, setPuedeAprobarCompras] = useState(false)
   const [pestana, setPestana] = useState<'usuarios' | 'dispositivos'>('usuarios')
   const {
     register,
@@ -115,6 +119,7 @@ export function Usuarios() {
         tipoUsuarioId: Number(valores.tipoUsuarioId),
         perfilId: valores.perfilId ? Number(valores.perfilId) : null,
         construccionIds: obras,
+        puedeAprobarCompras: mostrarInterruptorAprobador(sesion?.tipoUsuario, valores.tipoUsuarioId) && puedeAprobarCompras,
       }
       if (seleccionId == null) {
         const { data } = await cliente.post<Usuario>('/api/usuarios', cuerpo)
@@ -128,6 +133,7 @@ export function Usuarios() {
       await consultas.invalidateQueries({ queryKey: ['usuarios'] })
       setSeleccionId(null)
       setObras([])
+      setPuedeAprobarCompras(false)
       reset(vacios)
       await Swal.fire({ icon: 'success', title: '¡Finalizado!', confirmButtonColor: '#1abb9c' })
     },
@@ -148,6 +154,7 @@ export function Usuarios() {
     onSuccess: async () => {
       await consultas.invalidateQueries({ queryKey: ['usuarios'] })
       setSeleccionId(null)
+      setPuedeAprobarCompras(false)
       reset(vacios)
       await Swal.fire({ icon: 'success', title: '¡Finalizado!', confirmButtonColor: '#1abb9c' })
     },
@@ -210,11 +217,13 @@ export function Usuarios() {
       perfilId: registro.perfilId ? String(registro.perfilId) : '',
     })
     setObras(registro.construccionIds ?? [])
+    setPuedeAprobarCompras(registro.puedeAprobarCompras === true)
   }
 
   function cancelar() {
     setSeleccionId(null)
     setObras([])
+    setPuedeAprobarCompras(false)
     reset(vacios)
   }
 
@@ -379,6 +388,12 @@ export function Usuarios() {
             {tipoSeleccionado !== '5' && <Form.Text>Obras cuyas órdenes de compra puede consultar.</Form.Text>}
           </Form.Group>
         )}
+        <InterruptorAprobador
+          tipoSesion={sesion?.tipoUsuario}
+          tipoEditado={tipoSeleccionado}
+          activo={puedeAprobarCompras}
+          alCambiar={setPuedeAprobarCompras}
+        />
         {recursoPerfil && (
           <Form.Group className="mb-3" controlId="usuario-perfil">
             <Form.Label>Persona del perfil *</Form.Label>

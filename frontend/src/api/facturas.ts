@@ -35,6 +35,11 @@ export type Factura = {
   estado?: string
   origen?: string
   ordenesCompraIds?: number[]
+  diferencia?: number
+  usuarioRegistro?: string | null
+  aprobacionSinSegregacion?: boolean
+  puedeAprobar?: boolean
+  motivoNoPuedeAprobar?: string | null
 }
 
 export type FacturaResumen = {

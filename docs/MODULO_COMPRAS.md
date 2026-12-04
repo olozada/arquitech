@@ -566,7 +566,7 @@ Pantallas:
 | `TomaRecepcion` | Soporte (tipo, número, fecha, adjunto), grilla pedido / ya recibido / saldo / conforme / rechazado / motivo, agregar línea no pedida, confirmar |
 | `FacturasElectronicas` | Pendientes por importar |
 | `ImportarFacturaElectronica` | Cabecera de la factura, selector de OC, grilla con insumo propuesto (editable si no casó), resultado de cruce previo, importar |
-| `TomaFacturas` (cambia) | Selector de OC, "Traer lo recibido", subtotal/IVA/total, badges de cruce, botones Aprobar/Rechazar si `ConDiferencias` |
+| `TomaFacturas` (cambia) | Selector de OC, "Traer lo recibido", subtotal/IVA/total, badges de cruce, diferencia total, quién registró, botones Aprobar/Rechazar si `ConDiferencias`. Aprobar queda deshabilitado con `motivoNoPuedeAprobar`. Si `aprobacionSinSegregacion`, etiqueta «Aprobada sin segregación». El listado filtra con `sinSegregacion=true`. |
 | `ListadoFacturas` (cambia) | Columna Estado y Origen; filtro por estado |
 | `ListasPrecio` | Historial de cargues por proveedor; reutiliza el flujo de `CargueProductos` con la vista previa ampliada |
 | `ParametrosCompras` | Sección 9 |

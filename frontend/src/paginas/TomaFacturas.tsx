@@ -11,6 +11,8 @@ import type { Factura, FacturaSolicitud, LineaFacturaSolicitud } from '../api/fa
 import { listarTodo } from '../api/pagina'
 import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
+import { PanelAprobacionFactura } from '../compras/controlesAprobacionFactura'
+import { textoErrorAprobacion } from '../compras/aprobacionFactura'
 import { textoCruce } from '../compras/reglas'
 
 type LineaLocal = LineaFacturaSolicitud & { clave: string; construccion: string; insumo: string; unidad: string; resultadoCruce?: string | null }
@@ -220,6 +222,38 @@ export function TomaFacturas() {
     }
   }
 
+  async function decidir(accion: 'aprobar' | 'rechazar') {
+    const aprobar = accion === 'aprobar'
+    const pedido = await Swal.fire({
+      title: aprobar ? 'Aprobar con diferencias' : 'Rechazar factura',
+      input: 'textarea',
+      inputLabel: aprobar ? 'Justificación' : 'Motivo',
+      inputAttributes: { maxlength: '500' },
+      showCancelButton: true,
+      confirmButtonText: aprobar ? 'Aprobar' : 'Rechazar',
+      cancelButtonText: 'Cancelar',
+    })
+    const texto = typeof pedido.value === 'string' ? pedido.value.trim() : ''
+    if (!pedido.isConfirmed || texto.length === 0) {
+      return
+    }
+
+    setGuardando(true)
+    try {
+      await cliente.post(`/api/facturas/${facturaId}/${accion}`, aprobar ? { justificacion: texto } : { motivo: texto })
+      await factura.refetch()
+      await Swal.fire({ icon: 'success', title: aprobar ? 'Factura aprobada' : 'Factura rechazada' })
+    } catch (error) {
+      await Swal.fire({
+        icon: 'error',
+        title: aprobar ? 'No se pudo aprobar' : 'No se pudo rechazar',
+        text: textoErrorAprobacion(error) ?? mensajeError(error),
+      })
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   if (editando && factura.isPending) {
     return <p>Cargando factura…</p>
   }
@@ -365,6 +399,15 @@ export function TomaFacturas() {
               ))}
             </tbody>
           </Table>
+        )}
+        {editando && factura.data && (
+          <PanelAprobacionFactura
+            factura={factura.data}
+            administrador={administrador}
+            guardando={guardando}
+            alAprobar={() => void decidir('aprobar')}
+            alRechazar={() => void decidir('rechazar')}
+          />
         )}
         <p className="total-acta">
           Estado: {estadoFactura || 'Pendiente'} · Suma de líneas: {dinero(total, 2)} · Diferencia contra el subtotal:{' '}
