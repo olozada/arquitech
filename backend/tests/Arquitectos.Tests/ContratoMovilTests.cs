@@ -38,6 +38,36 @@ public sealed class ContratoMovilTests
         Assert.Equal(JsonValueKind.Null, aprobadoJson.ValueKind);
     }
 
+    [Fact]
+    public void La_solicitud_editar_linea_v3_se_deserializa_y_valida()
+    {
+        var json = Leer("movil/v3/sincronizar-solicitud-editar-linea.json");
+        var solicitud = JsonSerializer.Deserialize<SincronizacionMovilSolicitud>(json, JsonPruebasApi.Movil)!;
+        Assert.Equal(3, solicitud.VersionEsquema);
+        var operacion = Assert.Single(solicitud.Operaciones);
+        Assert.Equal("EditarLinea", operacion.Tipo);
+        Assert.Equal(101, operacion.LineaId);
+        Assert.NotNull(operacion.Linea);
+        Assert.Equal("25.00", operacion.Linea!.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+
+        var validacion = new SincronizacionMovilValidador().Validate(solicitud);
+        Assert.True(validacion.IsValid, string.Join("; ", validacion.Errors.Select(error => error.ErrorMessage)));
+    }
+
+    [Fact]
+    public void La_respuesta_editar_linea_v3_declara_aprobado_nulo()
+    {
+        var json = Leer("movil/v3/sincronizar-respuesta-editar-linea-aplicada.json");
+        var respuesta = JsonSerializer.Deserialize<SincronizacionMovilRespuesta>(json, JsonPruebasApi.Movil)!;
+        var resultado = Assert.Single(respuesta.Resultados);
+        Assert.Equal("Aplicada", resultado.Estado);
+        Assert.Null(resultado.Aprobado);
+
+        using var documento = JsonDocument.Parse(json);
+        var resultadoJson = documento.RootElement.GetProperty("resultados")[0];
+        Assert.Equal(JsonValueKind.Null, resultadoJson.GetProperty("aprobado").ValueKind);
+    }
+
     private static string Leer(string relativo) =>
         File.ReadAllText(RutaContrato(relativo));
 

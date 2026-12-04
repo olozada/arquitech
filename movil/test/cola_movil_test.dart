@@ -159,6 +159,68 @@ void main() {
     await base.cerrar();
   });
 
+  test('editar precio de línea aprobada deja aprobado nulo en local', () async {
+    final carpeta = await carpetaPrueba('cola-reabre');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    final cola = ColaMovil(uuid: const Uuid());
+    const localId = 's1';
+
+    await cola.editarLinea(
+      base: base,
+      numeroActa: 120,
+      localId: localId,
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        cantidad: '2.0000',
+        precio: '800.00',
+        descripcion: 'Excavación manual corregida',
+      ),
+      creadaEn: DateTime.utc(2026, 11, 13, 12),
+    );
+
+    final filas = await base.consultar(
+      'SELECT aprobado FROM acta_detalles WHERE local_id = ?',
+      [localId],
+    );
+    expect(filas.first['aprobado'], isNull);
+    await base.cerrar();
+  });
+
+  test('editar solo descripción no reabre una línea aprobada', () async {
+    final carpeta = await carpetaPrueba('cola-desc');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    final cola = ColaMovil(uuid: const Uuid());
+    const localId = 's1';
+
+    await cola.editarLinea(
+      base: base,
+      numeroActa: 120,
+      localId: localId,
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        cantidad: '2.0000',
+        precio: '750.00',
+        descripcion: 'Solo cambia el texto',
+      ),
+      creadaEn: DateTime.utc(2026, 11, 13, 12),
+    );
+
+    final filas = await base.consultar(
+      'SELECT aprobado FROM acta_detalles WHERE local_id = ?',
+      [localId],
+    );
+    expect(filas.first['aprobado'], 1);
+    await base.cerrar();
+  });
+
   test('varias revisiones de la misma línea se fusionan', () async {
     final carpeta = await carpetaPrueba('cola-rev');
     addTearDown(() => borrarCarpeta(carpeta));

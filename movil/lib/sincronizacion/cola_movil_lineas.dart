@@ -79,7 +79,11 @@ INSERT INTO acta_detalles (
   }) async {
     await transaccion(base, () async {
       final filas = await base.consultar(
-        'SELECT id, id_cliente, estado_local, row_version FROM acta_detalles WHERE local_id = ?',
+        '''
+SELECT id, id_cliente, estado_local, row_version, construccion_id, concepto_id,
+  unidad_medida_id, insumo_id, presupuesto_item_id, cantidad, precio, aprobado
+FROM acta_detalles WHERE local_id = ?
+''',
         [localId],
       );
       if (filas.isEmpty) {
@@ -99,10 +103,40 @@ INSERT INTO acta_detalles (
         Decimal.parse(cantidad),
         Decimal.parse(precio),
       ).toString();
+      final payloadLinea = LineaSincronizacion(
+        construccionId: linea.construccionId,
+        conceptoId: linea.conceptoId,
+        unidadMedidaId: linea.unidadMedidaId,
+        insumoId: linea.insumoId,
+        presupuestoItemId: linea.presupuestoItemId,
+        cantidad: cantidad,
+        precio: precio,
+        descripcion: linea.descripcion.trim(),
+      );
+      final reabre =
+          estado != 'nuevo' &&
+          reabreRevision(
+            aprobado: aprobadoDesdeSql(detalle['aprobado']),
+            construccionId: detalle['construccion_id'] as int,
+            conceptoId: detalle['concepto_id'] as int,
+            unidadMedidaId: detalle['unidad_medida_id'] as int?,
+            insumoId: detalle['insumo_id'] as int?,
+            presupuestoItemId: detalle['presupuesto_item_id'] as int?,
+            cantidad: redondearLejosDeCero(
+              Decimal.parse(detalle['cantidad']!.toString()),
+              4,
+            ),
+            precio: redondearLejosDeCero(
+              Decimal.parse(detalle['precio']!.toString()),
+              2,
+            ),
+            siguiente: payloadLinea,
+          );
       await base.ejecutar(
         '''
 UPDATE acta_detalles SET construccion_id = ?, concepto_id = ?, unidad_medida_id = ?, insumo_id = ?,
   presupuesto_item_id = ?, cantidad = ?, precio = ?, subtotal = ?, descripcion = ?,
+  aprobado = CASE WHEN ? THEN NULL ELSE aprobado END,
   estado_local = CASE WHEN estado_local = 'nuevo' THEN 'nuevo' ELSE 'modificado' END
 WHERE local_id = ?
 ''',
@@ -116,19 +150,9 @@ WHERE local_id = ?
           precio,
           subtotal,
           linea.descripcion.trim(),
+          reabre ? 1 : 0,
           localId,
         ],
-      );
-
-      final payloadLinea = LineaSincronizacion(
-        construccionId: linea.construccionId,
-        conceptoId: linea.conceptoId,
-        unidadMedidaId: linea.unidadMedidaId,
-        insumoId: linea.insumoId,
-        presupuestoItemId: linea.presupuestoItemId,
-        cantidad: cantidad,
-        precio: precio,
-        descripcion: linea.descripcion.trim(),
       );
 
       if (estado == 'nuevo') {

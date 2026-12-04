@@ -49,4 +49,32 @@ void main() {
     );
     expect(salida.aSolicitud().containsKey('aprobado'), isFalse);
   });
+
+  test('respuesta editar línea v3 declara aprobado nulo', () {
+    final mapa = jsonDecode(
+      _contrato('sincronizar-respuesta-editar-linea-aplicada.json')
+          .readAsStringSync(),
+    ) as Map<String, Object?>;
+    final resultado = Map<String, Object?>.from(
+      (mapa['resultados'] as List).single as Map,
+    );
+    expect(resultado['estado'], 'Aplicada');
+    expect(resultado['aprobado'], isNull);
+    expect(ResultadoOperacion.desdeJson(resultado).aprobado, isNull);
+  });
+
+  test('solicitud editar línea v3 se interpreta con lineaId', () {
+    final mapa = jsonDecode(
+      _contrato('sincronizar-solicitud-editar-linea.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final operacion = Map<String, Object?>.from(
+      (mapa['operaciones'] as List).single as Map,
+    );
+    expect(operacion['tipo'], 'EditarLinea');
+    expect(operacion['lineaId'], 101);
+    final linea = LineaSincronizacion.desdeJson(
+      Map<String, Object?>.from(operacion['linea']! as Map),
+    );
+    expect(linea.precio, '25.00');
+  });
 }
