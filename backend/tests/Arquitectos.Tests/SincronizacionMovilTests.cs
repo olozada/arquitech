@@ -89,6 +89,25 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Agregar_linea_devuelve_aprobado_nulo()
+    {
+        var idOperacion = Guid.NewGuid();
+        var idCliente = Guid.NewGuid();
+        var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, idOperacion, _actaAbierta, idCliente, "Pendiente de revisión")));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+        Assert.Equal("Aplicada", resultado.GetProperty("estado").GetString());
+        Assert.Equal(JsonValueKind.Null, resultado.GetProperty("aprobado").ValueKind);
+        Assert.True(json.RootElement.GetProperty("requiereNuevoPaquete").GetBoolean());
+        using var alcance = _fabrica.Services.CreateScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+        Assert.Null(
+            (await contexto.ActaDetalles.SingleAsync(detalle => detalle.IdCliente == idCliente)).Aprobado);
+    }
+
+    [Fact]
     public async Task El_mismo_lote_dos_veces_devuelve_el_mismo_resultado_sin_duplicar()
     {
         var idOperacion = Guid.NewGuid();

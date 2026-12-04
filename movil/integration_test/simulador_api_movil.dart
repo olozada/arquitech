@@ -100,7 +100,7 @@ INSERT INTO acta_detalles (
     return PaqueteDescargado(
       archivoGz: archivo,
       sha256: _sha256,
-      esquema: 2,
+      esquema: 3,
       generadoEn: _generado,
     );
   }

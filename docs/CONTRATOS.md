@@ -9,7 +9,7 @@
 | # | Contrato | Productor → Consumidor | Fuente de verdad | Protección |
 | --- | --- | --- | --- | --- |
 | C1 | API web | Api → frontend | `contratos/api/openapi.json` | Snapshot + detección de cambios incompatibles |
-| C2 | Sincronización móvil | Api ↔ Flutter | `contratos/movil/v2/*.json` | Fixtures probados en C# y Dart |
+| C2 | Sincronización móvil | Api ↔ Flutter | `contratos/movil/vN/*.json` (v3 desde esquema 3) | Fixtures probados en C# y Dart |
 | C3 | Paquete móvil | Api → Flutter | `esquema_movil_v3.sql` (dos copias) | Ya existe: prueba de igualdad. Se agrega prueba de columnas sin precio |
 | C4 | Vista de facturas electrónicas | Otro componente → Api | `contratos/sql/vw_FacturasElectronicas.sql` | Prueba de columnas contra el mapeo EF |
 | C5 | Excel de lista de precios | Proveedor → Api | `contratos/excel/` | Ejemplo + prueba de cargue |

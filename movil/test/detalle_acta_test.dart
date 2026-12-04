@@ -32,6 +32,7 @@ final _detalleCerrada = DetalleActa(
   observacion: 'Obra norte',
   cerrada: true,
   totalAprobado: Decimal.parse('1500'),
+  totalPendiente: Decimal.zero,
   lineas: [_lineaEjemplo],
 );
 
@@ -110,6 +111,7 @@ void main() {
             observacion: null,
             cerrada: false,
             totalAprobado: Decimal.parse('157500'),
+            totalPendiente: Decimal.zero,
             lineas: [nueva],
           ),
         ),
@@ -118,7 +120,7 @@ void main() {
 
     expect(find.text('Sin descripción'), findsOneWidget);
     expect(find.text('Arquitecto'), findsOneWidget);
-    expect(find.text('Aprobado'), findsOneWidget);
+    expect(find.text('Aprobada'), findsOneWidget);
     expect(find.text('Sin sincronizar'), findsOneWidget);
     expect(find.text('Agregar línea'), findsOneWidget);
     expect(find.text('Editar'), findsOneWidget);
@@ -144,6 +146,7 @@ void main() {
             observacion: null,
             cerrada: false,
             totalAprobado: Decimal.parse('1500'),
+            totalPendiente: Decimal.zero,
             lineas: [_lineaEjemplo],
           ),
         ),
@@ -163,6 +166,51 @@ void main() {
       ),
     );
     manejador.dispose();
+  });
+
+  testWidgets('línea pendiente: badge y total pendiente visibles', (
+    tester,
+  ) async {
+    final pendiente = LineaDetalle(
+      localId: 'p1',
+      construccionId: 7,
+      construccion: 'Cimentación',
+      conceptoId: 1,
+      tipoUsuarioId: 3,
+      perfil: 'Contratista',
+      descripcion: 'Encofrado',
+      cantidad: '2.0000',
+      precio: '100.00',
+      subtotal: '200.00',
+      aprobado: null,
+      estadoLocal: 'sincronizado',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaArquitectos(),
+        home: DetalleActaLayout(
+          numero: 88,
+          acciones: _Revisor(),
+          detalle: DetalleActa(
+            numero: 88,
+            fechaInicial: '2026-12-01',
+            fechaFinal: '2026-12-31',
+            arquitecto: 'Ana Arquitecta',
+            revisor: 'Rosa Revisor',
+            contratista: 'Carlos Contratista',
+            observacion: null,
+            cerrada: false,
+            totalAprobado: Decimal.zero,
+            totalPendiente: Decimal.parse('200'),
+            lineas: [pendiente],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Pendiente'), findsOneWidget);
+    expect(find.text('Pendiente:'), findsOneWidget);
+    expect(find.text(r'$200'), findsNWidgets(2));
   });
 
   for (final tamano in const [Size(320, 568), Size(1280, 800)]) {
@@ -204,6 +252,7 @@ void main() {
                 observacion: 'Obra norte',
                 cerrada: false,
                 totalAprobado: Decimal.parse('45400000'),
+                totalPendiente: Decimal.zero,
                 lineas: [_lineaEjemplo, rechazada],
               ),
             ),
@@ -215,12 +264,12 @@ void main() {
         // La segunda línea puede quedar fuera de la pantalla: se baja hasta
         // ella para que se construya y se mida.
         await tester.scrollUntilVisible(
-          find.text('Rechazado'),
+          find.text('Rechazada'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
         expect(tester.takeException(), isNull);
-        expect(find.text('Rechazado'), findsOneWidget);
+        expect(find.text('Rechazada'), findsOneWidget);
       },
     );
   }

@@ -216,7 +216,7 @@ class ClienteFalso implements ClienteMovil {
     return PaqueteDescargado(
       archivoGz: archivo,
       sha256: paquete.sha256,
-      esquema: 2,
+      esquema: 3,
       generadoEn: '2026-11-13T15:00:00Z',
     );
   }
@@ -320,8 +320,9 @@ Dependencias dependenciasPrueba({
   required ClienteMovil cliente,
   ConfiguracionApp configuracion = const ConfiguracionApp(
     urlApi: 'http://localhost:5190',
-    versionApp: '1.0.0',
-    buildApp: '1',
+    versionApp: '1.2.0',
+    buildApp: '3',
+    versionEsquema: 3,
   ),
   AlmacenSeguro? almacen,
   Set<String> comunes = const {},

@@ -163,7 +163,7 @@ void main() {
       File('assets/esquema_movil_v3.sql').readAsStringSync(),
     );
     await base.ejecutar(
-      "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '2')",
+      "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '3')",
     );
     final relleno = 'x' * 8000;
     for (var i = 0; i < 2600; i++) {

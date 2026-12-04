@@ -164,7 +164,7 @@ class DetalleActa {
     required this.observacion,
     required this.cerrada,
     required this.totalAprobado,
-    this.totalPendiente = Decimal.zero,
+    required this.totalPendiente,
     required this.lineas,
   });
 
