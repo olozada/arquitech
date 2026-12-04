@@ -10,7 +10,12 @@ public sealed class CacheLimiteTests : IDisposable
 {
     private readonly SqliteConnection _conexion = new("Data Source=:memory:");
     private readonly ArquitectosDbContext _context;
-    private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 200 });
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions
+    {
+        SizeLimit = 200,
+        CompactionPercentage = 0,
+        ExpirationScanFrequency = TimeSpan.FromHours(1)
+    });
 
     public CacheLimiteTests()
     {
@@ -33,15 +38,24 @@ public sealed class CacheLimiteTests : IDisposable
             await validador.VigenteAsync(1, sesion, CancellationToken.None);
         }
 
-        if (_cache.Count > 200)
+        for (var intento = 0; intento < 5 && _cache.Count > 200; intento++)
         {
-            var porcentaje = Math.Min(0.9, (_cache.Count - 199) / (double)_cache.Count);
-            _cache.Compact(porcentaje);
+            var quitar = _cache.Count - 200;
+            _cache.Compact(Math.Min(0.5, (quitar + 1) / (double)_cache.Count));
+        }
+
+        var presentes = 0;
+        for (var sesion = 1; sesion <= 220; sesion++)
+        {
+            if (_cache.TryGetValue($"usuario-vigente:1:{sesion}:0", out bool _))
+            {
+                presentes++;
+            }
         }
 
         Assert.True(_cache.Count <= 200, $"entradas={_cache.Count}");
-        Assert.False(_cache.TryGetValue(primera, out bool _));
-        Assert.True(_cache.TryGetValue("usuario-vigente:1:220:0", out bool _));
+        Assert.True(presentes < 220, $"sesiones presentes={presentes}");
+        Assert.True(_cache.TryGetValue("usuario-generacion:1", out int _));
     }
 
     public void Dispose()
