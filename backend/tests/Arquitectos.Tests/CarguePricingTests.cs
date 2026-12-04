@@ -60,9 +60,32 @@ public sealed class CarguePricingTests
     [Fact]
     public void El_formato_de_homecenter_usa_codigo_descripcion_y_precio()
     {
-        var ruta = RutaEjemplo();
-        using var archivo = File.OpenRead(ruta);
-        var lectura = CarguePricingServicio.Leer(archivo, Path.GetFileName(ruta));
+        using var libro = new XLWorkbook();
+        var hoja = libro.AddWorksheet("Homecenter Bogotá");
+        hoja.Cell(1, 1).Value = "Código";
+        hoja.Cell(1, 2).Value = "Descripción";
+        hoja.Cell(1, 3).Value = "Precio";
+        hoja.Cell(1, 4).Value = "Cantidad";
+        hoja.Cell(2, 1).Value = 3109023;
+        hoja.Cell(2, 2).Value = "Macetero elevado";
+        hoja.Cell(2, 3).Value = 669900;
+        hoja.Cell(2, 4).Value = 1;
+        hoja.Cell(3, 1).Value = "CH6797";
+        hoja.Cell(3, 2).Value = "Accesorio";
+        hoja.Cell(3, 3).Value = 1000;
+        hoja.Cell(3, 4).Value = 2;
+        for (var fila = 4; fila <= 51; fila++)
+        {
+            hoja.Cell(fila, 1).Value = 4000000 + fila;
+            hoja.Cell(fila, 2).Value = "Producto";
+            hoja.Cell(fila, 3).Value = 1000;
+            hoja.Cell(fila, 4).Value = fila == 51 ? 50 : 1;
+        }
+
+        using var memoria = new MemoryStream();
+        libro.SaveAs(memoria);
+        memoria.Position = 0;
+        var lectura = CarguePricingServicio.Leer(memoria, "homecenter_50_productos.xlsx");
 
         Assert.Equal("bogota", lectura.Ciudad);
         Assert.Equal(50, lectura.Pedidos.Count);
@@ -72,23 +95,6 @@ public sealed class CarguePricingTests
         Assert.Equal(50, lectura.Pedidos[^1].Cantidad);
         Assert.Contains("Macetero", lectura.Pedidos[0].Descripcion);
         Assert.Contains(lectura.Pedidos, pedido => pedido.Codigo == "CH6797");
-    }
-
-    private static string RutaEjemplo()
-    {
-        var directorio = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directorio is not null)
-        {
-            var candidato = Path.Combine(directorio.FullName, "homecenter_50_productos_20261202.xlsx");
-            if (File.Exists(candidato))
-            {
-                return candidato;
-            }
-
-            directorio = directorio.Parent;
-        }
-
-        throw new FileNotFoundException("No está el Excel de ejemplo de Homecenter.");
     }
 
     private sealed class PricingFijo : IPricingServicio

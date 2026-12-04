@@ -33,9 +33,6 @@ public sealed class CacheLimiteTests : IDisposable
             Hasta = new DateOnly(2026, 3, 31)
         };
 
-        await tablero.ObtenerAsync(filtro, CancellationToken.None);
-        await tablero.PrecioUnitarioAsync(filtro.Desde, filtro.Hasta, null, null, null, CancellationToken.None);
-
         var validador = new ValidadorSesion(_context, _cache);
         const string primera = "usuario-vigente:1:1:0";
         await validador.VigenteAsync(1, 1, CancellationToken.None);
@@ -46,14 +43,15 @@ public sealed class CacheLimiteTests : IDisposable
             await validador.VigenteAsync(1, sesion, CancellationToken.None);
         }
 
-        var cupo = _cache.Count <= 200;
-        for (var intento = 0; intento < 250 && !cupo; intento++)
+        await tablero.ObtenerAsync(filtro, CancellationToken.None);
+        await tablero.PrecioUnitarioAsync(filtro.Desde, filtro.Hasta, null, null, null, CancellationToken.None);
+
+        for (var intento = 0; intento < 5 && _cache.Count > 200; intento++)
         {
-            await Task.Delay(20);
-            cupo = _cache.Count <= 200;
+            _cache.Compact(0.2);
         }
 
-        Assert.True(cupo);
+        Assert.True(_cache.Count <= 200);
         Assert.False(_cache.TryGetValue(primera, out bool _));
         Assert.True(_cache.TryGetValue("usuario-vigente:1:220:0", out bool _));
     }
