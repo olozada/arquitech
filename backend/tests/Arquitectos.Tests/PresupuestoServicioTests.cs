@@ -421,6 +421,31 @@ public sealed class PresupuestoServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task LineasSinReasignar_ListaSoloVersionesCerradas()
+    {
+        var creado = await PresupuestoDeObraAsync("Obra diagnóstico", "1.01");
+        await _servicio.AprobarAsync(creado.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var v1 = (await ItemsDeAsync(creado.Id))["1.01"].Id;
+        var copia = await _servicio.NuevaVersionAsync(creado.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await _servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var v2 = (await ItemsDeAsync(copia.Valor.Id))["1.01"].Id;
+        var conceptoId = await _context.Set<PresupuestoItem>().Where(item => item.Id == v1).Select(item => item.ConceptoId!.Value).SingleAsync();
+        await ActaConLineaAsync(creado.ObraId, conceptoId, v1, true, null);
+        await ActaConLineaAsync(creado.ObraId, conceptoId, v2, true, null);
+
+        var lista = await _servicio.LineasSinReasignarAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var ajena = await _servicio.LineasSinReasignarAsync(copia.Valor.Id, 0, CancellationToken.None);
+        var inexistente = await _servicio.LineasSinReasignarAsync(0, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var linea = Assert.Single(lista.Valor!);
+        Assert.Equal("Acta", linea.Tipo);
+        Assert.Equal(v1, linea.PresupuestoItemId);
+        Assert.Equal(1, linea.Version);
+        Assert.Equal(EstadoOperacion.Prohibido, ajena.Estado);
+        Assert.Equal(EstadoOperacion.NoEncontrado, inexistente.Estado);
+    }
+
+    [Fact]
     public async Task AprobarV3_ReasignaLineasQueSeguianEnV1()
     {
         var creado = await PresupuestoDeObraAsync("Obra cadena", "1.01");

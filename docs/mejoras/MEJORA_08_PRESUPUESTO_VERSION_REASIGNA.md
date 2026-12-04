@@ -68,4 +68,5 @@ Incluye las líneas de ítems retirados, con su valor, para que el total ejecuta
 - [x] Queda auditoría de la reasignación. Prueba: `AprobarV2_ReasignaLineasDeActaYOC`.
 - [x] Aprobar la v3 también mueve las líneas que seguían en la v1. Prueba: `AprobarV3_ReasignaLineasQueSeguianEnV1`.
 - [x] Los datos ya aprobados se reasignan sin volver a aprobar. Migración `ReasignarLineasVersionesCerradas` y prueba `DatosPrevios_LineaEnV1ConV2Aprobada_SeReasignaYSuma`.
+- [x] Ninguna línea aprobada desaparece del seguimiento aunque no se haya podido reasignar. Pruebas: `LineaNoReasignada_EnItemOrigen_SumaEnItemVigente`, `LineaNoReasignada_SinDestino_SumaEnRetirados`. El diagnóstico `LineasSinReasignar_ListaSoloVersionesCerradas` y el aviso de `seguimientoTotales.test.ts`.
 - [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend -Frontend`.

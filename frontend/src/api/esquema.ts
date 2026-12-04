@@ -5324,6 +5324,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/presupuestos/{id}/lineas-sin-reasignar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LineaSinReasignarDto"][];
+                        "application/json": components["schemas"]["LineaSinReasignarDto"][];
+                        "text/json": components["schemas"]["LineaSinReasignarDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presupuestos/{id}/seguimiento": {
         parameters: {
             query?: never;
@@ -8016,6 +8055,23 @@ export interface components {
             cantidadRechazada: number;
             motivoRechazo: components["schemas"]["MotivoRechazoRecepcion"];
             observacion?: string | null;
+        };
+        LineaSinReasignarDto: {
+            tipo: string;
+            /** Format: int32 */
+            lineaId: number;
+            /** Format: int32 */
+            documentoId: number;
+            /** Format: int32 */
+            presupuestoItemId: number;
+            codigo: string;
+            descripcion: string;
+            /** Format: int32 */
+            version: number;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            valor: number;
         };
         LoginMovilSolicitud: {
             usuario: string;

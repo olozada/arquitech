@@ -314,6 +314,111 @@ public class SeguimientoPresupuestoTests
         Assert.True(otraVez.Aprobado);
     }
 
+    [Fact]
+    public async Task LineaNoReasignada_EnItemOrigen_SumaEnItemVigente()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra origen" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var creado = await servicio.CrearAsync(Presupuesto(obra.Id, unidad.Id, "V1"), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var itemV1 = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == creado.Valor.Id);
+        await LineaAprobadaAsync(contexto, obra.Id, itemV1.ConceptoId!.Value, itemV1.Id, 80);
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        contexto.ChangeTracker.Clear();
+        var linea = await contexto.ActaDetalles.SingleAsync();
+        linea.PresupuestoItemId = itemV1.Id;
+        await contexto.SaveChangesAsync();
+
+        var seguimiento = await servicio.SeguimientoAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(80m, seguimiento.Valor!.Ejecutado);
+        Assert.Equal(80m, seguimiento.Valor.Items.Single(item => item.Codigo == "1.01").ValorEjecutado);
+        Assert.Empty(seguimiento.Valor.Retirados);
+    }
+
+    [Fact]
+    public async Task LineaNoReasignada_SinDestino_SumaEnRetirados()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra retirada" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var solicitud = Presupuesto(obra.Id, unidad.Id, "V1");
+        solicitud.Capitulos[0].Items.Add(new ItemPresupuestoSolicitud
+        {
+            Codigo = "1.02",
+            Descripcion = "Retirado",
+            Unidad = "m2",
+            UnidadMedidaId = unidad.Id,
+            Cantidad = 2,
+            ValorMaterialUnitario = 10
+        });
+        var creado = await servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var retirado = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == creado.Valor.Id && item.Codigo == "1.02");
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var quitar = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == copia.Valor!.Id && item.Codigo == "1.02");
+        contexto.Remove(quitar);
+        await contexto.SaveChangesAsync();
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await LineaAprobadaAsync(contexto, obra.Id, retirado.ConceptoId!.Value, retirado.Id, 40);
+
+        var seguimiento = await servicio.SeguimientoAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(40m, seguimiento.Valor!.Ejecutado);
+        Assert.Equal(40m, Assert.Single(seguimiento.Valor.Retirados).ValorEjecutado);
+        Assert.Equal(0m, seguimiento.Valor.Items.Single(item => item.Codigo == "1.01").ValorEjecutado);
+    }
+
+    private static async Task LineaAprobadaAsync(ArquitectosDbContext contexto, int obraId, int conceptoId, int itemId, decimal precio)
+    {
+        if (!await contexto.Arquitectos.AnyAsync())
+        {
+            contexto.AddRange(new Arquitecto { Nombre = "Arq" }, new Revisor { Nombre = "Rev" }, new Contratista { Nombre = "Con" });
+            await contexto.SaveChangesAsync();
+        }
+
+        contexto.Actas.Add(new Acta
+        {
+            FechaInicial = new DateOnly(2026, 5, 1),
+            FechaFinal = new DateOnly(2026, 5, 8),
+            ArquitectoId = contexto.Arquitectos.Select(fila => fila.Id).First(),
+            RevisorId = contexto.Revisores.Select(fila => fila.Id).First(),
+            ContratistaId = contexto.Contratistas.Select(fila => fila.Id).First(),
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new ActaDetalle
+                {
+                    ConstruccionId = obraId,
+                    ConceptoId = conceptoId,
+                    PresupuestoItemId = itemId,
+                    Cantidad = 1,
+                    Precio = precio,
+                    Descripcion = "Ejecutado",
+                    TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+                    Aprobado = true
+                }
+            ]
+        });
+        await contexto.SaveChangesAsync();
+    }
+
     private static PresupuestoSolicitud Presupuesto(int obraId, int unidadId, string nombre) => new()
     {
         ConstruccionId = obraId,

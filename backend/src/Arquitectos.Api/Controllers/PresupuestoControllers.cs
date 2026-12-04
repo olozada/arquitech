@@ -309,7 +309,7 @@ public sealed class PresupuestosController : ControllerBase
 
     [Authorize(Policy = Politicas.SoloAdministrador)]
     [HttpPatch("{id:int}/items/{itemId:int}")]
-  [ProducesResponseType(typeof(ParchePresupuestoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ParchePresupuestoDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> ParchearItem(int id, int itemId, ItemParcheSolicitud solicitud, CancellationToken cancellationToken) =>
         ResultadoHttp.Traducir(this, await _servicio.ParchearItemAsync(id, itemId, solicitud, Usuario(), cancellationToken));
 
@@ -355,6 +355,12 @@ public sealed class PresupuestosController : ControllerBase
     [HttpPost("{id:int}/cerrar")]
     public async Task<IActionResult> Cerrar(int id, CancellationToken cancellationToken) =>
         ResultadoHttp.Traducir(this, await _servicio.CerrarAsync(id, Usuario(), cancellationToken));
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpGet("{id:int}/lineas-sin-reasignar")]
+    [ProducesResponseType(typeof(IReadOnlyList<LineaSinReasignarDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> LineasSinReasignar(int id, CancellationToken cancellationToken) =>
+        ResultadoHttp.Traducir(this, await _servicio.LineasSinReasignarAsync(id, Usuario(), cancellationToken));
 
     [HttpGet("{id:int}/seguimiento")]
     [ProducesResponseType(typeof(SeguimientoDto), StatusCodes.Status200OK)]

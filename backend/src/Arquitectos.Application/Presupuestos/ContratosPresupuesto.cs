@@ -450,6 +450,17 @@ public sealed record SeguimientoFilaDto(
 
 public sealed record PuntoEjecucionDto(int Anio, int Mes, decimal Ejecutado, decimal Acumulado);
 
+public sealed record LineaSinReasignarDto(
+    string Tipo,
+    int LineaId,
+    int DocumentoId,
+    int PresupuestoItemId,
+    string Codigo,
+    string Descripcion,
+    int Version,
+    decimal Cantidad,
+    decimal Valor);
+
 public sealed record SeguimientoDto(
     int PresupuestoId,
     string Construccion,
@@ -670,6 +681,8 @@ public interface IPresupuestoServicio
     Task<ResultadoOperacion<PresupuestoDetalleDto>> CerrarAsync(int id, int usuarioId, CancellationToken cancellationToken);
 
     Task<ResultadoOperacion<SeguimientoDto>> SeguimientoAsync(int id, int usuarioId, CancellationToken cancellationToken);
+
+    Task<ResultadoOperacion<IReadOnlyList<LineaSinReasignarDto>>> LineasSinReasignarAsync(int id, int usuarioId, CancellationToken cancellationToken);
 
     Task<ResultadoOperacion<byte[]>> ExcelAsync(int id, int usuarioId, CancellationToken cancellationToken);
 

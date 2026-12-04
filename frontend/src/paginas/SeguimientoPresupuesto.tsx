@@ -6,7 +6,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { cliente } from '../api/cliente'
 import type { Seguimiento } from '../api/presupuesto'
 import { dinero as formatoDinero } from '../actas/formato'
-import { tituloEjecutadoRetirado, totalEjecutadoVisible } from './seguimientoTotales'
+import { textoAvisoLineasSinReasignar, tituloEjecutadoRetirado, totalEjecutadoVisible, type LineaSinReasignarVisible } from './seguimientoTotales'
 
 function dinero(valor: number) {
   return formatoDinero(valor, 2)
@@ -20,6 +20,13 @@ export function SeguimientoPresupuesto() {
     enabled: presupuestoId > 0,
     queryFn: async () => (await cliente.get<Seguimiento>(`/api/presupuestos/${presupuestoId}/seguimiento`)).data,
   })
+  const diagnostico = useQuery({
+    queryKey: ['lineas-sin-reasignar', presupuestoId],
+    enabled: presupuestoId > 0,
+    retry: false,
+    queryFn: async () => (await cliente.get<LineaSinReasignarVisible[]>(`/api/presupuestos/${presupuestoId}/lineas-sin-reasignar`)).data,
+  })
+  const aviso = textoAvisoLineasSinReasignar(diagnostico.data ?? [])
   const datos = consulta.data
   const items = useMemo(
     () => (datos?.items ?? []).filter((item) => capituloId === 0 || item.capituloId === capituloId),
@@ -39,6 +46,7 @@ export function SeguimientoPresupuesto() {
         <h1 className="mb-0">Seguimiento · {datos.construccion}</h1>
         <Link to={`/presupuestos/${presupuestoId}`}>Volver al presupuesto</Link>
       </div>
+      {aviso && <p className="catalogo-panel mb-3">{aviso}</p>}
       <div className="catalogo-panel mb-3">
         <p>Presupuestado {dinero(datos.resumen.total)}</p>
         <p>Ejecutado {dinero(totalEjecutadoVisible(datos.items, datos.retirados))} · Proyección al cierre {dinero(datos.proyeccion)}</p>

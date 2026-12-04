@@ -1,3 +1,4 @@
+using Arquitectos.Application.Presupuestos;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,53 @@ internal static class ReasignacionLineasPresupuesto
         }
 
         return mapa;
+    }
+
+    public static async Task<IReadOnlyList<LineaSinReasignarDto>> LineasSinReasignarAsync(
+        ArquitectosDbContext contexto,
+        int obraId,
+        CancellationToken cancellationToken)
+    {
+        var hayAprobado = await contexto.Presupuestos.AsNoTracking()
+            .AnyAsync(presupuesto => presupuesto.ConstruccionId == obraId && presupuesto.Estado == EstadoPresupuesto.Aprobado, cancellationToken);
+        if (!hayAprobado)
+        {
+            return [];
+        }
+
+        var actas = await contexto.ActaDetalles.AsNoTracking()
+            .Where(detalle => detalle.ConstruccionId == obraId
+                && detalle.PresupuestoItemId != null
+                && detalle.PresupuestoItem!.Capitulo.Presupuesto.ConstruccionId == obraId
+                && detalle.PresupuestoItem.Capitulo.Presupuesto.Estado == EstadoPresupuesto.Cerrado)
+            .Select(detalle => new LineaSinReasignarDto(
+                "Acta",
+                detalle.Id,
+                detalle.NumeroActa,
+                detalle.PresupuestoItemId!.Value,
+                detalle.PresupuestoItem!.Codigo,
+                detalle.PresupuestoItem!.Descripcion,
+                detalle.PresupuestoItem!.Capitulo.Presupuesto.Version,
+                detalle.Cantidad,
+                detalle.Subtotal))
+            .ToListAsync(cancellationToken);
+        var ordenes = await contexto.OrdenCompraDetalles.AsNoTracking()
+            .Where(detalle => detalle.ConstruccionId == obraId
+                && detalle.PresupuestoItemId != null
+                && detalle.PresupuestoItem!.Capitulo.Presupuesto.ConstruccionId == obraId
+                && detalle.PresupuestoItem.Capitulo.Presupuesto.Estado == EstadoPresupuesto.Cerrado)
+            .Select(detalle => new LineaSinReasignarDto(
+                "OrdenCompra",
+                detalle.Id,
+                detalle.OrdenCompraId,
+                detalle.PresupuestoItemId!.Value,
+                detalle.PresupuestoItem!.Codigo,
+                detalle.PresupuestoItem!.Descripcion,
+                detalle.PresupuestoItem!.Capitulo.Presupuesto.Version,
+                detalle.Cantidad,
+                detalle.Subtotal))
+            .ToListAsync(cancellationToken);
+        return actas.Concat(ordenes).OrderBy(linea => linea.Tipo).ThenBy(linea => linea.LineaId).ToList();
     }
 
     public static async Task<(int Actas, int Ordenes)> AplicarAsync(
