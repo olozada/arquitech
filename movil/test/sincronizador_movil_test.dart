@@ -413,4 +413,75 @@ void main() {
     await base.cerrar();
     await pendientesDb.cerrar();
   });
+
+  test(
+    'rechazo por justificación queda en Pendientes con el mensaje del servidor',
+    () async {
+      final carpeta = await carpetaPrueba('sync-justificacion');
+      addTearDown(() => borrarCarpeta(carpeta));
+      final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+      final base = await baseConEsquema(ruta);
+      await sembrar(base);
+      final cola = ColaMovil(uuid: const Uuid());
+      const mensaje =
+          'El precio supera la referencia en 25,0 %. Indique la justificación.';
+      await cola.agregarLinea(
+        base: base,
+        numeroActa: 120,
+        tipoUsuarioId: 3,
+        linea: const LineaSincronizacion(
+          construccionId: 7,
+          conceptoId: 1,
+          cantidad: '1.0000',
+          precio: '100.00',
+          descripcion: 'Sobre la referencia',
+          justificacionPrecio: 'Corta',
+        ),
+        creadaEn: DateTime.utc(2026, 12, 4, 15),
+      );
+      final payload = await base.consultar(
+        "SELECT payload_json FROM outbox WHERE tipo = 'AgregarLinea'",
+      );
+      expect(
+        payload.single['payload_json'],
+        contains('"justificacionPrecio":"Corta"'),
+      );
+      final idOp = (await cola.listarPendientes(base)).first.idOperacion;
+      final pendientesDb = PendientesDb(
+        abrir: AbrirFfi(),
+        ruta: () async => '${carpeta.path}${Platform.pathSeparator}p.sqlite',
+      );
+      await pendientesDb.abrirDb(null);
+      final sincronizador = SincronizadorMovil(
+        cliente: _ClienteSincronizar(
+          RespuestaSincronizacion(
+            requiereNuevoPaquete: false,
+            resultados: [
+              ResultadoOperacion(
+                idOperacion: idOp,
+                estado: 'Rechazada',
+                mensaje: mensaje,
+              ),
+            ],
+          ),
+        ),
+        cola: cola,
+        pendientes: pendientesDb,
+        configuracion: const ConfiguracionApp(
+          urlApi: 'http://localhost',
+          versionApp: '1.3.0',
+          buildApp: '4',
+        ),
+      );
+      await sincronizador.subirLote(base: base, token: 't', dispositivoId: 'd');
+      expect(await cola.pendientes(base), 0);
+      expect((await pendientesDb.listar()).single.mensaje, mensaje);
+      final linea = await base.consultar(
+        "SELECT justificacion_precio FROM acta_detalles WHERE descripcion = 'Sobre la referencia'",
+      );
+      expect(linea.single['justificacion_precio'], 'Corta');
+      await base.cerrar();
+      await pendientesDb.cerrar();
+    },
+  );
 }

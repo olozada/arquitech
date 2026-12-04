@@ -21,6 +21,8 @@ abstract final class Mensajes {
   static const unidad = 'Debe seleccionar la unidad de medida del ítem.';
   static const cantidad = 'Debe indicar la cantidad del ítem.';
   static const precio = 'Debe indicar el precio del ítem.';
+  static const justificacionLarga =
+      'La justificación no puede superar 300 caracteres.';
   static const descripcion = 'Debe indicar la descripción del ítem.';
   static const descripcionLarga =
       'La descripción no puede superar 500 caracteres.';

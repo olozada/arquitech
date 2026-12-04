@@ -46,6 +46,18 @@ mixin ControladorConsultas on ControladorBase {
   Future<List<InsumoOpcion>> buscarInsumos(String texto) =>
       _consultas.buscarInsumos(texto);
 
+  Future<ReferenciaLocal?> referenciaPrecio({
+    required int construccionId,
+    required int conceptoId,
+    int? insumoId,
+    int? presupuestoItemId,
+  }) => _consultas.referenciaPrecio(
+    construccionId: construccionId,
+    conceptoId: conceptoId,
+    insumoId: insumoId,
+    presupuestoItemId: presupuestoItemId,
+  );
+
   Future<List<ResumenCola>> listarCola() async {
     final base = await _base();
     if (base == null) {

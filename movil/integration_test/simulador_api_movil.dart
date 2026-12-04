@@ -155,8 +155,8 @@ INSERT INTO acta_detalles (
       '''
 INSERT INTO acta_detalles (
   local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, cantidad, precio, subtotal,
-  descripcion, tipo_usuario_id, aprobado, row_version, estado_local
-) VALUES (?, 501, ?, 120, ?, ?, ?, ?, ?, ?, 3, 1, 'SYN-501', 'sincronizado')
+  descripcion, tipo_usuario_id, aprobado, justificacion_precio, row_version, estado_local
+) VALUES (?, 501, ?, 120, ?, ?, ?, ?, ?, ?, 3, 1, ?, 'SYN-501', 'sincronizado')
 ''',
       [
         idCliente,
@@ -167,6 +167,7 @@ INSERT INTO acta_detalles (
         linea.precio,
         subtotal,
         linea.descripcion,
+        linea.justificacionNormalizada,
       ],
     );
     await db.cerrar();

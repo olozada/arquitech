@@ -16,7 +16,8 @@
         "conceptoId": 2,
         "cantidad": "1.5000",
         "precio": "25.00",
-        "descripcion": "Muro revisado de nuevo"
+        "descripcion": "Muro revisado de nuevo",
+        "justificacionPrecio": "El proveedor subió el precio"
       }
     }
   ]

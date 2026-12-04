@@ -8,6 +8,7 @@ class LineaSincronizacion {
     required this.cantidad,
     required this.precio,
     required this.descripcion,
+    this.justificacionPrecio,
   });
 
   final int construccionId;
@@ -18,6 +19,15 @@ class LineaSincronizacion {
   final String cantidad;
   final String precio;
   final String descripcion;
+  final String? justificacionPrecio;
+
+  String? get justificacionNormalizada {
+    final texto = justificacionPrecio?.trim();
+    if (texto == null || texto.isEmpty) {
+      return null;
+    }
+    return texto;
+  }
 
   Map<String, Object?> aJson() => {
     'construccionId': construccionId,
@@ -28,6 +38,8 @@ class LineaSincronizacion {
     'cantidad': cantidad,
     'precio': precio,
     'descripcion': descripcion,
+    if (justificacionNormalizada != null)
+      'justificacionPrecio': justificacionNormalizada,
   };
 
   factory LineaSincronizacion.desdeJson(Map<String, Object?> mapa) {
@@ -40,6 +52,7 @@ class LineaSincronizacion {
       cantidad: mapa['cantidad']?.toString() ?? '0',
       precio: mapa['precio']?.toString() ?? '0',
       descripcion: mapa['descripcion']?.toString() ?? '',
+      justificacionPrecio: _textoOpcional(mapa['justificacionPrecio']),
     );
   }
 
@@ -51,6 +64,14 @@ class LineaSincronizacion {
       return null;
     }
     return valor is int ? valor : int.tryParse(valor.toString());
+  }
+
+  static String? _textoOpcional(Object? valor) {
+    final texto = valor?.toString().trim();
+    if (texto == null || texto.isEmpty) {
+      return null;
+    }
+    return texto;
   }
 }
 

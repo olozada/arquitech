@@ -28,8 +28,8 @@ mixin ColaMovilLineas on ColaBase {
 INSERT INTO acta_detalles (
   local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, unidad_medida_id,
   insumo_id, presupuesto_item_id, cantidad, precio, subtotal, descripcion, tipo_usuario_id,
-  aprobado, row_version, estado_local
-) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'nuevo')
+  aprobado, justificacion_precio, row_version, estado_local
+) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, 'nuevo')
 ''',
         [
           localId,
@@ -45,6 +45,7 @@ INSERT INTO acta_detalles (
           subtotal,
           linea.descripcion.trim(),
           tipoUsuarioId,
+          linea.justificacionNormalizada,
         ],
       );
       await _insertarOutbox(
@@ -63,6 +64,7 @@ INSERT INTO acta_detalles (
             cantidad: cantidad,
             precio: precio,
             descripcion: linea.descripcion.trim(),
+            justificacionPrecio: linea.justificacionNormalizada,
           ).aJson(),
         },
         creadaEn: creadaEn,
@@ -112,6 +114,7 @@ FROM acta_detalles WHERE local_id = ?
         cantidad: cantidad,
         precio: precio,
         descripcion: linea.descripcion.trim(),
+        justificacionPrecio: linea.justificacionNormalizada,
       );
       final reabre =
           estado != 'nuevo' &&
@@ -136,6 +139,7 @@ FROM acta_detalles WHERE local_id = ?
         '''
 UPDATE acta_detalles SET construccion_id = ?, concepto_id = ?, unidad_medida_id = ?, insumo_id = ?,
   presupuesto_item_id = ?, cantidad = ?, precio = ?, subtotal = ?, descripcion = ?,
+  justificacion_precio = ?,
   aprobado = CASE WHEN ? THEN NULL ELSE aprobado END,
   estado_local = CASE WHEN estado_local = 'nuevo' THEN 'nuevo' ELSE 'modificado' END
 WHERE local_id = ?
@@ -150,6 +154,7 @@ WHERE local_id = ?
           precio,
           subtotal,
           linea.descripcion.trim(),
+          linea.justificacionNormalizada,
           reabre ? 1 : 0,
           localId,
         ],

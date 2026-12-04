@@ -29,7 +29,7 @@ WHERE a.numero_acta = ?
       '''
 SELECT d.local_id, d.construccion_id, d.concepto_id, d.unidad_medida_id, d.insumo_id,
        d.presupuesto_item_id, d.tipo_usuario_id, d.cantidad, d.precio, d.subtotal,
-       d.descripcion, d.aprobado, d.estado_local,
+       d.descripcion, d.aprobado, d.justificacion_precio, d.estado_local,
        COALESCE(c.descripcion, '') AS construccion,
        COALESCE(t.nombre, '') AS perfil
 FROM acta_detalles d
@@ -43,6 +43,7 @@ ORDER BY c.descripcion, d.local_id
     var total = Decimal.zero;
     var pendiente = Decimal.zero;
     final visibles = <LineaDetalle>[];
+    final referencias = await _filasReferencia();
     for (final fila in lineas) {
       final subtotal = Decimal.parse(_texto(fila['subtotal']));
       final aprobado = _estadoAprobado(fila['aprobado']);
@@ -51,6 +52,18 @@ ORDER BY c.descripcion, d.local_id
       } else if (aprobado == null) {
         pendiente += subtotal;
       }
+      final referencia = _elegirReferencia(
+        referencias,
+        construccionId: _entero(fila['construccion_id']),
+        conceptoId: _entero(fila['concepto_id']),
+        insumoId: _opcional(fila['insumo_id']),
+        presupuestoItemId: _opcional(fila['presupuesto_item_id']),
+      );
+      final evaluacion = evaluarReferencia(
+        precioTexto: _texto(fila['precio']),
+        referencia: referencia,
+      );
+      final justificacion = fila['justificacion_precio']?.toString().trim();
       visibles.add(
         LineaDetalle(
           localId: _texto(fila['local_id']),
@@ -68,6 +81,10 @@ ORDER BY c.descripcion, d.local_id
           unidadMedidaId: _opcional(fila['unidad_medida_id']),
           insumoId: _opcional(fila['insumo_id']),
           presupuestoItemId: _opcional(fila['presupuesto_item_id']),
+          justificacionPrecio: justificacion == null || justificacion.isEmpty
+              ? null
+              : justificacion,
+          superaReferencia: evaluacion?.supera ?? false,
         ),
       );
     }
@@ -89,4 +106,94 @@ ORDER BY c.descripcion, d.local_id
       lineas: visibles,
     );
   }
+
+  /// Primero por ítem de presupuesto. Si no hay fila, por construcción,
+  /// concepto e insumo. El insumo nulo también es parte de la clave.
+  /// Una sola lectura: el detalle no consulta por cada línea.
+  Future<ReferenciaLocal?> referenciaPrecio({
+    required int construccionId,
+    required int conceptoId,
+    int? insumoId,
+    int? presupuestoItemId,
+  }) async {
+    return _elegirReferencia(
+      await _filasReferencia(),
+      construccionId: construccionId,
+      conceptoId: conceptoId,
+      insumoId: insumoId,
+      presupuestoItemId: presupuestoItemId,
+    );
+  }
+
+  Future<List<_FilaReferencia>> _filasReferencia() async {
+    final filas = await base.consultar('''
+SELECT construccion_id, concepto_id, insumo_id, presupuesto_item_id, referencia, umbral_pct
+FROM referencias_precio
+''');
+    final resultado = <_FilaReferencia>[];
+    for (final fila in filas) {
+      final referencia = Decimal.tryParse(_texto(fila['referencia']));
+      final umbral = Decimal.tryParse(_texto(fila['umbral_pct']));
+      if (referencia == null || umbral == null) {
+        continue;
+      }
+      resultado.add(
+        _FilaReferencia(
+          construccionId: _entero(fila['construccion_id']),
+          conceptoId: _entero(fila['concepto_id']),
+          insumoId: _opcional(fila['insumo_id']),
+          presupuestoItemId: _opcional(fila['presupuesto_item_id']),
+          valor: ReferenciaLocal(referencia: referencia, umbralPct: umbral),
+        ),
+      );
+    }
+    return resultado;
+  }
+
+  ReferenciaLocal? _elegirReferencia(
+    List<_FilaReferencia> filas, {
+    required int construccionId,
+    required int conceptoId,
+    int? insumoId,
+    int? presupuestoItemId,
+  }) {
+    if (presupuestoItemId != null && presupuestoItemId > 0) {
+      for (final fila in filas) {
+        if (fila.presupuestoItemId == presupuestoItemId) {
+          return fila.valor;
+        }
+      }
+    }
+    _FilaReferencia? generica;
+    _FilaReferencia? especifica;
+    for (final fila in filas) {
+      if (fila.construccionId != construccionId ||
+          fila.conceptoId != conceptoId ||
+          fila.insumoId != insumoId) {
+        continue;
+      }
+      if (fila.presupuestoItemId == null) {
+        generica ??= fila;
+      } else {
+        especifica ??= fila;
+      }
+    }
+    return (generica ?? especifica)?.valor;
+  }
+}
+
+class _FilaReferencia {
+  const _FilaReferencia({
+    required this.construccionId,
+    required this.conceptoId,
+    required this.insumoId,
+    required this.presupuestoItemId,
+    required this.valor,
+  });
+
+  final int construccionId;
+  final int conceptoId;
+  final int? insumoId;
+  final int? presupuestoItemId;
+  final ReferenciaLocal valor;
 }

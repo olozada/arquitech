@@ -70,14 +70,14 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
       return;
     }
     final localId = registro.localId;
-    if (registro.tipo == 'AgregarLinea' || localId == null) {
+    if (localId != null) {
       await context.push(
-        '/actas/${registro.numeroActa}/linea/nueva',
+        '/actas/${registro.numeroActa}/linea/$localId',
         extra: linea,
       );
     } else {
       await context.push(
-        '/actas/${registro.numeroActa}/linea/$localId',
+        '/actas/${registro.numeroActa}/linea/nueva',
         extra: linea,
       );
     }

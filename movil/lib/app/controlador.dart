@@ -8,6 +8,7 @@ import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/actas/etapa_acta.dart';
+import '../core/actas/referencia_precio.dart';
 import '../core/api/cliente_movil.dart';
 import '../core/api/errores.dart';
 import '../core/db/base_local.dart';

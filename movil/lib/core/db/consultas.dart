@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import '../actas/etapa_acta.dart';
+import '../actas/referencia_precio.dart';
 import 'base_local.dart';
 
 part 'consultas_actas.dart';
@@ -77,6 +78,8 @@ class LineaDetalle {
     this.unidadMedidaId,
     this.insumoId,
     this.presupuestoItemId,
+    this.justificacionPrecio,
+    this.superaReferencia = false,
   });
 
   final String localId;
@@ -94,6 +97,8 @@ class LineaDetalle {
   final int? unidadMedidaId;
   final int? insumoId;
   final int? presupuestoItemId;
+  final String? justificacionPrecio;
+  final bool superaReferencia;
 }
 
 class OpcionCatalogo {

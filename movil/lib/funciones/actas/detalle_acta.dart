@@ -405,6 +405,7 @@ class _Linea extends StatelessWidget {
         cantidad: linea.cantidad,
         precio: linea.precio,
         descripcion: linea.descripcion,
+        justificacionPrecio: linea.justificacionPrecio,
       ),
     );
     await onActualizado?.call();
@@ -487,6 +488,35 @@ class _Linea extends StatelessWidget {
                 color: esquema.onSurfaceVariant,
               ),
             ),
+            if (linea.superaReferencia) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    key: Key('supera-${linea.localId}'),
+                    size: 18,
+                    color: esquema.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Supera la referencia',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: esquema.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (acciones.esRevisor() && linea.justificacionPrecio != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                linea.justificacionPrecio!,
+                key: Key('justificacion-${linea.localId}'),
+                style: tema.textTheme.bodyMedium,
+              ),
+            ],
             if (esRevisor) ...[
               const SizedBox(height: 8),
               // Un solo nodo de accesibilidad: el lector dice «Aprobar» y el

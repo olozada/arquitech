@@ -236,7 +236,7 @@ WHERE local_id = ?
       '''
 UPDATE acta_detalles SET id = ?, construccion_id = ?, concepto_id = ?, unidad_medida_id = ?, insumo_id = ?,
   presupuesto_item_id = ?, cantidad = ?, precio = ?, subtotal = ?, descripcion = ?, tipo_usuario_id = ?,
-  aprobado = ?, row_version = ?, estado_local = 'sincronizado'
+  aprobado = ?, justificacion_precio = ?, row_version = ?, estado_local = 'sincronizado'
 WHERE local_id = ?
 ''',
       [
@@ -256,6 +256,7 @@ WHERE local_id = ?
             : linea['aprobado'] == true
             ? 1
             : 0,
+        linea['justificacionPrecio'],
         linea['rowVersion'],
         localId,
       ],

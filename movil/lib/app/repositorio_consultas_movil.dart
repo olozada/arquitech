@@ -1,3 +1,4 @@
+import '../core/actas/referencia_precio.dart';
 import '../core/db/base_local.dart';
 import '../core/db/consultas.dart';
 
@@ -62,5 +63,20 @@ class RepositorioConsultasMovil {
   Future<List<InsumoOpcion>> buscarInsumos(String texto) async {
     final consultas = _consultas(await _base());
     return consultas == null ? const [] : consultas.buscarInsumos(texto);
+  }
+
+  Future<ReferenciaLocal?> referenciaPrecio({
+    required int construccionId,
+    required int conceptoId,
+    int? insumoId,
+    int? presupuestoItemId,
+  }) async {
+    final consultas = _consultas(await _base());
+    return consultas?.referenciaPrecio(
+      construccionId: construccionId,
+      conceptoId: conceptoId,
+      insumoId: insumoId,
+      presupuestoItemId: presupuestoItemId,
+    );
   }
 }

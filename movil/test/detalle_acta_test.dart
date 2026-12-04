@@ -359,6 +359,51 @@ void main() {
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
   });
+
+  testWidgets('el ícono de sobreprecio y la justificación del revisor', (
+    tester,
+  ) async {
+    final sobrePrecio = LineaDetalle(
+      localId: 's9',
+      construccionId: 7,
+      construccion: 'Cimentación',
+      conceptoId: 1,
+      tipoUsuarioId: 3,
+      perfil: 'Contratista',
+      descripcion: 'Acero',
+      cantidad: '1.0000',
+      precio: '200.00',
+      subtotal: '200.00',
+      aprobado: null,
+      estadoLocal: 'sincronizado',
+      superaReferencia: true,
+      justificacionPrecio: 'El proveedor subió el precio',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _Revisor(),
+          detalle: _detalle(etapa: EtapaActa.enRevision, lineas: [sobrePrecio]),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('supera-s9')), findsOneWidget);
+    expect(find.text('El proveedor subió el precio'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _SinAcciones(),
+          detalle: _detalle(lineas: [sobrePrecio]),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('supera-s9')), findsOneWidget);
+    expect(find.text('El proveedor subió el precio'), findsNothing);
+  });
 }
 
 class _Revisor extends _SinAcciones {

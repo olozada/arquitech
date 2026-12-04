@@ -76,5 +76,51 @@ void main() {
       Map<String, Object?>.from(operacion['linea']! as Map),
     );
     expect(linea.precio, '25.00');
+    expect(linea.justificacionPrecio, 'El proveedor subió el precio');
+    expect(
+      linea.aJson()['justificacionPrecio'],
+      'El proveedor subió el precio',
+    );
+  });
+
+  test('el esquema v4 del móvil coincide con el del backend', () {
+    String normalizar(String texto) => texto.replaceAll('\r\n', '\n');
+    final movil = normalizar(
+      File('assets/esquema_movil_v4.sql').readAsStringSync(),
+    );
+    final backend = normalizar(
+      File(
+        '..${Platform.pathSeparator}backend${Platform.pathSeparator}src${Platform.pathSeparator}Arquitectos.Infrastructure${Platform.pathSeparator}Movil${Platform.pathSeparator}esquema_movil_v4.sql',
+      ).readAsStringSync(),
+    );
+    expect(movil, backend);
+    expect(movil, contains('CREATE TABLE referencias_precio'));
+    expect(movil, contains('justificacion_precio TEXT'));
+  });
+
+  test('la solicitud agregar línea v4 lleva la justificación', () {
+    final mapa = jsonDecode(
+      _contrato('sincronizar-solicitud-agregar-linea.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final operacion = Map<String, Object?>.from(
+      (mapa['operaciones'] as List).single as Map,
+    );
+    final linea = LineaSincronizacion.desdeJson(
+      Map<String, Object?>.from(operacion['linea']! as Map),
+    );
+    expect(linea.justificacionPrecio, 'El proveedor subió el precio');
+    final salida = OperacionSalida(
+      idOperacion: operacion['idOperacion'] as String,
+      secuencia: operacion['secuencia'] as int,
+      tipo: operacion['tipo'] as String,
+      numeroActa: operacion['numeroActa'] as int,
+      creadaEn: operacion['creadaEn'] as String,
+      idCliente: operacion['idCliente'] as String?,
+      linea: linea,
+    );
+    final enviada = Map<String, Object?>.from(
+      salida.aSolicitud()['linea']! as Map,
+    );
+    expect(enviada['justificacionPrecio'], 'El proveedor subió el precio');
   });
 }

@@ -194,4 +194,47 @@ void main() {
     final activa = await AbrirFfi().abrir(destino);
     await activa.cerrar();
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('el paquete v4 conserva referencias_precio', () async {
+    final origen = await Directory(
+      '${carpeta.path}${Platform.pathSeparator}origen-ref',
+    ).create();
+    final paquete = await paqueteDePrueba(
+      origen,
+      preparar: (base) async {
+        await base.ejecutar('''
+INSERT INTO referencias_precio (
+  construccion_id, concepto_id, insumo_id, presupuesto_item_id, referencia, umbral_pct
+) VALUES (7, 1, NULL, 44, '140.00', '10')
+''');
+        await base.ejecutar(
+          "UPDATE acta_detalles SET justificacion_precio = 'Motivo del precio' WHERE local_id = 's1'",
+        );
+      },
+    );
+    final destino =
+        '${carpeta.path}${Platform.pathSeparator}arquitectos-ref.sqlite';
+    final archivoGz = await crearArchivoGz(paquete);
+
+    await importador.importar(
+      archivoGz: archivoGz,
+      sha256Esperado: paquete.sha256,
+      clave: 'b' * 64,
+      rutaActiva: destino,
+      operacionesPendientes: 0,
+      versionEsquema: 4,
+    );
+
+    final base = await AbrirFfi().abrir(destino);
+    final referencias = await base.consultar(
+      'SELECT referencia, umbral_pct FROM referencias_precio WHERE presupuesto_item_id = 44',
+    );
+    final linea = await base.consultar(
+      "SELECT justificacion_precio FROM acta_detalles WHERE local_id = 's1'",
+    );
+    expect(referencias.single['referencia'], '140.00');
+    expect(referencias.single['umbral_pct'], '10');
+    expect(linea.single['justificacion_precio'], 'Motivo del precio');
+    await base.cerrar();
+  });
 }

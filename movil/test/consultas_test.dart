@@ -87,4 +87,73 @@ void main() {
     expect(corta, isEmpty);
     await base.cerrar();
   });
+
+  test('la referencia prioriza el ítem y si no la combinación', () async {
+    final base = await baseConEsquema(
+      '${carpeta.path}${Platform.pathSeparator}referencias.sqlite',
+    );
+    await sembrar(base);
+    await base.ejecutar('''
+INSERT INTO referencias_precio (
+  construccion_id, concepto_id, insumo_id, presupuesto_item_id, referencia, umbral_pct
+) VALUES
+  (7, 1, NULL, NULL, '80.00', '10'),
+  (7, 1, NULL, 44, '140.00', '10'),
+  (7, 1, 5, NULL, '90.00', '15'),
+  (7, 2, NULL, NULL, '50.00', '10')
+''');
+    await base.ejecutar(
+      "UPDATE acta_detalles SET justificacion_precio = 'Texto del revisor' WHERE local_id = 's1'",
+    );
+    final consultas = ConsultasLocales(base);
+
+    final porItem = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 1,
+      insumoId: 5,
+      presupuestoItemId: 44,
+    );
+    final porCombinacion = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 1,
+      insumoId: 5,
+    );
+    final itemDesconocido = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 1,
+      insumoId: 5,
+      presupuestoItemId: 99,
+    );
+    final insumoNulo = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 1,
+    );
+    final otroConcepto = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 2,
+    );
+    final insumoDistinto = await consultas.referenciaPrecio(
+      construccionId: 7,
+      conceptoId: 2,
+      insumoId: 5,
+    );
+
+    expect(porItem!.referencia, Decimal.parse('140'));
+    expect(porItem.umbralPct, Decimal.parse('10'));
+    expect(porCombinacion!.referencia, Decimal.parse('90'));
+    expect(itemDesconocido!.referencia, Decimal.parse('90'));
+    expect(insumoNulo!.referencia, Decimal.parse('80'));
+    expect(otroConcepto!.referencia, Decimal.parse('50'));
+    expect(insumoDistinto, isNull);
+    expect(
+      await consultas.referenciaPrecio(construccionId: 7, conceptoId: 9),
+      isNull,
+    );
+
+    final detalle = await consultas.detalleActa(120);
+    final linea = detalle!.lineas.firstWhere((item) => item.localId == 's1');
+    expect(linea.superaReferencia, isTrue);
+    expect(linea.justificacionPrecio, 'Texto del revisor');
+    await base.cerrar();
+  });
 }

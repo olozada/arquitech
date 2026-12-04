@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/aplicacion.dart';
 import '../../app/formulario_adaptable.dart';
 import '../../app/tema.dart';
+import '../../core/actas/referencia_precio.dart';
 import '../../core/db/consultas.dart';
 import '../../core/decimal/dinero.dart';
 import '../../core/errores/mensajes.dart';
@@ -34,6 +34,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   final _descripcion = TextEditingController();
   final _cantidad = TextEditingController();
   final _precio = TextEditingController();
+  final _justificacion = TextEditingController();
   final _insumoBusqueda = TextEditingController();
   List<OpcionCatalogo> _construcciones = const [];
   List<OpcionCatalogo> _conceptos = const [];
@@ -51,6 +52,8 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   int? _unidadMedidaId;
   int? _insumoId;
   int? _presupuestoItemId;
+  ReferenciaLocal? _referencia;
+  var _generacionReferencia = 0;
   var _cargando = true;
   String? _aviso;
 
@@ -74,6 +77,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _descripcion.text = inicial.descripcion;
       _cantidad.text = inicial.cantidad;
       _precio.text = inicial.precio;
+      _justificacion.text = inicial.justificacionPrecio ?? '';
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _cargar());
   }
@@ -83,6 +87,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
     _descripcion.dispose();
     _cantidad.dispose();
     _precio.dispose();
+    _justificacion.dispose();
     _relojInsumo?.cancel();
     _insumoBusqueda.dispose();
     super.dispose();
@@ -114,6 +119,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
     if (_construccionId != null) {
       items = await controlador.itemsPresupuesto(_construccionId!);
     }
+    final referencia = await _leerReferencia();
     if (!mounted) {
       return;
     }
@@ -122,9 +128,38 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _conceptos = conceptos;
       _unidades = unidades;
       _items = items;
+      _referencia = referencia;
       _cargando = false;
     });
   }
+
+  Future<ReferenciaLocal?> _leerReferencia() {
+    final construccionId = _construccionId;
+    final conceptoId = _conceptoId;
+    if (construccionId == null || conceptoId == null) {
+      return Future.value();
+    }
+    return ref
+        .read(controladorProvider)
+        .referenciaPrecio(
+          construccionId: construccionId,
+          conceptoId: conceptoId,
+          insumoId: _insumoId,
+          presupuestoItemId: _presupuestoItemId,
+        );
+  }
+
+  Future<void> _refrescarReferencia() async {
+    final generacion = ++_generacionReferencia;
+    final referencia = await _leerReferencia();
+    if (!mounted || generacion != _generacionReferencia) {
+      return;
+    }
+    setState(() => _referencia = referencia);
+  }
+
+  EvaluacionReferencia? get _evaluacion =>
+      evaluarReferencia(precioTexto: _precio.text, referencia: _referencia);
 
   void _buscarInsumo(String texto) {
     if (_silenciarBusqueda) {
@@ -182,6 +217,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _items = const [];
     });
     if (id == null) {
+      await _refrescarReferencia();
       return;
     }
     final items = await ref.read(controladorProvider).itemsPresupuesto(id);
@@ -189,6 +225,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       return;
     }
     setState(() => _items = items);
+    await _refrescarReferencia();
   }
 
   Future<void> _guardar() async {
@@ -202,6 +239,25 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       return;
     }
     setState(() => _aviso = null);
+    final referencia = await _leerReferencia();
+    if (!mounted) {
+      return;
+    }
+    final evaluacion = evaluarReferencia(
+      precioTexto: _precio.text,
+      referencia: referencia,
+    );
+    final errorJustificacion = errorJustificacionPrecio(
+      evaluacion,
+      _justificacion.text,
+    );
+    if (errorJustificacion != null) {
+      setState(() {
+        _referencia = referencia;
+        _aviso = errorJustificacion;
+      });
+      return;
+    }
     ItemPresupuestoOpcion? item;
     if (_presupuestoItemId != null) {
       for (final candidato in _items) {
@@ -220,6 +276,9 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       cantidad: _cantidad.text.trim().replaceAll(',', '.'),
       precio: _precio.text.trim().replaceAll(',', '.'),
       descripcion: _descripcion.text,
+      justificacionPrecio: _justificacion.text.trim().isEmpty
+          ? null
+          : _justificacion.text.trim(),
     );
     if (controlador.edicionBloqueada) {
       return;
@@ -233,7 +292,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       return;
     }
     if (controlador.aviso == null) {
-      context.pop();
+      Navigator.maybePop(context);
     }
   }
 
@@ -249,6 +308,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _insumoBusqueda.text = insumo.etiqueta;
     });
     _silenciarBusqueda = false;
+    _refrescarReferencia();
   }
 
   void _quitarInsumo() {
@@ -260,6 +320,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _buscandoInsumo = false;
       _consultaInsumo = '';
     });
+    _refrescarReferencia();
   }
 
   Future<void> _elegirItem(int? valor) async {
@@ -285,6 +346,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       }
     });
     _actualizarSubtotal();
+    await _refrescarReferencia();
   }
 
   @override
@@ -305,7 +367,10 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       opciones: [
         for (final opcion in _conceptos) (opcion.id, opcion.descripcion),
       ],
-      onChanged: (valor) => setState(() => _conceptoId = valor),
+      onChanged: (valor) {
+        setState(() => _conceptoId = valor);
+        _refrescarReferencia();
+      },
     );
     // Orden de la maqueta: construcción, ítem (o concepto), unidad, insumo,
     // descripción, cantidad, precio y subtotal.
@@ -414,6 +479,11 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       ],
     );
     final subtotal = _subtotalVisible;
+    final evaluacion = _evaluacion;
+    final errorJustificacion = errorJustificacionPrecio(
+      evaluacion,
+      _justificacion.text,
+    );
     final valores = SeccionFormulario(
       children: [
         FilaAdaptable(
@@ -435,6 +505,39 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
             ),
           ],
         ),
+        if (evaluacion != null) ...[
+          Text(
+            evaluacion.textoReferencia,
+            key: const Key('linea-referencia'),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (evaluacion.textoSupera != null)
+            Text(
+              evaluacion.textoSupera!,
+              key: const Key('linea-supera'),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          if (evaluacion.supera)
+            CampoEtiquetado(
+              etiqueta: 'Justificación',
+              child: TextField(
+                key: const Key('linea-justificacion'),
+                controller: _justificacion,
+                decoration: InputDecoration(
+                  hintText: 'Por qué el precio supera la referencia',
+                  errorText: errorJustificacion,
+                ),
+                minLines: 2,
+                maxLines: 4,
+                maxLength: maximoJustificacionPrecio,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => _actualizarSubtotal(),
+              ),
+            ),
+        ],
         if (subtotal != null) _Subtotal(subtotal),
       ],
     );

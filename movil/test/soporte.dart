@@ -95,7 +95,10 @@ class PaqueteListo {
   final String sha256;
 }
 
-Future<PaqueteListo> paqueteDePrueba(Directory carpeta) async {
+Future<PaqueteListo> paqueteDePrueba(
+  Directory carpeta, {
+  Future<void> Function(BaseLocal base)? preparar,
+}) async {
   final plano = File('${carpeta.path}${Platform.pathSeparator}plano.sqlite');
   final db = await databaseFactoryFfiNoIsolate.openDatabase(plano.path);
   final base = BaseAdaptable(db);
@@ -104,6 +107,9 @@ Future<PaqueteListo> paqueteDePrueba(Directory carpeta) async {
     File('assets/esquema_movil_v4.sql').readAsStringSync(),
   );
   await sembrar(base);
+  if (preparar != null) {
+    await preparar(base);
+  }
   await base.cerrar();
   final bytes = await plano.readAsBytes();
   return PaqueteListo(
