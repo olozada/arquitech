@@ -1,10 +1,5 @@
 # Mejora 07 – Ítem de presupuesto obligatorio en obras con presupuesto
 
-Decisiones:
-
-1. Los campos nuevos del móvil se agregan al esquema v4 existente. No se crea v5 y no cambia `VersionMinimaApp` (sigue 1.3.0).
-2. Una obra tiene presupuesto si tiene un presupuesto con `Estado == Aprobado` y `EsPlantilla == false`.
-
 > Documento para **Cursor**. Alcance: validación de línea de acta y de línea de OC.
 > Objetivo: que lo ejecutado se ligue al presupuesto, y que "no presupuestado" sea una decisión explícita y no un olvido.
 
@@ -65,6 +60,12 @@ C1 y C3: campos nuevos en la línea. Verificar en `GeneradorPaqueteMovil` si el 
 - `ValidadorLineaActa`: obra con presupuesto sin ítem y sin marca → error; con marca sin motivo → error; con motivo → ok; obra sin presupuesto → ok.
 - `ComprasServicioTests.Emitir_LineaSinItemEnObraConPresupuesto_Falla`.
 - `PaqueteMovilTests.Contratista_RecibeItemsSinValores`.
+
+## Decisiones
+
+1. Los campos del móvil van en el esquema v4. No se crea v5 y no cambia `VersionMinimaApp`.
+2. Una obra tiene presupuesto si tiene uno con estado Aprobado y que no es plantilla.
+3. El móvil decide la obligatoriedad con `obras_con_presupuesto`.
 
 ## Criterios de aceptación
 
