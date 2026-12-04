@@ -43,7 +43,7 @@ public string? ComentarioDevolucion { get; set; }
 
 | Acción | Desde | Hacia | Quién | Validación / mensaje |
 | --- | --- | --- | --- | --- |
-| Agregar/editar/eliminar línea | Borrador | — | Autor de la línea | Otra etapa → "El acta está en revisión. No se pueden modificar ítems." |
+| Agregar/editar/eliminar línea | Borrador | — | Autor de la línea | En revisión, Revisada o Cerrada: el aviso de esa etapa más " No se pueden modificar ítems." |
 | Enviar a revisión | Borrador | EnRevision | Arquitecto o contratista del acta, admin | Al menos una línea → "El acta no tiene ítems." |
 | Revisar línea | EnRevision | — | Revisor del acta | Otra etapa → "El acta no está en revisión." |
 | Devolver | EnRevision, Revisada | Borrador | Revisor, admin | Comentario ≥ 10 caracteres |
@@ -99,4 +99,4 @@ Seguir la skill `nuevo-endpoint`. `ActaDto` agrega `Etapa` y `ComentarioDevoluci
 ## Diferencias
 
 - El aviso de la web no es el mismo en todas las etapas. En revisión: «El acta está en revisión». Revisada: «El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla». Cerrada: «El acta está cerrada». En Borrador no hay aviso. El revisor, mientras el acta está en revisión, no lo ve porque ahí aprueba o rechaza. Prueba: `avisoEdicion` en `frontend/src/actas/etapaActa.test.ts`.
-- El mensaje del servidor al rechazar un ítem fuera de Borrador sigue siendo «El acta está en revisión. No se pueden modificar ítems.»
+- El servidor, al rechazar agregar, editar o eliminar un ítem, usa el mismo aviso de la etapa y le agrega « No se pueden modificar ítems.» Constantes `MensajeEnRevision`, `MensajeRevisada` y `MensajeCerrada` en `CrearActaValidador`. Pruebas: `EditarLinea_FueraDeBorrador_Rechazada`, `EditarLinea_ActaRevisadaOCerrada_Rechazada`, `AgregarLinea_ActaEnRevision_Rechazada`, `AgregarLinea_ActaRevisadaOCerrada_Rechazada`.

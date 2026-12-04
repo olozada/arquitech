@@ -199,14 +199,60 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
             await contexto.SaveChangesAsync();
         }
 
-        var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "No entra")));
-        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
-        var resultado = json.RootElement.GetProperty("resultados")[0];
+        try
+        {
+            var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "No entra")));
+            using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+            var resultado = json.RootElement.GetProperty("resultados")[0];
 
-        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
-        Assert.Equal(CrearActaValidador.MensajeCerrada, resultado.GetProperty("mensaje").GetString());
-        respuesta.Dispose();
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
+            Assert.Equal(CrearActaValidador.MensajeEnRevision, resultado.GetProperty("mensaje").GetString());
+            respuesta.Dispose();
+        }
+        finally
+        {
+            await DevolverActaAbiertaABorradorAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(EtapaActa.Revisada, CrearActaValidador.MensajeRevisada)]
+    [InlineData(EtapaActa.Cerrada, CrearActaValidador.MensajeCerrada)]
+    public async Task AgregarLinea_ActaRevisadaOCerrada_Rechazada(EtapaActa etapa, string mensaje)
+    {
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var acta = await contexto.Actas.SingleAsync(item => item.NumeroActa == _actaAbierta);
+            acta.Etapa = etapa;
+            await contexto.SaveChangesAsync();
+        }
+
+        try
+        {
+            var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "No entra")));
+            using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+            var resultado = json.RootElement.GetProperty("resultados")[0];
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
+            Assert.Equal(mensaje, resultado.GetProperty("mensaje").GetString());
+            respuesta.Dispose();
+        }
+        finally
+        {
+            await DevolverActaAbiertaABorradorAsync();
+        }
+    }
+
+    private async Task DevolverActaAbiertaABorradorAsync()
+    {
+        using var alcance = _fabrica.Services.CreateScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+        var acta = await contexto.Actas.SingleAsync(item => item.NumeroActa == _actaAbierta);
+        acta.Etapa = EtapaActa.Borrador;
+        await contexto.SaveChangesAsync();
     }
 
     [Fact]

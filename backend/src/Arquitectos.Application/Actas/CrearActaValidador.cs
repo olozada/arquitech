@@ -1,3 +1,4 @@
+using Arquitectos.Domain.Entidades;
 using FluentValidation;
 
 namespace Arquitectos.Application.Actas;
@@ -42,7 +43,18 @@ public sealed class CrearActaValidador : AbstractValidator<CrearActaSolicitud>
 
     public const string MensajeRevisorAgrega = "El revisor no puede agregar ítems.";
 
-    public const string MensajeCerrada = "El acta está en revisión. No se pueden modificar ítems.";
+    public const string MensajeEnRevision = "El acta está en revisión. No se pueden modificar ítems.";
+
+    public const string MensajeRevisada = "El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla. No se pueden modificar ítems.";
+
+    public const string MensajeCerrada = "El acta está cerrada. No se pueden modificar ítems.";
+
+    public static string MensajeNoModificar(EtapaActa etapa) => etapa switch
+    {
+        EtapaActa.Revisada => MensajeRevisada,
+        EtapaActa.Cerrada => MensajeCerrada,
+        _ => MensajeEnRevision,
+    };
 
     public const string MensajeNoEnRevision = "El acta no está en revisión.";
 

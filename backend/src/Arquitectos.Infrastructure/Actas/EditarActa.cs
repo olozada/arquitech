@@ -60,7 +60,7 @@ public sealed partial class ActaServicio : IActaServicio
 
         if (acta.Etapa != EtapaActa.Borrador)
         {
-            return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeCerrada);
+            return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeNoModificar(acta.Etapa));
         }
 
         if (actor.TipoUsuarioId != PerfilesUsuario.Administrador)

@@ -466,7 +466,7 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal("Solo el administrador puede cerrar o abrir el acta.", intentoAjeno.Mensaje);
         Assert.Equal(CrearActaValidador.MensajeCerrada, bloqueada.Mensaje);
         Assert.Equal(EtapaActa.Revisada, abierta.Valor!.Etapa);
-        Assert.Equal(CrearActaValidador.MensajeCerrada, sigueBloqueada.Mensaje);
+        Assert.Equal(CrearActaValidador.MensajeRevisada, sigueBloqueada.Mensaje);
     }
 
     [Fact]
@@ -481,7 +481,25 @@ public sealed class ActaServicioTests : IDisposable
 
         var editada = await _servicio.ActualizarAsync(numero, solicitud, arquitecto, CancellationToken.None);
 
-        Assert.Equal(CrearActaValidador.MensajeCerrada, editada.Mensaje);
+        Assert.Equal(CrearActaValidador.MensajeEnRevision, editada.Mensaje);
+    }
+
+    [Theory]
+    [InlineData(EtapaActa.Revisada, CrearActaValidador.MensajeRevisada)]
+    [InlineData(EtapaActa.Cerrada, CrearActaValidador.MensajeCerrada)]
+    public async Task EditarLinea_ActaRevisadaOCerrada_Rechazada(EtapaActa etapa, string mensaje)
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var acta = await _context.Actas.Include(item => item.Detalles).SingleAsync(item => item.NumeroActa == numero);
+        acta.Etapa = etapa;
+        await _context.SaveChangesAsync();
+        var solicitud = Solicitud(catalogos);
+        solicitud.Detalles[0].Id = acta.Detalles.Single().Id;
+
+        var editada = await _servicio.ActualizarAsync(numero, solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(mensaje, editada.Mensaje);
     }
 
     [Fact]

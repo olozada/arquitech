@@ -237,7 +237,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             }
             else if (acta.Etapa != EtapaActa.Borrador)
             {
-                return ResultadoActa<LineaAplicadaDto>.Invalido(CrearActaValidador.MensajeCerrada);
+                return ResultadoActa<LineaAplicadaDto>.Invalido(CrearActaValidador.MensajeNoModificar(acta.Etapa));
             }
 
             return await aplicar(acta);
