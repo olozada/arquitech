@@ -104,6 +104,83 @@ public sealed class OperacionesLineaActaTests : IDisposable
     }
 
     [Fact]
+    public async Task EditarPrecio_LineaAprobada_VuelveAPendiente()
+    {
+        var catalogos = await SembrarAsync();
+        var numero = await CrearActaAsync(catalogos);
+        var actor = await UsuarioAsync(PerfilesUsuario.Arquitecto, catalogos);
+        var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
+        var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = await VersionLineaAsync(linea.Id);
+        var aprobada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
+
+        var editada = await _operaciones.EditarAsync(
+            numero, linea.Id, aprobada.Valor!.RowVersion, Linea(catalogos, linea.Descripcion, linea.Cantidad, 150), actor, CancellationToken.None);
+        var detalle = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
+        var auditoria = await _context.Auditorias.SingleAsync(registro =>
+            registro.Accion == AccionAuditoria.Modificar
+            && registro.CambiosJson != null
+            && registro.CambiosJson.Contains("Pendiente"));
+
+        Assert.Equal(EstadoActa.Ok, editada.Estado);
+        Assert.Null(editada.Valor!.Aprobado);
+        Assert.Null(detalle.Aprobado);
+        Assert.Null(detalle.RevisadaPorId);
+        Assert.Null(detalle.RevisadaEn);
+        Assert.Equal(150m, detalle.Precio);
+        Assert.Contains("100", auditoria.CambiosJson);
+        Assert.Contains("150", auditoria.CambiosJson);
+        Assert.Contains("Pendiente", auditoria.CambiosJson);
+    }
+
+    [Fact]
+    public async Task EditarDescripcion_LineaAprobada_SigueAprobada()
+    {
+        var catalogos = await SembrarAsync();
+        var numero = await CrearActaAsync(catalogos);
+        var actor = await UsuarioAsync(PerfilesUsuario.Arquitecto, catalogos);
+        var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
+        var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = await VersionLineaAsync(linea.Id);
+        var aprobada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
+
+        var editada = await _operaciones.EditarAsync(
+            numero, linea.Id, aprobada.Valor!.RowVersion, Linea(catalogos, "Solo el texto", linea.Cantidad, linea.Precio), actor, CancellationToken.None);
+        var detalle = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
+
+        Assert.Equal(EstadoActa.Ok, editada.Estado);
+        Assert.True(editada.Valor!.Aprobado);
+        Assert.True(detalle.Aprobado);
+        Assert.Equal(revisor.UsuarioId, detalle.RevisadaPorId);
+        Assert.Equal("Solo el texto", detalle.Descripcion);
+        Assert.DoesNotContain(
+            await _context.Auditorias.Where(registro => registro.Accion == AccionAuditoria.Modificar).ToListAsync(),
+            registro => registro.CambiosJson != null && registro.CambiosJson.Contains("Pendiente"));
+    }
+
+    [Fact]
+    public async Task EditarLineaRechazada_VuelveAPendiente()
+    {
+        var catalogos = await SembrarAsync();
+        var numero = await CrearActaAsync(catalogos);
+        var actor = await UsuarioAsync(PerfilesUsuario.Arquitecto, catalogos);
+        var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
+        var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = await VersionLineaAsync(linea.Id);
+        var rechazada = await _operaciones.RevisarAsync(numero, linea.Id, version, false, revisor, CancellationToken.None);
+
+        var editada = await _operaciones.EditarAsync(
+            numero, linea.Id, rechazada.Valor!.RowVersion, Linea(catalogos, linea.Descripcion, 4, linea.Precio), actor, CancellationToken.None);
+        var detalle = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
+
+        Assert.Equal(EstadoActa.Ok, editada.Estado);
+        Assert.Null(editada.Valor!.Aprobado);
+        Assert.Null(detalle.Aprobado);
+        Assert.Null(detalle.RevisadaPorId);
+        Assert.Null(detalle.RevisadaEn);
+    }
+
+    [Fact]
     public async Task Solo_el_revisor_aprueba_o_rechaza()
     {
         var catalogos = await SembrarAsync();

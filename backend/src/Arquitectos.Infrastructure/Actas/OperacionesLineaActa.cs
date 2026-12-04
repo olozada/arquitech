@@ -91,6 +91,24 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                 return ResultadoActa<LineaAplicadaDto>.Invalido(error);
             }
 
+            var reabre = detalle.Aprobado is not null && LineaActaMapeo.CambiaValor(detalle, linea);
+            if (reabre)
+            {
+                await _auditoria.RegistrarAsync(
+                    "ActaDetalle",
+                    detalle.Id.ToString(),
+                    AccionAuditoria.Modificar,
+                    actor.UsuarioId,
+                    CambiosAuditoria.Json(
+                        ("Aprobado", EstadoRevisionLinea.Texto(detalle.Aprobado), "Pendiente"),
+                        ("Cantidad", detalle.Cantidad, linea.Cantidad),
+                        ("Precio", detalle.Precio, linea.Precio)),
+                    cancellationToken);
+                detalle.Aprobado = null;
+                detalle.RevisadaPorId = null;
+                detalle.RevisadaEn = null;
+            }
+
             LineaActaMapeo.Copiar(detalle, linea);
             Marcar(acta);
             await _context.SaveChangesAsync(cancellationToken);

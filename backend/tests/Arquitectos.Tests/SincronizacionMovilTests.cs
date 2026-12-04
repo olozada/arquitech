@@ -108,6 +108,42 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EditarLinea_Aprobada_DevuelvePendiente()
+    {
+        var cliente = Guid.NewGuid();
+        var alta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, cliente, "Aprobada luego")));
+        using var creada = await JsonDocument.ParseAsync(await alta.Content.ReadAsStreamAsync());
+        var aplicada = creada.RootElement.GetProperty("resultados")[0];
+        var lineaId = aplicada.GetProperty("lineaId").GetInt32();
+        alta.Dispose();
+        string version;
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var detalle = await contexto.ActaDetalles.SingleAsync(item => item.Id == lineaId);
+            detalle.Aprobado = true;
+            await contexto.SaveChangesAsync();
+            version = Convert.ToBase64String(detalle.RowVersion);
+        }
+
+        var edicion = Operacion("EditarLinea", 1, Guid.NewGuid(), _actaAbierta, cliente, "Aprobada luego");
+        edicion["rowVersionLinea"] = version;
+        edicion["lineaId"] = lineaId;
+        ((Dictionary<string, object?>)edicion["linea"]!)["precio"] = "25.00";
+        var respuesta = await EnviarAsync(Lote(edicion));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("Aplicada", resultado.GetProperty("estado").GetString());
+        Assert.Equal(JsonValueKind.Null, resultado.GetProperty("aprobado").ValueKind);
+        using var comprobacion = _fabrica.Services.CreateScope();
+        var final = comprobacion.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+        Assert.Null((await final.ActaDetalles.SingleAsync(item => item.Id == lineaId)).Aprobado);
+        respuesta.Dispose();
+    }
+
+    [Fact]
     public async Task El_mismo_lote_dos_veces_devuelve_el_mismo_resultado_sin_duplicar()
     {
         var idOperacion = Guid.NewGuid();

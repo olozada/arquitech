@@ -191,8 +191,19 @@ WHERE local_id = ?
     }
     if (fila.tipo == 'EditarLinea' || fila.tipo == 'RevisarLinea') {
       await base.ejecutar(
-        "UPDATE acta_detalles SET row_version = ?, estado_local = 'sincronizado' WHERE local_id = ?",
-        [resultado.rowVersion, localId],
+        '''
+UPDATE acta_detalles SET row_version = ?, aprobado = ?, estado_local = 'sincronizado'
+WHERE local_id = ?
+''',
+        [
+          resultado.rowVersion,
+          resultado.aprobado == null
+              ? null
+              : resultado.aprobado!
+              ? 1
+              : 0,
+          localId,
+        ],
       );
     }
   }

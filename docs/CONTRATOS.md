@@ -105,6 +105,7 @@ test('la operación de recepción se serializa igual que el contrato', () {
 | Cambio | Qué hacer |
 | --- | --- |
 | Campo nuevo opcional en solicitud o respuesta | Agregar al fixture y a ambos modelos. Sin cambio de versión. |
+| `EditarLinea` de una línea ya revisada | La respuesta trae `aprobado: null` (mismo esquema v3). El cliente actualiza el badge con ese valor. |
 | Tipo de operación nuevo | Fixture nuevo. Servidor rechaza con mensaje claro si no lo conoce. |
 | Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/v3/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. |
 

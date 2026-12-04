@@ -163,6 +163,64 @@ void main() {
     await pendientesDb.cerrar();
   });
 
+  test('EditarLinea aplicada deja el badge pendiente', () async {
+    final carpeta = await carpetaPrueba('sync-reabre');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    final cola = ColaMovil(uuid: const Uuid());
+    await cola.editarLinea(
+      base: base,
+      numeroActa: 120,
+      localId: 's1',
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        cantidad: '2.0000',
+        precio: '800.00',
+        descripcion: 'Excavación manual',
+      ),
+      creadaEn: DateTime.utc(2026, 11, 13, 13),
+    );
+    final idOp = (await cola.listarPendientes(base)).first.idOperacion;
+    final pendientesDb = PendientesDb(
+      abrir: AbrirFfi(),
+      ruta: () async => '${carpeta.path}${Platform.pathSeparator}p.sqlite',
+    );
+    await pendientesDb.abrirDb(null);
+    final sincronizador = SincronizadorMovil(
+      cliente: _ClienteSincronizar(
+        RespuestaSincronizacion(
+          requiereNuevoPaquete: false,
+          resultados: [
+            ResultadoOperacion(
+              idOperacion: idOp,
+              estado: 'Aplicada',
+              lineaId: 1,
+              rowVersion: 'DDDD',
+            ),
+          ],
+        ),
+      ),
+      cola: cola,
+      pendientes: pendientesDb,
+      configuracion: const ConfiguracionApp(
+        urlApi: 'http://localhost',
+        versionApp: '1.2.0',
+        buildApp: '3',
+      ),
+    );
+    await sincronizador.subirLote(base: base, token: 't', dispositivoId: 'd');
+    final linea = await base.consultar(
+      "SELECT aprobado, estado_local FROM acta_detalles WHERE local_id = 's1'",
+    );
+    expect(linea.first['aprobado'], isNull);
+    expect(linea.first['estado_local'], 'sincronizado');
+    await base.cerrar();
+    await pendientesDb.cerrar();
+  });
+
   test('Rechazada mueve a operaciones_fallidas', () async {
     final carpeta = await carpetaPrueba('sync-rech');
     addTearDown(() => borrarCarpeta(carpeta));

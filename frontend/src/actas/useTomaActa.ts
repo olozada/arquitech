@@ -13,7 +13,7 @@ import { useCatalogo } from './useCatalogo'
 import { borradorVacio, descartarBorradorActa, leerBorrador, marcaDeActaNueva, useBorradorActa, type LineaBorrador } from './useBorradorActa'
 import type { ActaCreada } from '../api/actas'
 import { avisar, construirLinea, lineaDesdeServidor, validarEncabezado, type ActaGuardada } from './lineaFormulario'
-import { totalesRevision } from './estadoRevision'
+import { reabreRevision, totalesRevision } from './estadoRevision'
 
 export function useTomaActa() {
   const { sesion } = useSesion()
@@ -131,7 +131,14 @@ export function useTomaActa() {
       lineaClave
         ? actual.map((item) =>
             item.clave === lineaClave
-              ? { ...construida, clave: lineaClave, id: item.id, tipoUsuarioId: item.tipoUsuarioId, tipoUsuario: item.tipoUsuario, aprobado: item.aprobado }
+              ? {
+                  ...construida,
+                  clave: lineaClave,
+                  id: item.id,
+                  tipoUsuarioId: item.tipoUsuarioId,
+                  tipoUsuario: item.tipoUsuario,
+                  aprobado: reabreRevision(item, construida) ? null : item.aprobado,
+                }
               : item,
           )
         : [...actual, { ...construida, clave: crypto.randomUUID(), id: null, tipoUsuarioId: tipo.id, tipoUsuario: tipo.nombre }],

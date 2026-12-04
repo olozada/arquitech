@@ -175,8 +175,10 @@ internal sealed class SinAuditoria : IAuditoria
 internal static class CambiosAuditoria
 {
     public static string Json(string campo, object? antes, object? despues) =>
-        JsonSerializer.Serialize(new Dictionary<string, object?[]>
-        {
-            [campo] = [antes, despues]
-        });
+        Json(new (string Campo, object? Antes, object? Despues)[] { (campo, antes, despues) });
+
+    public static string Json(params (string Campo, object? Antes, object? Despues)[] cambios) =>
+        JsonSerializer.Serialize(cambios.ToDictionary(
+            cambio => cambio.Campo,
+            cambio => new object?[] { cambio.Antes, cambio.Despues }));
 }

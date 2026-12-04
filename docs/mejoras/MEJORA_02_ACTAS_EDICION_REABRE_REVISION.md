@@ -67,7 +67,7 @@ LineaActaMapeo.Copiar(detalle, linea);
 
 ## Criterios de aceptación
 
-- [ ] Cambiar cantidad, precio, insumo, concepto, obra, unidad o ítem de presupuesto de una línea revisada la deja pendiente.
-- [ ] La auditoría guarda el valor anterior y el nuevo.
-- [ ] Web y móvil muestran el nuevo estado sin recargar.
-- [ ] `verificar` en verde.
+- [x] Cambiar cantidad, precio, insumo, concepto, obra, unidad o ítem de presupuesto de una línea revisada la deja pendiente. La condición está en `LineaActaMapeo.CambiaValor` y la aplican `EditarAsync` (también `ActualizarPerfilAsync` y `EditarLinea`). Verificado con `EditarPrecio_LineaAprobada_VuelveAPendiente`, `EditarLineaRechazada_VuelveAPendiente` y `EditarLinea_Aprobada_DevuelvePendiente`. La descripción no reabre: `EditarDescripcion_LineaAprobada_SigueAprobada`.
+- [x] La auditoría guarda el valor anterior y el nuevo. `EditarPrecio_LineaAprobada_VuelveAPendiente` exige el precio 100 y el 150, y el texto Pendiente.
+- [x] Web y móvil muestran el nuevo estado sin recargar. La web usa `reabreRevision` al guardar la línea; el móvil escribe `aprobado` de la respuesta (`EditarLinea aplicada deja el badge pendiente`).
+- [x] `verificar` en verde para backend y frontend (build,  pruebas, migraciones, tipos, lint y vitest). El móvil no se corrió en este equipo.
