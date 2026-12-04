@@ -13,31 +13,13 @@ public static class ReglasAlertas
         var alertas = new List<AlertaDto>();
         foreach (var linea in candidatas)
         {
-            if (linea.UnidadMedidaId is not > 0)
+            var referencia = CalculoReferenciaPrecio.PromedioReciente(linea, historico, opciones);
+            if (referencia is not decimal basePrecio)
             {
                 continue;
             }
 
-            var desde = linea.FechaFinal.AddDays(-opciones.VentanaReferenciaDias);
-            var previas = historico.Where(otra =>
-                otra.NumeroActa != linea.NumeroActa
-                && otra.ConceptoId == linea.ConceptoId
-                && otra.UnidadMedidaId == linea.UnidadMedidaId
-                && otra.InsumoId == linea.InsumoId
-                && otra.FechaFinal < linea.FechaFinal
-                && otra.FechaFinal >= desde).ToList();
-            if (previas.Count < opciones.MinObservacionesReferencia)
-            {
-                continue;
-            }
-
-            var referencia = previas.Average(otra => otra.Precio);
-            if (referencia <= 0)
-            {
-                continue;
-            }
-
-            var ratio = (linea.Precio - referencia) / referencia;
+            var ratio = (linea.Precio - basePrecio) / basePrecio;
             if (ratio <= umbral)
             {
                 continue;
@@ -49,11 +31,11 @@ public static class ReglasAlertas
                 "A1",
                 ratio > umbral * 2 ? "Alta" : "Media",
                 $"Precio {porcentaje:0}% sobre referencia: {nombre}",
-                $"El precio {linea.Precio:0} supera la referencia {referencia:0} del concepto {linea.Concepto}.",
+                $"El precio {linea.Precio:0} supera la referencia {basePrecio:0} del concepto {linea.Concepto}.",
                 linea.NumeroActa,
                 linea.ConstruccionId,
                 linea.Construccion,
-                (linea.Precio - referencia) * linea.Cantidad));
+                (linea.Precio - basePrecio) * linea.Cantidad));
         }
 
         return alertas;
@@ -196,8 +178,7 @@ public static class ReglasAlertas
         var alertas = new List<AlertaDto>();
         foreach (var linea in lineas)
         {
-            var tope = linea.PrecioPresupuesto * (1 + umbralFraccion);
-            if (linea.PrecioPresupuesto <= 0 || linea.PrecioActa <= tope)
+            if (!CalculoReferenciaPrecio.Supera(linea.PrecioActa, linea.PrecioPresupuesto, umbralFraccion * 100m))
             {
                 continue;
             }

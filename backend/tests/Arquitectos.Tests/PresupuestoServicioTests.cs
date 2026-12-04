@@ -1,15 +1,18 @@
 using System.Text.Json;
 using Arquitectos.Application.Actas;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Actas;
 using Arquitectos.Infrastructure.Auditoria;
+using Arquitectos.Infrastructure.Dashboard;
 using Arquitectos.Infrastructure.Persistence;
 using Arquitectos.Infrastructure.Presupuestos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Tests;
 
@@ -516,7 +519,11 @@ public sealed class PresupuestoServicioTests : IDisposable
         solicitud.Id = detalle.Id;
         var cambiada = await operaciones.EditarAsync(acta.Numero, detalle.Id, editada.Valor!.RowVersion, solicitud, actor, CancellationToken.None);
         var nueva = Linea(creado.ObraId, conceptoId, viejos["1.01"].Id, null, "Nueva");
-        var rechazada = await ValidadorLineaActa.ValidarAsync(_context, nueva, CancellationToken.None);
+        var rechazada = await ValidadorLineaActa.ValidarAsync(
+            _context,
+            nueva,
+            new ReferenciaPrecioServicio(_context, Options.Create(new OpcionesDashboard())),
+            CancellationToken.None);
 
         Assert.Equal(EstadoActa.Ok, editada.Estado);
         Assert.Equal("Texto nuevo", guardada.Descripcion);

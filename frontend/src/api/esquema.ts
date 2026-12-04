@@ -96,6 +96,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actas/referencia-precio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    construccionId?: number;
+                    conceptoId?: number;
+                    insumoId?: number;
+                    presupuestoItemId?: number;
+                    unidadMedidaId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReferenciaPrecioDto"];
+                        "application/json": components["schemas"]["ReferenciaPrecioDto"];
+                        "text/json": components["schemas"]["ReferenciaPrecioDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actas/export": {
         parameters: {
             query?: never;
@@ -8147,6 +8201,8 @@ export interface components {
             /** Format: int32 */
             presupuestoItemId?: number | null;
             itemPresupuesto?: string | null;
+            justificacionPrecio?: string | null;
+            superaReferencia: boolean;
         };
         LineaActaSolicitud: {
             /** Format: int32 */
@@ -8169,6 +8225,7 @@ export interface components {
             aprobado?: boolean | null;
             /** Format: int32 */
             presupuestoItemId?: number | null;
+            justificacionPrecio?: string | null;
         };
         LineaApuSolicitud: {
             /** Format: int32 */
@@ -8268,6 +8325,7 @@ export interface components {
             /** Format: double */
             precio: number;
             descripcion: string;
+            justificacionPrecio?: string | null;
         };
         LineaOrdenCompraSolicitud: {
             /** Format: int32 */
@@ -8791,6 +8849,18 @@ export interface components {
             /** Format: uuid */
             idCliente?: string | null;
             detalles: components["schemas"]["LineaRecepcionSolicitud"][];
+        };
+        ReferenciaPrecioDto: {
+            /** Format: double */
+            precioPresupuesto?: number | null;
+            /** Format: double */
+            precioMinimoLista?: number | null;
+            /** Format: double */
+            precioPromedioReciente?: number | null;
+            /** Format: double */
+            referencia?: number | null;
+            /** Format: double */
+            umbralPct: number;
         };
         RenombrarCotizacionPricingSolicitud: {
             nombre: string;

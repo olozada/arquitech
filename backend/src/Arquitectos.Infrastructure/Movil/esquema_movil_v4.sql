@@ -31,10 +31,21 @@ CREATE TABLE acta_detalles (
   unidad_medida_id INTEGER, insumo_id INTEGER, presupuesto_item_id INTEGER,
   cantidad TEXT NOT NULL, precio TEXT NOT NULL, subtotal TEXT NOT NULL,
   descripcion TEXT NOT NULL, tipo_usuario_id INTEGER NOT NULL, aprobado INTEGER NULL,
+  justificacion_precio TEXT,
   row_version TEXT,
   estado_local TEXT NOT NULL DEFAULT 'sincronizado'  -- sincronizado | nuevo | modificado | eliminado
 );
 CREATE INDEX ix_detalles_acta ON acta_detalles(numero_acta);
+
+CREATE TABLE referencias_precio (
+  construccion_id INTEGER NOT NULL,
+  concepto_id INTEGER NOT NULL,
+  insumo_id INTEGER,
+  presupuesto_item_id INTEGER,
+  referencia TEXT NOT NULL,
+  umbral_pct TEXT NOT NULL
+);
+CREATE INDEX ix_referencias_precio ON referencias_precio(construccion_id, concepto_id);
 
 -- Solo para Arquitecto: mismo resultado que la web (ListarAsync/ObtenerAsync/ValidacionAsync/SeguimientoAsync)
 CREATE TABLE presupuestos (id INTEGER PRIMARY KEY, construccion_id INTEGER NOT NULL, construccion TEXT NOT NULL,

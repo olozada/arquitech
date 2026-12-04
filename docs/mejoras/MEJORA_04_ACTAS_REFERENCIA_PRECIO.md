@@ -62,14 +62,15 @@ En `ValidadorLineaActa`, si `Referencia` existe y `Precio > Referencia × (1 + U
 - `PoliticasAutorizacionTests`: el contratista no recibe `PrecioPresupuesto`.
 - `DashboardServicioTests`: A1/A2/A6 dan el mismo resultado que antes (no regresión).
 
-## Decisiones abiertas
+## Decisiones
 
-1. ¿Sobre el umbral se **exige justificación** (propuesto) o se **bloquea**?
-2. ¿El contratista puede ver la referencia, o solo el aviso "supera la referencia" sin número?
+1. Sobre el umbral se exige `JustificacionPrecio` de al menos 10 caracteres. No se bloquea el precio.
+2. El contratista recibe solo `Referencia` y `UmbralPct`. `PrecioPresupuesto`, `PrecioMinimoLista` y `PrecioPromedioReciente` van en null. Arquitecto, revisor y administrador reciben todo.
+3. Los datos de referencia del móvil se agregan al esquema v4 existente. No se crea v5, porque v4 no se ha publicado. `VersionMinimaApp` sigue en 1.3.0.
 
 ## Criterios de aceptación
 
 - [ ] La pantalla muestra la referencia al digitar.
-- [ ] Una línea sobre el umbral no se guarda sin justificación (web, móvil, sincronización).
-- [ ] El contratista no ve el precio presupuestado.
-- [ ] `verificar` en verde.
+- [x] Una línea sobre el umbral no se guarda sin justificación en la API, en la edición del administrador y en la sincronización. `ValidadorLineaActaTests.Sobre_el_umbral_exige_justificacion_y_sin_referencia_no` y `SincronizacionMovilTests.AgregarLinea_sobre_el_umbral_sin_justificacion_se_rechaza`. La pantalla y `movil/lib` quedan fuera de este cambio.
+- [x] El contratista no ve el precio presupuestado. `PoliticasAutorizacionTests` (`ParaPerfil`) y `ReferenciaPrecioServicioTests`.
+- [x] `verificar -Backend` en verde.

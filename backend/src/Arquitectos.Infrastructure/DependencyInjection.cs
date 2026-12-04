@@ -113,6 +113,7 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(OpcionesDashboard.Seccion))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddScoped<IReferenciaPrecioServicio, ReferenciaPrecioServicio>();
         services.AddScoped<IDashboardServicio, DashboardServicio>();
         services.AddOptions<OpcionesPricing>()
             .Bind(configuration.GetSection(OpcionesPricing.Seccion));

@@ -37,6 +37,9 @@ internal static class LineaActaMapeo
         detalle.Precio = decimal.Round(linea.Precio, 2, MidpointRounding.AwayFromZero);
         detalle.Descripcion = (linea.Descripcion ?? "").Trim();
         detalle.PresupuestoItemId = linea.PresupuestoItemId is > 0 ? linea.PresupuestoItemId : null;
+        detalle.JustificacionPrecio = string.IsNullOrWhiteSpace(linea.JustificacionPrecio)
+            ? null
+            : linea.JustificacionPrecio.Trim();
     }
 
     public static bool Igual(ActaDetalle detalle, LineaActaSolicitud linea) =>
@@ -47,5 +50,6 @@ internal static class LineaActaMapeo
         detalle.PresupuestoItemId == (linea.PresupuestoItemId is > 0 ? linea.PresupuestoItemId : null) &&
         detalle.Cantidad == decimal.Round(linea.Cantidad, 4, MidpointRounding.AwayFromZero) &&
         detalle.Precio == decimal.Round(linea.Precio, 2, MidpointRounding.AwayFromZero) &&
-        detalle.Descripcion == (linea.Descripcion ?? "").Trim();
+        detalle.Descripcion == (linea.Descripcion ?? "").Trim() &&
+        (detalle.JustificacionPrecio ?? "") == (string.IsNullOrWhiteSpace(linea.JustificacionPrecio) ? "" : linea.JustificacionPrecio.Trim());
 }

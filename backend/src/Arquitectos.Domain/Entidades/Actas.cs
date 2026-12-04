@@ -70,6 +70,8 @@ public class ActaDetalle
 
     public string Descripcion { get; set; } = "";
 
+    public string? JustificacionPrecio { get; set; }
+
     public decimal Subtotal { get; set; }
 
     public int TipoUsuarioId { get; set; }

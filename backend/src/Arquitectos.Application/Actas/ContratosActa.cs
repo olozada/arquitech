@@ -44,6 +44,8 @@ public sealed class LineaActaSolicitud
     public bool? Aprobado { get; set; }
 
     public int? PresupuestoItemId { get; set; }
+
+    public string? JustificacionPrecio { get; set; }
 }
 
 public sealed record ActaCreadaDto(int NumeroActa);
@@ -135,7 +137,9 @@ public sealed record LineaActaDto(
     string TipoUsuario,
     bool? Aprobado,
     int? PresupuestoItemId = null,
-    string? ItemPresupuesto = null);
+    string? ItemPresupuesto = null,
+    string? JustificacionPrecio = null,
+    bool SuperaReferencia = false);
 
 public sealed record ActaDto(
     int NumeroActa,

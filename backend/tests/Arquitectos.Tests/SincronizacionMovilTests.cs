@@ -398,6 +398,33 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         respuesta.Dispose();
     }
 
+    [Fact]
+    public async Task AgregarLinea_sobre_el_umbral_sin_justificacion_se_rechaza()
+    {
+        int insumoId;
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var insumo = new Insumo { Descripcion = "Bloque caro", Tipo = TipoInsumo.Material };
+            var proveedor = new Proveedor { Nombre = "Lista sync" };
+            contexto.AddRange(insumo, proveedor);
+            await contexto.SaveChangesAsync();
+            contexto.ProveedorMateriales.Add(new ProveedorMaterial { ProveedorId = proveedor.Id, InsumoId = insumo.Id, Precio = 10m });
+            await contexto.SaveChangesAsync();
+            insumoId = insumo.Id;
+        }
+
+        var operacion = Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "Sin justificar");
+        var linea = (Dictionary<string, object?>)operacion["linea"]!;
+        linea["insumoId"] = insumoId;
+        linea["precio"] = "100.00";
+        var respuesta = await EnviarAsync(Lote(operacion));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+        Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
+        Assert.Contains("justificación", resultado.GetProperty("mensaje").GetString(), StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task DisposeAsync()
     {
         _cliente.Dispose();

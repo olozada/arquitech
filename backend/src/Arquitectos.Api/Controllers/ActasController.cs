@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Arquitectos.Application;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Auth;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Domain.Entidades;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -16,15 +17,18 @@ namespace Arquitectos.Api.Controllers;
 public sealed class ActasController : ControllerBase
 {
     private readonly IActaServicio _servicio;
+    private readonly IReferenciaPrecioServicio _referencias;
     private readonly IValidator<CrearActaSolicitud> _validador;
     private readonly IValidator<DevolverActaSolicitud> _devolver;
 
     public ActasController(
         IActaServicio servicio,
+        IReferenciaPrecioServicio referencias,
         IValidator<CrearActaSolicitud> validador,
         IValidator<DevolverActaSolicitud> devolver)
     {
         _servicio = servicio;
+        _referencias = referencias;
         _validador = validador;
         _devolver = devolver;
     }
@@ -75,6 +79,35 @@ public sealed class ActasController : ControllerBase
             descendente,
             etapa);
         return Traducir(resultado);
+    }
+
+    [HttpGet("referencia-precio")]
+    [Authorize(Policy = Politicas.TomaActas)]
+    [ProducesResponseType(typeof(ReferenciaPrecioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ReferenciaPrecio(
+        [FromQuery] int construccionId,
+        [FromQuery] int conceptoId,
+        [FromQuery] int? insumoId,
+        [FromQuery] int? presupuestoItemId,
+        [FromQuery] int? unidadMedidaId,
+        CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        if (construccionId <= 0 || conceptoId <= 0)
+        {
+            return BadRequest(new { mensaje = "Debe indicar la construcción y el concepto." });
+        }
+
+        var referencia = await _referencias.ConsultarParaUsuarioAsync(
+            usuarioId,
+            new ConsultaReferenciaPrecio(construccionId, conceptoId, insumoId, presupuestoItemId, unidadMedidaId),
+            cancellationToken);
+        return Ok(referencia);
     }
 
     [Authorize(Policy = Politicas.SoloAdministrador)]

@@ -1,15 +1,17 @@
 using Arquitectos.Application.Actas;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Arquitectos.Infrastructure.Actas;
 
-internal static class ValidadorLineaActa
+public static class ValidadorLineaActa
 {
     public static async Task<string?> ValidarAsync(
         ArquitectosDbContext context,
         LineaActaSolicitud linea,
+        IReferenciaPrecioServicio referencias,
         CancellationToken cancellationToken)
     {
         if (!await Activo(context.Construcciones, linea.ConstruccionId, cancellationToken))
@@ -71,6 +73,30 @@ internal static class ValidadorLineaActa
         if ((linea.Descripcion ?? "").Trim().Length > 500)
         {
             return CrearActaValidador.MensajeDescripcionLarga;
+        }
+
+        var justificacion = (linea.JustificacionPrecio ?? "").Trim();
+        if (justificacion.Length > 300)
+        {
+            return CrearActaValidador.MensajeJustificacionLarga;
+        }
+
+        var referencia = await referencias.ConsultarAsync(
+            new ConsultaReferenciaPrecio(
+                linea.ConstruccionId,
+                linea.ConceptoId,
+                linea.InsumoId is > 0 ? linea.InsumoId : null,
+                linea.PresupuestoItemId is > 0 ? linea.PresupuestoItemId : null,
+                linea.UnidadMedidaId is > 0 ? linea.UnidadMedidaId : null,
+                linea.Id),
+            false,
+            cancellationToken);
+        var precio = decimal.Round(linea.Precio, 2, MidpointRounding.AwayFromZero);
+        if (referencia.Referencia is decimal valor
+            && CalculoReferenciaPrecio.Supera(precio, valor, referencia.UmbralPct)
+            && justificacion.Length < 10)
+        {
+            return CrearActaValidador.TextoJustificacionPrecio(CalculoReferenciaPrecio.Porcentaje(precio, valor));
         }
 
         return null;

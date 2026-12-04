@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Security.Claims;
+using Arquitectos.Application.Actas;
 using Arquitectos.Application.Auth;
+using Arquitectos.Application.Usuarios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -41,6 +43,15 @@ public sealed class PoliticasAutorizacionTests
         Assert.False((await autorizacion.AuthorizeAsync(arquitecto, Politicas.RevisionActas)).Succeeded);
         Assert.True((await autorizacion.AuthorizeAsync(administrador, Politicas.Tablero)).Succeeded);
         Assert.False((await autorizacion.AuthorizeAsync(contratista, Politicas.Tablero)).Succeeded);
+
+        var referencia = new ReferenciaPrecioDto(140m, 90m, 100m, 140m, 10m);
+        var delContratista = referencia.ParaPerfil(PerfilesUsuario.Contratista);
+        Assert.Null(delContratista.PrecioPresupuesto);
+        Assert.Null(delContratista.PrecioMinimoLista);
+        Assert.Null(delContratista.PrecioPromedioReciente);
+        Assert.Equal(140m, delContratista.Referencia);
+        Assert.Equal(10m, delContratista.UmbralPct);
+        Assert.Equal(140m, referencia.ParaPerfil(PerfilesUsuario.Arquitecto).PrecioPresupuesto);
 
         var almacenista = Principal(Perfiles.Almacenista);
         foreach (var politica in new[]

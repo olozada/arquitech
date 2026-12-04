@@ -1,11 +1,14 @@
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Auditoria;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Auditoria;
+using Arquitectos.Infrastructure.Dashboard;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Infrastructure.Actas;
 
@@ -13,11 +16,16 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
 {
     private readonly ArquitectosDbContext _context;
     private readonly IAuditoria _auditoria;
+    private readonly IReferenciaPrecioServicio _referencias;
 
-    public OperacionesLineaActa(ArquitectosDbContext context, IAuditoria auditoria)
+    public OperacionesLineaActa(
+        ArquitectosDbContext context,
+        IAuditoria auditoria,
+        IReferenciaPrecioServicio? referencias = null)
     {
         _context = context;
         _auditoria = auditoria;
+        _referencias = referencias ?? new ReferenciaPrecioServicio(context, Options.Create(new OpcionesDashboard()));
     }
 
     public Task<ResultadoActa<LineaAplicadaDto>> AgregarAsync(
@@ -38,7 +46,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                 return ResultadoActa<LineaAplicadaDto>.Invalido(CrearActaValidador.MensajeRevisorNoEdita);
             }
 
-            var error = await ValidadorLineaActa.ValidarAsync(_context, linea, cancellationToken);
+            var error = await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, cancellationToken);
             if (error is not null)
             {
                 return ResultadoActa<LineaAplicadaDto>.Invalido(error);
@@ -85,7 +93,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                 return ResultadoActa<LineaAplicadaDto>.Conflicto(CrearActaValidador.MensajeConflictoLinea);
             }
 
-            var error = await ValidadorLineaActa.ValidarAsync(_context, linea, cancellationToken);
+            var error = await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, cancellationToken);
             if (error is not null)
             {
                 return ResultadoActa<LineaAplicadaDto>.Invalido(error);

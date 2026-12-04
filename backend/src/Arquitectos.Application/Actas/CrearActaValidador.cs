@@ -1,3 +1,4 @@
+using System.Globalization;
 using Arquitectos.Domain.Entidades;
 using FluentValidation;
 
@@ -20,6 +21,13 @@ public sealed class CrearActaValidador : AbstractValidator<CrearActaSolicitud>
     public const string MensajeCantidad = "Debe indicar la cantidad del ítem.";
 
     public const string MensajePrecio = "Debe indicar el precio del ítem.";
+
+    public const string MensajeJustificacionPrecio = "El precio supera la referencia en {0:N1} %. Indique la justificación.";
+
+    public const string MensajeJustificacionLarga = "La justificación no puede superar 300 caracteres.";
+
+    public static string TextoJustificacionPrecio(decimal porcentaje) =>
+        string.Format(CultureInfo.CurrentCulture, MensajeJustificacionPrecio, porcentaje);
 
     public const string MensajeDescripcion = "Debe indicar la descripción del ítem.";
 

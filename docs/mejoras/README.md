@@ -10,7 +10,7 @@
 | 01 | Actas | [La línea nace pendiente de revisión](MEJORA_01_ACTAS_LINEA_PENDIENTE.md) | Alta | — | No (opción A) |
 | 02 | Actas | [Editar una línea revisada la devuelve a pendiente](MEJORA_02_ACTAS_EDICION_REABRE_REVISION.md) | Alta | 01 | No |
 | 03 | Actas | [Etapas del acta](MEJORA_03_ACTAS_ETAPAS.md) | Media | 01 | No |
-| 04 | Actas | [Referencia de precio al digitar la línea](MEJORA_04_ACTAS_REFERENCIA_PRECIO.md) | Media | — | Sí |
+| 04 | Actas | [Referencia de precio al digitar la línea](MEJORA_04_ACTAS_REFERENCIA_PRECIO.md) | Media | — | No |
 | 05 | Actas | [Advertencia de periodos traslapados](MEJORA_05_ACTAS_TRASLAPE.md) | Baja | — | No |
 | 06 | Presupuesto | [Regla única de costo de materiales](MEJORA_06_PRESUPUESTO_COSTO_MATERIALES.md) | Alta | 01 | **Sí, bloqueante** |
 | 07 | Presupuesto | [Ítem de presupuesto obligatorio en obras con presupuesto](MEJORA_07_PRESUPUESTO_ITEM_OBLIGATORIO.md) | Media | — | No |

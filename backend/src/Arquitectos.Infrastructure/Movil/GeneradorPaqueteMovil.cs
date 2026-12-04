@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Arquitectos.Application.Actas;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
@@ -27,6 +28,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
     private readonly TimeProvider _reloj;
     private readonly CupoGeneracionMovil _cupo;
     private readonly ILogger<GeneradorPaqueteMovil> _logger;
+    private readonly IReferenciaPrecioServicio _referencias;
 
     public GeneradorPaqueteMovil(
         ArquitectosDbContext context,
@@ -34,10 +36,12 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         IOptions<OpcionesMovil> opciones,
         TimeProvider reloj,
         CupoGeneracionMovil cupo,
-        ILogger<GeneradorPaqueteMovil> logger)
+        ILogger<GeneradorPaqueteMovil> logger,
+        IReferenciaPrecioServicio referencias)
     {
         _context = context;
         _presupuestos = presupuestos;
+        _referencias = referencias;
         _opciones = opciones.Value;
         _reloj = reloj;
         _cupo = cupo;
@@ -170,6 +174,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Unidades = await UnidadesAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.UnidadMedidaId != null).Select(detalle => detalle.UnidadMedidaId!.Value))), cancellationToken);
         datos.Insumos = await InsumosAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.InsumoId != null).Select(detalle => detalle.InsumoId!.Value))), cancellationToken);
         datos.Items = await ItemsActaAsync(cancellationToken);
+        datos.Referencias = await ReferenciasAsync(datos, cancellationToken);
         if (usuario.TipoUsuarioId == PerfilesUsuario.Arquitecto)
         {
             datos.Presupuestos = await PresupuestosAsync(usuarioId, cancellationToken);
@@ -411,6 +416,33 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         return items;
     }
 
+    private async Task<List<ReferenciaPaqueteFila>> ReferenciasAsync(DatosPaquete datos, CancellationToken cancellationToken)
+    {
+        var consultas = new List<ConsultaReferenciaPrecio>();
+        foreach (var item in datos.Items)
+        {
+            if (item.ConceptoId is not int concepto)
+            {
+                continue;
+            }
+
+            consultas.Add(new ConsultaReferenciaPrecio(item.ConstruccionId, concepto, null, item.Id, item.UnidadMedidaId));
+        }
+
+        foreach (var detalle in datos.Actas.SelectMany(acta => acta.Detalles))
+        {
+            consultas.Add(new ConsultaReferenciaPrecio(
+                detalle.ConstruccionId,
+                detalle.ConceptoId,
+                detalle.InsumoId,
+                detalle.PresupuestoItemId,
+                detalle.UnidadMedidaId));
+        }
+
+        var filas = await _referencias.ParaPaqueteAsync(consultas, cancellationToken);
+        return filas.ToList();
+    }
+
     private async Task<List<FilaPresupuesto>> PresupuestosAsync(int usuarioId, CancellationToken cancellationToken)
     {
         var lista = await _presupuestos.ListarAsync(null, usuarioId, cancellationToken);
@@ -516,8 +548,8 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
             """
             INSERT INTO acta_detalles (
               local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, unidad_medida_id, insumo_id, presupuesto_item_id,
-              cantidad, precio, subtotal, descripcion, tipo_usuario_id, aprobado, row_version, estado_local)
-            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9, $p10, $p11, $p12, $p13, $p14, $p15, $p16)
+              cantidad, precio, subtotal, descripcion, tipo_usuario_id, aprobado, justificacion_precio, row_version, estado_local)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9, $p10, $p11, $p12, $p13, $p14, $p15, $p16, $p17)
             """,
             datos.Actas.SelectMany(acta => acta.Detalles.OrderBy(detalle => detalle.Id)).Select(detalle => new object?[]
             {
@@ -536,8 +568,25 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 detalle.Descripcion,
                 detalle.TipoUsuarioId,
                 detalle.Aprobado switch { true => 1, false => 0, _ => null },
+                detalle.JustificacionPrecio,
                 detalle.RowVersion.Length == 0 ? null : Convert.ToBase64String(detalle.RowVersion),
                 "sincronizado"
+            }).ToList(),
+            cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            """
+            INSERT INTO referencias_precio (
+              construccion_id, concepto_id, insumo_id, presupuesto_item_id, referencia, umbral_pct)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5)
+            """,
+            datos.Referencias.Select(fila => new object?[]
+            {
+                fila.ConstruccionId,
+                fila.ConceptoId,
+                fila.InsumoId,
+                fila.PresupuestoItemId,
+                Texto(fila.Referencia),
+                Texto(fila.UmbralPct)
             }).ToList(),
             cancellationToken);
         await InsertarAsync(conexion, transaccion,
@@ -611,6 +660,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Filas["items_presupuesto_acta"] = datos.Items.Count;
         datos.Filas["actas"] = datos.Actas.Count;
         datos.Filas["acta_detalles"] = datos.Actas.Sum(acta => acta.Detalles.Count);
+        datos.Filas["referencias_precio"] = datos.Referencias.Count;
         datos.Filas["presupuestos"] = datos.Presupuestos.Count;
         datos.Filas["ordenes_compra"] = datos.Ordenes.Count;
         datos.Filas["orden_compra_detalles"] = datos.DetallesOrden.Count;
@@ -744,6 +794,8 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         public List<FilaInsumo> Insumos { get; set; } = [];
 
         public List<FilaItemActa> Items { get; set; } = [];
+
+        public List<ReferenciaPaqueteFila> Referencias { get; set; } = [];
 
         public List<FilaPresupuesto> Presupuestos { get; set; } = [];
 

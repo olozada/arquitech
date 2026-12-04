@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Auditoria;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Auditoria;
@@ -284,10 +285,27 @@ public sealed partial class ActaServicio : IActaServicio
             return null;
         }
 
-        var detalles = acta.Detalles
+        var ordenados = acta.Detalles
             .OrderBy(detalle => detalle.Construccion.Descripcion)
             .ThenBy(detalle => detalle.Id)
-            .Select(detalle => new LineaActaDto(
+            .ToList();
+        var detalles = new List<LineaActaDto>(ordenados.Count);
+        foreach (var detalle in ordenados)
+        {
+            var referencia = await _referencias.ConsultarAsync(
+                new ConsultaReferenciaPrecio(
+                    detalle.ConstruccionId,
+                    detalle.ConceptoId,
+                    detalle.InsumoId,
+                    detalle.PresupuestoItemId,
+                    detalle.UnidadMedidaId,
+                    detalle.Id,
+                    detalle.Acta.FechaFinal),
+                false,
+                cancellationToken);
+            var supera = referencia.Referencia is decimal valor
+                && CalculoReferenciaPrecio.Supera(detalle.Precio, valor, referencia.UmbralPct);
+            detalles.Add(new LineaActaDto(
                 detalle.Id,
                 detalle.ConstruccionId,
                 detalle.Construccion.Descripcion,
@@ -305,8 +323,10 @@ public sealed partial class ActaServicio : IActaServicio
                 detalle.TipoUsuario.Nombre,
                 detalle.Aprobado,
                 detalle.PresupuestoItemId,
-                detalle.PresupuestoItem is null ? null : detalle.PresupuestoItem.Codigo + " " + detalle.PresupuestoItem.Descripcion))
-            .ToList();
+                detalle.PresupuestoItem is null ? null : detalle.PresupuestoItem.Codigo + " " + detalle.PresupuestoItem.Descripcion,
+                detalle.JustificacionPrecio,
+                supera));
+        }
 
         return new ActaDto(
             acta.NumeroActa,

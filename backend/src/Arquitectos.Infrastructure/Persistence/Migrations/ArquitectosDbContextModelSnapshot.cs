@@ -128,6 +128,10 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int?>("InsumoId")
                         .HasColumnType("int");
 
+                    b.Property<string>("JustificacionPrecio")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<int>("NumeroActa")
                         .HasColumnType("int");
 

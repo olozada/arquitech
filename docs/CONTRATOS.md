@@ -107,13 +107,13 @@ test('la operación de recepción se serializa igual que el contrato', () {
 | Campo nuevo opcional en solicitud o respuesta | Agregar al fixture y a ambos modelos. Sin cambio de versión. |
 | `EditarLinea` de una línea ya revisada | La respuesta trae `aprobado: null` (mismo esquema v3). El cliente actualiza el badge con ese valor. |
 | Tipo de operación nuevo | Fixture nuevo. Servidor rechaza con mensaje claro si no lo conoce. |
-| Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/vN+1/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. El esquema vigente es v4 (`VersionEsquema` 4, `VersionMinimaApp` 1.3.0): `actas.etapa` (1 Borrador, 2 EnRevision, 3 Revisada, 4 Cerrada) y `cerrada` sigue en el paquete como 1 solo cuando `etapa` es 4. |
+| Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/vN+1/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. El esquema vigente sigue en v4 (`VersionEsquema` 4, `VersionMinimaApp` 1.3.0) porque v4 no se ha publicado: `actas.etapa` (1 Borrador, 2 EnRevision, 3 Revisada, 4 Cerrada), `cerrada` vale 1 solo cuando `etapa` es 4, `acta_detalles.justificacion_precio` (TEXT, opcional) y la tabla `referencias_precio` (`construccion_id`, `concepto_id`, `insumo_id`, `presupuesto_item_id`, `referencia`, `umbral_pct`). El contratista recibe la referencia y el umbral, sin el desglose. El Almacenista no recibe filas de esa tabla. |
 
 ---
 
 ## C3 – Paquete móvil
 
-**Ya existe:** prueba de que `esquema_movil_v4.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema` valen 4. `actas.etapa` es NOT NULL. `acta_detalles.aprobado` admite NULL.
+**Ya existe:** prueba de que `esquema_movil_v4.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema` valen 4. `actas.etapa` es NOT NULL. `acta_detalles.aprobado` admite NULL. `acta_detalles.justificacion_precio` es opcional. `referencias_precio` trae la referencia calculada por `IReferenciaPrecioServicio` para los perfiles operativos; el paquete del Almacenista deja la tabla vacía.
 
 **Agregar** a `PaqueteMovilTests`:
 

@@ -31,6 +31,60 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task A1_A2_y_A6_siguen_usando_la_misma_referencia()
+    {
+        var catalogos = await SembrarAsync();
+        var insumo = new Insumo { Descripcion = "Bloque", Tipo = TipoInsumo.Material };
+        var proveedor = new Proveedor { Nombre = "Lista" };
+        _context.AddRange(insumo, proveedor);
+        await _context.SaveChangesAsync();
+        _context.ProveedorMateriales.Add(new ProveedorMaterial { ProveedorId = proveedor.Id, InsumoId = insumo.Id, Precio = 50m });
+        var presupuesto = new Presupuesto
+        {
+            ConstruccionId = catalogos.ConstruccionId,
+            Nombre = "Base",
+            Estado = EstadoPresupuesto.Aprobado,
+            Fecha = new DateOnly(2026, 1, 1),
+            Capitulos =
+            [
+                new PresupuestoCapitulo
+                {
+                    Numero = 1,
+                    Nombre = "Uno",
+                    Orden = 1,
+                    Items =
+                    [
+                        new PresupuestoItem
+                        {
+                            Codigo = "01",
+                            Descripcion = "Muro",
+                            Unidad = "m2",
+                            ConceptoId = catalogos.ConceptoId,
+                            UnidadMedidaId = catalogos.UnidadId,
+                            Cantidad = 10,
+                            ValorMaterialUnitario = 100,
+                            ValorManoObraUnitario = 0,
+                            Orden = 1
+                        }
+                    ]
+                }
+            ]
+        };
+        _context.Presupuestos.Add(presupuesto);
+        await _context.SaveChangesAsync();
+        var itemId = presupuesto.Capitulos.Single().Items.Single().Id;
+        await AgregarActaAsync(catalogos, new DateOnly(2025, 11, 1), new DateOnly(2025, 11, 10), 100m, 1, insumoId: insumo.Id);
+        await AgregarActaAsync(catalogos, new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 10), 100m, 1, insumoId: insumo.Id);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 10), 100m, 1, insumoId: insumo.Id);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 200m, 2, insumoId: insumo.Id, presupuestoItemId: itemId);
+
+        var tablero = await _servicio.ObtenerAsync(FiltroMarzo(), CancellationToken.None);
+        Assert.Contains(tablero.AlertasTop, alerta => alerta.Tipo == "A1");
+        Assert.Contains(tablero.AlertasTop, alerta => alerta.Tipo == "A2");
+        Assert.Contains(tablero.AlertasTop, alerta => alerta.Tipo == "A6");
+    }
+
+    [Fact]
     public async Task El_periodo_anterior_tiene_la_misma_duracion_y_la_variacion_es_nula_si_no_hay_base()
     {
         var catalogos = await SembrarAsync();
@@ -217,7 +271,9 @@ public sealed class DashboardServicioTests : IDisposable
         int? arquitectoId = null,
         int? revisorId = null,
         bool cerrada = false,
-        bool aprobada = true)
+        bool aprobada = true,
+        int? insumoId = null,
+        int? presupuestoItemId = null)
     {
         _context.Actas.Add(new Acta
         {
@@ -239,6 +295,8 @@ public sealed class DashboardServicioTests : IDisposable
                     UnidadMedidaId = catalogos.UnidadId,
                     Cantidad = cantidad,
                     Precio = precio,
+                    InsumoId = insumoId,
+                    PresupuestoItemId = presupuestoItemId,
                     Descripcion = "Línea",
                     Aprobado = aprobada ? true : null,
                     TipoUsuarioId = SemillaInicial.TipoArquitectoId

@@ -71,18 +71,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
                 detalle.Subtotal))
             .ToListAsync(cancellationToken);
 
-        var listas = await _context.ProveedorMateriales.AsNoTracking()
-            .Select(precio => new { precio.InsumoId, precio.Precio, precio.Proveedor.Nombre })
-            .ToListAsync(cancellationToken);
-        var precios = listas
-            .GroupBy(precio => precio.InsumoId)
-            .Select(grupo =>
-            {
-                var minimo = grupo.Min(precio => precio.Precio);
-                var proveedor = grupo.Where(precio => precio.Precio == minimo).Select(precio => precio.Nombre).OrderBy(nombre => nombre).First();
-                return new PrecioProveedor(grupo.Key, minimo, proveedor);
-            })
-            .ToList();
+        var precios = await _referencias.ListasAsync(cancellationToken);
 
         var obras = await ObrasAsync(filtro, cancellationToken);
         var hoy = ZonaHorariaDashboard.FechaLocal(InstanteUtc ?? DateTime.UtcNow, _zona);
@@ -230,13 +219,23 @@ public sealed partial class DashboardServicio : IDashboardServicio
             consulta = consulta.Where(item => _context.Actas.Any(acta => acta.RevisorId == filtro.RevisorId && acta.Detalles.Any(detalle => detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)));
         }
 
-        return await consulta.Select(item => new ItemPresupuestoMetrica(
+        var filas = await consulta.Select(item => new
+        {
             item.Id,
-            item.Capitulo.Presupuesto.ConstruccionId ?? 0,
-            item.Capitulo.Presupuesto.Construccion!.Descripcion,
+            ConstruccionId = item.Capitulo.Presupuesto.ConstruccionId ?? 0,
+            Construccion = item.Capitulo.Presupuesto.Construccion!.Descripcion,
             item.Codigo,
             item.Cantidad,
-            item.ValorMaterialUnitario + item.ValorManoObraUnitario)).ToListAsync(cancellationToken);
+            item.ValorMaterialUnitario,
+            item.ValorManoObraUnitario
+        }).ToListAsync(cancellationToken);
+        return filas.Select(item => new ItemPresupuestoMetrica(
+            item.Id,
+            item.ConstruccionId,
+            item.Construccion,
+            item.Codigo,
+            item.Cantidad,
+            CalculoReferenciaPrecio.PrecioPresupuesto(item.ValorMaterialUnitario, item.ValorManoObraUnitario))).ToList();
     }
 
     private async Task<Dictionary<int, (decimal Cantidad, decimal Valor)>> EjecucionAsync(

@@ -10,6 +10,7 @@
   { "metodo": "GET", "ruta": "api/mpsi/imports/{id}/report", "politica": "MPSI.Viewer", "obra": false, "precios": "si" },
   { "metodo": "POST", "ruta": "api/mpsi/imports/{id}/rows/{filaId}/confirm-price", "politica": "MPSI.Importer", "obra": false, "precios": "si" },
   { "metodo": "GET", "ruta": "api/presupuestos/{id}/lineas-sin-reasignar", "politica": "SoloAdministrador", "obra": true, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/actas/referencia-precio", "politica": "TomaActas", "obra": true, "precios": "si" },
   { "metodo": "POST", "ruta": "api/actas/{numero}/enviar-revision", "politica": "TomaActas", "obra": true, "precios": "si" },
   { "metodo": "POST", "ruta": "api/actas/{numero}/devolver", "politica": "RevisionActas", "obra": true, "precios": "no" },
   { "metodo": "POST", "ruta": "api/actas/{numero}/terminar-revision", "politica": "RevisionActas", "obra": true, "precios": "no" }

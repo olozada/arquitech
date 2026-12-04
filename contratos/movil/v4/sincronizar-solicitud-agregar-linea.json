@@ -14,7 +14,8 @@
         "conceptoId": 2,
         "cantidad": "1.5000",
         "precio": "10.00",
-        "descripcion": "Muro nuevo"
+        "descripcion": "Muro nuevo",
+        "justificacionPrecio": "El proveedor subió el precio"
       }
     }
   ]

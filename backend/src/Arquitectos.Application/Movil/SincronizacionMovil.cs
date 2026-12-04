@@ -90,6 +90,8 @@ public sealed class LineaMovilSolicitud
     public decimal Precio { get; set; }
 
     public string Descripcion { get; set; } = "";
+
+    public string? JustificacionPrecio { get; set; }
 }
 
 public sealed record LineaServidorMovil(
@@ -107,7 +109,8 @@ public sealed record LineaServidorMovil(
     string Descripcion,
     int TipoUsuarioId,
     bool? Aprobado,
-    string RowVersion);
+    string RowVersion,
+    string? JustificacionPrecio = null);
 
 public sealed record ResultadoLineaMovil(
     Guid IdOperacion,

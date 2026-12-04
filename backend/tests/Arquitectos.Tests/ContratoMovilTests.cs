@@ -12,7 +12,9 @@ public sealed class ContratoMovilTests
         var json = Leer("movil/v4/sincronizar-solicitud-agregar-linea.json");
         var solicitud = JsonSerializer.Deserialize<SincronizacionMovilSolicitud>(json, JsonPruebasApi.Movil)!;
         Assert.Equal(4, solicitud.VersionEsquema);
-        Assert.Equal("AgregarLinea", Assert.Single(solicitud.Operaciones).Tipo);
+        var operacion = Assert.Single(solicitud.Operaciones);
+        Assert.Equal("AgregarLinea", operacion.Tipo);
+        Assert.Equal("El proveedor subió el precio", operacion.Linea!.JustificacionPrecio);
         Assert.True(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
     }
 

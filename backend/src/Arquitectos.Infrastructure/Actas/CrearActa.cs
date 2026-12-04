@@ -81,7 +81,7 @@ public sealed partial class ActaServicio : IActaServicio
 
         foreach (var linea in solicitud.Detalles)
         {
-            var errorLinea = await ValidadorLineaActa.ValidarAsync(_context, linea, cancellationToken);
+            var errorLinea = await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, cancellationToken);
             if (errorLinea is not null)
             {
                 return errorLinea;

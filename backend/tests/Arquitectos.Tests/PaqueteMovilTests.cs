@@ -142,6 +142,8 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
             Assert.Contains("Concepto activo", await TextosAsync(propio, "SELECT descripcion FROM conceptos"));
             Assert.DoesNotContain("Arquitecto retirado", await TextosAsync(propio, "SELECT nombre FROM arquitectos"));
             Assert.Equal(["Item de otra obra", "Item visible"], await TextosAsync(propio, "SELECT descripcion FROM items_presupuesto_acta ORDER BY descripcion"));
+            Assert.Equal(["140.0", "140.0"], await TextosAsync(propio, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["10", "10"], await TextosAsync(propio, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
             Assert.Empty(await TextosAsync(propio, "SELECT descripcion FROM items_presupuesto_acta WHERE precio IS NOT NULL"));
             Assert.Equal(0L, await EscalarAsync(propio, "SELECT COUNT(*) FROM outbox"));
             var local = (string)(await EscalarTextoAsync(propio, "SELECT local_id FROM acta_detalles WHERE descripcion = 'Linea propia'"))!;
@@ -159,6 +161,8 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         {
             Assert.Equal(["Linea propia", "Linea reciente"], await TextosAsync(visita, "SELECT descripcion FROM acta_detalles ORDER BY descripcion"));
             Assert.Equal(0L, await EscalarAsync(visita, "SELECT COUNT(*) FROM presupuestos"));
+            Assert.Equal(["140.0", "140.0"], await TextosAsync(visita, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["10", "10"], await TextosAsync(visita, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
         }
 
         await using (var visita = await AbrirAsync(revisor.Sqlite))
@@ -500,6 +504,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         "presupuestos",
         "recepcion_detalles",
         "recepciones",
+        "referencias_precio",
         "revisores",
         "tipos_usuario",
         "unidades_medida",

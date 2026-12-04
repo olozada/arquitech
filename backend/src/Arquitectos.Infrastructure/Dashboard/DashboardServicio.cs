@@ -18,6 +18,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
     private readonly OpcionesDashboard _opciones;
     private readonly IMemoryCache _cache;
     private readonly TimeZoneInfo _zona;
+    private readonly IReferenciaPrecioServicio _referencias;
 
     /// <summary>Solo para pruebas. En la aplicación se usa el reloj UTC.</summary>
     internal DateTime? InstanteUtc { get; set; }
@@ -31,6 +32,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
         _opciones = opciones.Value;
         _cache = cache;
         _zona = ZonaHorariaDashboard.Resolver(_opciones.ZonaHoraria);
+        _referencias = new ReferenciaPrecioServicio(context, opciones);
     }
 
 }
