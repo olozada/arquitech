@@ -16,7 +16,7 @@ export function TomaActas() {
     setContratistaId, abrirNuevaLinea, detalles, sesion, total, pendiente, todosRechazados, hayRechazo, revisarLinea,
     abrirLinea, observacion, setObservacion, guardando, enviarRevision, devolverActa, terminarRevision, registrar, cambiarCierre, cancelar, numeroActa,
     modalAbierto, lineaClave, linea, construcciones, conceptos, unidades, insumos, itemsPresupuesto,
-    setModalAbierto, setLinea, guardarLinea, eliminarLinea,
+    setModalAbierto, setLinea, guardarLinea, eliminarLinea, errorJustificacion, descartarErrorJustificacion,
   } = useTomaActa()
   if (errorCarga) {
     return (
@@ -125,7 +125,7 @@ export function TomaActas() {
         </div>
       </div>
 
-      <ModalItemActa abierto={modalAbierto} lineaClave={lineaClave} linea={linea} construcciones={construcciones.data} conceptos={conceptos.data} unidades={unidades.data} insumos={insumos.data} itemsPresupuesto={itemsPresupuesto.data} alCerrar={() => setModalAbierto(false)} alLinea={setLinea} alGuardar={guardarLinea} alEliminar={eliminarLinea} />
+      <ModalItemActa abierto={modalAbierto} lineaClave={lineaClave} linea={linea} tipoUsuario={sesion?.tipoUsuario} errorJustificacion={errorJustificacion} construcciones={construcciones.data} conceptos={conceptos.data} unidades={unidades.data} insumos={insumos.data} itemsPresupuesto={itemsPresupuesto.data} alCerrar={() => setModalAbierto(false)} alLinea={setLinea} alGuardar={guardarLinea} alEliminar={eliminarLinea} alDescartarError={descartarErrorJustificacion} />
       </>
       )}
     </section>

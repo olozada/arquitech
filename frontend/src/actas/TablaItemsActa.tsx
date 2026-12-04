@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Button, Form, Table } from 'react-bootstrap'
+import { Button, Form, OverlayTrigger, Table, Tooltip } from 'react-bootstrap'
+import { AlertTriangle } from 'lucide-react'
 import { dinero } from './formato'
+import { debeMostrarAlerta, textoAlerta } from './referenciaPrecio'
 import { textoRevision } from './estadoRevision'
 import { perfilDeNuevoItem } from '../auth/perfiles'
 import type { LineaBorrador } from './useBorradorActa'
@@ -97,7 +99,16 @@ export function TablaItemsActa({
                   <td>{item.insumo ?? ''}</td>
                   <td>{item.unidadMedida}</td>
                   <td>{item.cantidad}</td>
-                  <td>{dinero(item.precio, 2)}</td>
+                  <td>
+                    {dinero(item.precio, 2)}
+                    {debeMostrarAlerta(item.superaReferencia) && (
+                      <OverlayTrigger placement="top" overlay={<Tooltip>{textoAlerta(item.justificacionPrecio)}</Tooltip>}>
+                        <span className="ms-1 text-danger" aria-label="Supera la referencia">
+                          <AlertTriangle size={16} />
+                        </span>
+                      </OverlayTrigger>
+                    )}
+                  </td>
                   <td>{item.descripcion}</td>
                   <td>{dinero(item.aprobado === false ? 0 : item.cantidad * item.precio, 2)}</td>
                 </tr>

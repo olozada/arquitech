@@ -57,6 +57,13 @@ test('el contratista envía, el revisor termina y el administrador cierra', asyn
   await page.locator('#linea-cantidad').fill('2')
   await page.locator('#linea-precio').fill('1000')
   await page.locator('#linea-descripcion').fill('Ítem de prueba')
+  const justificacion = page.locator('#linea-justificacion')
+  try {
+    await justificacion.waitFor({ state: 'visible', timeout: 2000 })
+    await justificacion.fill('Precio de la prueba de recorrido, por encima de la referencia.')
+  } catch {
+    // El precio quedó bajo la referencia o no hay referencia.
+  }
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.locator('.swal2-confirm').click()
@@ -95,6 +102,41 @@ test('el contratista envía, el revisor termina y el administrador cierra', asyn
   const pdf = page.waitForResponse((respuesta) => respuesta.url().includes('/pdf') && respuesta.status() === 200)
   await page.getByRole('button', { name: 'Imprimir' }).click()
   expect((await pdf).headers()['content-type'] ?? '').toContain('pdf')
+})
+
+test('un precio sobre la referencia pide justificación y luego se agrega', async ({ page }) => {
+  await ingresar(page, usuarioAdmin, claveNueva)
+  await page.route('**/api/actas/referencia-precio**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        precioPresupuesto: 1000,
+        precioMinimoLista: null,
+        precioPromedioReciente: null,
+        referencia: 1000,
+        umbralPct: 10,
+      }),
+    })
+  })
+  await page.goto('/actas/nueva')
+  const hoy = new Date().toISOString().slice(0, 10)
+  await page.locator('#acta-fecha-inicial').fill(hoy)
+  await page.locator('#acta-fecha-final').fill(hoy)
+  await page.getByRole('button', { name: 'Agregar ítems' }).click()
+  await page.locator('#linea-construccion').selectOption({ label: 'Edificio Torre Café – Armenia' })
+  await page.locator('#linea-concepto').selectOption({ label: 'Pañete de muros' })
+  await page.locator('#linea-um').selectOption({ label: 'm2' })
+  await page.locator('#linea-precio').fill('2000')
+  await expect(page.locator('#linea-supera')).toContainText('Supera la referencia')
+  await expect(page.locator('#linea-justificacion')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar', exact: true })).toBeDisabled()
+  await page.locator('#linea-justificacion').fill('El proveedor subió el precio del cemento.')
+  await expect(page.getByRole('button', { name: 'Agregar', exact: true })).toBeEnabled()
+  await page.locator('#linea-cantidad').fill('1')
+  await page.locator('#linea-descripcion').fill('Ítem sobre la referencia')
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await expect(page.getByLabel('Supera la referencia')).toBeVisible()
 })
 
 test('crea un presupuesto desde la plantilla, indica cantidades, lo aprueba y abre el seguimiento', async ({ page }) => {

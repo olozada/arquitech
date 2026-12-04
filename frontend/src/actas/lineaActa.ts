@@ -7,6 +7,7 @@ export type LineaFormulario = {
   precio: string
   descripcion: string
   presupuestoItemId: string
+  justificacionPrecio: string
 }
 
 export type { ItemPresupuestoActa } from '../api/actas'
@@ -21,5 +22,6 @@ export function lineaVacia(): LineaFormulario {
     precio: '',
     descripcion: '',
     presupuestoItemId: '',
+    justificacionPrecio: '',
   }
 }

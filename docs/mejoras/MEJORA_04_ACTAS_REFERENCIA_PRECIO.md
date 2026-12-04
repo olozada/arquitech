@@ -75,7 +75,7 @@ En `ValidadorLineaActa`, si `Referencia` existe y `Precio > Referencia × (1 + U
 
 ## Criterios de aceptación
 
-- [ ] La pantalla web muestra la referencia al digitar.
+- [x] La pantalla web muestra la referencia al digitar. `referenciaPrecio.test.ts`.
 - [x] El móvil muestra «Ref. $X» al digitar, exige justificación de 10 a 300 caracteres solo sobre el umbral y, si el servidor rechaza la justificación, deja la operación en Pendientes con su mensaje. `referencia_precio_test`, `consultas_test.la_referencia_prioriza_el_item_y_si_no_la_combinacion`, `formulario_linea_referencia_test`, `sincronizador_movil_test.rechazo_por_justificacion_queda_en_Pendientes`, `contrato_movil_test` e `importador_test.el_paquete_v4_conserva_referencias_precio`. En el detalle, ícono si supera la referencia local y la justificación visible para el revisor (`detalle_acta_test`).
 - [x] Una línea sobre el umbral no se guarda sin justificación en la API, en la edición del administrador y en la sincronización. `ValidadorLineaActaTests.Sobre_el_umbral_exige_justificacion_y_sin_referencia_no` y `SincronizacionMovilTests.AgregarLinea_sobre_el_umbral_sin_justificacion_se_rechaza`. La pantalla y `movil/lib` quedan fuera de este cambio.
 - [x] El contratista no ve el precio presupuestado. `PoliticasAutorizacionTests` (`ParaPerfil`) y `ReferenciaPrecioServicioTests`.

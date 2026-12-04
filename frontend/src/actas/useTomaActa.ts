@@ -15,6 +15,7 @@ import type { ActaCreada } from '../api/actas'
 import { avisar, construirLinea, lineaDesdeServidor, validarEncabezado, type ActaGuardada } from './lineaFormulario'
 import { reabreRevision, totalesRevision } from './estadoRevision'
 import { accionesEtapa, etapaBorrador, type EtapaActa } from './etapaActa'
+import { esMensajeJustificacion } from './referenciaPrecio'
 
 export function useTomaActa() {
   const { sesion } = useSesion()
@@ -40,6 +41,7 @@ export function useTomaActa() {
   const [modalAbierto, setModalAbierto] = useState(false)
   const [lineaClave, setLineaClave] = useState<string | null>(null)
   const [linea, setLinea] = useState(lineaVacia)
+  const [errorJustificacion, setErrorJustificacion] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [etapa, setEtapa] = useState<EtapaActa>(etapaBorrador)
   const [comentarioDevolucion, setComentarioDevolucion] = useState<string | null>(null)
@@ -114,18 +116,20 @@ export function useTomaActa() {
       precio: String(item.precio),
       descripcion: item.descripcion,
       presupuestoItemId: item.presupuestoItemId ? String(item.presupuestoItemId) : '',
+      justificacionPrecio: item.justificacionPrecio ?? '',
     })
     setModalAbierto(true)
   }
 
-  function guardarLinea() {
+  function guardarLinea(superaReferencia = false) {
     const resultadoLinea = construirLinea(linea, construcciones.data, conceptos.data, unidades.data, insumos.data)
     if (!resultadoLinea.ok) {
       void avisar(resultadoLinea.error)
       return
     }
 
-    const construida = resultadoLinea.linea
+    const construida = { ...resultadoLinea.linea, superaReferencia }
+    setErrorJustificacion(null)
     const tipo = perfilDeNuevoItem(sesion?.tipoUsuario)
 
     setNumeroActa(null)
@@ -217,7 +221,17 @@ export function useTomaActa() {
         return
       }
 
-      await avisar(mensajeError(error))
+      const texto = mensajeError(error)
+      if (esMensajeJustificacion(texto)) {
+        const candidata = detalles.find((item) => (item.justificacionPrecio ?? '').trim().length < 10) ?? detalles[0]
+        setErrorJustificacion(texto)
+        if (candidata) {
+          abrirLinea(candidata)
+        }
+        return
+      }
+
+      await avisar(texto)
     } finally {
       setGuardando(false)
     }
@@ -392,6 +406,7 @@ export function useTomaActa() {
         descripcion: item.descripcion,
         aprobado: item.aprobado,
         presupuestoItemId: item.presupuestoItemId,
+        justificacionPrecio: item.justificacionPrecio,
       })),
     }
   }
@@ -558,5 +573,7 @@ export function useTomaActa() {
     setLinea,
     guardarLinea,
     eliminarLinea,
+    errorJustificacion,
+    descartarErrorJustificacion: () => setErrorJustificacion(null),
   }
 }
