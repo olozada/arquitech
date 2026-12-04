@@ -285,7 +285,7 @@ class _EstadoSeguimiento extends State<_PestanaSeguimiento> {
               children: [
                 Text('Presupuestado ${dineroPresupuesto(datos.resumen.total)}'),
                 Text(
-                  'Ejecutado ${dineroPresupuesto(datos.ejecutado)} · '
+                  'Ejecutado ${dineroPresupuesto(datos.totalEjecutadoVisible)} · '
                   'Proyección ${dineroPresupuesto(datos.proyeccion)}',
                 ),
                 Text(
@@ -378,3 +378,7 @@ class _FilaSeguimiento extends StatelessWidget {
     );
   }
 }
+
+@visibleForTesting
+Widget vistaSeguimientoPresupuestoPrueba(SeguimientoPresupuestoVista datos) =>
+    _PestanaSeguimiento(seguimiento: datos, sinJson: false);

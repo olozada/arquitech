@@ -11,6 +11,7 @@ import '../../app/tema.dart';
 import '../../core/db/consultas.dart';
 import '../../core/decimal/dinero.dart';
 import '../../core/errores/mensajes.dart';
+import '../../sincronizacion/mensaje_conflicto.dart';
 import '../../sincronizacion/modelos.dart';
 
 class FormularioLineaPantalla extends ConsumerStatefulWidget {
@@ -54,6 +55,11 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   String? _aviso;
 
   bool get _edicion => widget.localId != null;
+
+  bool get _itemFueraDePaquete => itemPresupuestoFueraDePaquete(
+    presupuestoItemId: _presupuestoItemId,
+    idsEnPaquete: _items.map((opcion) => opcion.id),
+  );
 
   @override
   void initState() {
@@ -210,7 +216,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       conceptoId: item?.conceptoId ?? _conceptoId!,
       unidadMedidaId: item?.unidadMedidaId ?? _unidadMedidaId,
       insumoId: _insumoId,
-      presupuestoItemId: item?.id,
+      presupuestoItemId: item?.id ?? _presupuestoItemId,
       cantidad: _cantidad.text.trim().replaceAll(',', '.'),
       precio: _precio.text.trim().replaceAll(',', '.'),
       descripcion: _descripcion.text,
@@ -319,6 +325,8 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
             ),
             if (_items.isEmpty)
               concepto
+            else if (_itemFueraDePaquete)
+              const EtiquetaItemVersionAnterior()
             else
               _Desplegable<int>(
                 clave: const Key('linea-item'),
@@ -328,7 +336,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
                 opciones: [
                   for (final opcion in _items) (opcion.id, opcion.descripcion),
                 ],
-                onChanged: _elegirItem,
+                onChanged: bloqueado ? null : _elegirItem,
               ),
           ],
         ),
@@ -545,6 +553,21 @@ class _CampoNumero extends StatelessWidget {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textInputAction: TextInputAction.next,
         onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class EtiquetaItemVersionAnterior extends StatelessWidget {
+  const EtiquetaItemVersionAnterior({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return CampoEtiquetado(
+      etiqueta: 'Ítem de presupuesto',
+      child: Text(
+        etiquetaItemVersionAnterior,
+        style: Theme.of(context).textTheme.bodyLarge,
       ),
     );
   }

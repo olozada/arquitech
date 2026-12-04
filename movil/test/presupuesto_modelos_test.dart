@@ -139,11 +139,8 @@ void main() {
     );
     expect(seguimiento.ejecutado, 500);
     expect(seguimiento.retirados.single.valorEjecutado, 20);
-    expect(
-      seguimiento.items.fold<double>(0, (suma, fila) => suma + fila.valorEjecutado) +
-          seguimiento.retirados.fold<double>(0, (suma, fila) => suma + fila.valorEjecutado),
-      500,
-    );
+    expect(seguimiento.totalEjecutadoVisible, 500);
+    expect(seguimiento.totalEjecutadoVisible, seguimiento.ejecutado);
     expect(seguimiento.items.single.avanceFisico, 0.48);
     expect(seguimiento.acumuladoMensual.length, 2);
     expect(seguimiento.acumuladoMensual.last.acumulado, 500);

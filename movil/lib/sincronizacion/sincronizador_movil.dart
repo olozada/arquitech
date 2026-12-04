@@ -11,6 +11,7 @@ import '../core/db/base_local.dart';
 import '../core/db/pendientes_db.dart';
 import '../core/db/transaccion.dart';
 import 'cola_movil.dart';
+import 'mensaje_conflicto.dart';
 import 'modelos.dart';
 
 class SincronizadorMovil {
@@ -110,6 +111,20 @@ class SincronizadorMovil {
           });
         case 'Rechazada':
         case 'Conflicto':
+          final itemLocal = resultado.estado == 'Conflicto'
+              ? await presupuestoItemIdLocal(base, fila.localId)
+              : null;
+          final mensaje = resultado.estado == 'Conflicto'
+              ? mensajeConflictoLinea(
+                  fila: FilaColaMensaje(
+                    tipo: fila.tipo,
+                    payloadJson: fila.payloadJson,
+                    localId: fila.localId,
+                  ),
+                  resultado: resultado,
+                  presupuestoItemIdLocal: itemLocal,
+                )
+              : (resultado.mensaje ?? '');
           await pendientes.insertar(
             OperacionFallidaRegistro(
               idOperacion: fila.idOperacion,
@@ -118,7 +133,7 @@ class SincronizadorMovil {
               numeroActa: fila.numeroActa,
               localId: fila.localId,
               estado: resultado.estado,
-              mensaje: resultado.mensaje ?? '',
+              mensaje: mensaje,
               payloadJson: fila.payloadJson,
               resultadoJson: jsonEncode({
                 'idOperacion': resultado.idOperacion,

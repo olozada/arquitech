@@ -32,6 +32,8 @@ abstract final class Mensajes {
   static const revisorNoEdita =
       'El revisor no puede modificar ni eliminar ítems.';
   static const conflictoLinea = 'Otra persona modificó esta línea.';
+  static const conflictoReasignacionPresupuesto =
+      'El presupuesto de la obra cambió de versión; revise la línea y vuelva a guardarla.';
   static const revisorAgrega = 'El revisor no puede agregar ítems.';
   static const cerrada =
       'El acta ya está cerrada. No se pueden agregar, modificar ni eliminar ítems.';

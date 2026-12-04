@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:arquitectos_movil/app/configuracion.dart';
 import 'package:arquitectos_movil/core/api/cliente_movil.dart';
+import 'package:arquitectos_movil/core/errores/mensajes.dart';
 import 'package:arquitectos_movil/core/db/pendientes_db.dart';
 import 'package:arquitectos_movil/sincronizacion/cola_movil.dart';
 import 'package:arquitectos_movil/sincronizacion/modelos.dart';
@@ -217,6 +218,83 @@ void main() {
     );
     expect(linea.first['aprobado'], isNull);
     expect(linea.first['estado_local'], 'sincronizado');
+    await base.cerrar();
+    await pendientesDb.cerrar();
+  });
+
+  test('EditarLinea en conflicto por reasignación queda en Pendientes', () async {
+    final carpeta = await carpetaPrueba('sync-reasigna');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    await base.ejecutar(
+      "UPDATE acta_detalles SET presupuesto_item_id = 10 WHERE local_id = 's1'",
+    );
+    final cola = ColaMovil(uuid: const Uuid());
+    await cola.editarLinea(
+      base: base,
+      numeroActa: 120,
+      localId: 's1',
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        presupuestoItemId: 10,
+        cantidad: '2.0000',
+        precio: '800.00',
+        descripcion: 'Excavación manual',
+      ),
+      creadaEn: DateTime.utc(2026, 11, 13, 13),
+    );
+    final idOp = (await cola.listarPendientes(base)).first.idOperacion;
+    final pendientesDb = PendientesDb(
+      abrir: AbrirFfi(),
+      ruta: () async => '${carpeta.path}${Platform.pathSeparator}p.sqlite',
+    );
+    await pendientesDb.abrirDb(null);
+    final sincronizador = SincronizadorMovil(
+      cliente: _ClienteSincronizar(
+        RespuestaSincronizacion(
+          requiereNuevoPaquete: true,
+          resultados: [
+            ResultadoOperacion(
+              idOperacion: idOp,
+              estado: 'Conflicto',
+              mensaje: Mensajes.conflictoLinea,
+              lineaServidor: {
+                'id': 1,
+                'construccionId': 7,
+                'conceptoId': 1,
+                'presupuestoItemId': 55,
+                'cantidad': '2.0000',
+                'precio': '750.00',
+                'subtotal': '1500.00',
+                'descripcion': 'Excavación manual',
+                'tipoUsuarioId': 3,
+                'aprobado': true,
+                'rowVersion': 'NEWW',
+              },
+            ),
+          ],
+        ),
+      ),
+      cola: cola,
+      pendientes: pendientesDb,
+      configuracion: const ConfiguracionApp(
+        urlApi: 'http://localhost',
+        versionApp: '1.2.0',
+        buildApp: '3',
+      ),
+    );
+    await sincronizador.subirLote(base: base, token: 't', dispositivoId: 'd');
+    expect(await cola.pendientes(base), 0);
+    expect(await pendientesDb.contar(), 1);
+    final fallida = (await pendientesDb.listar()).single;
+    expect(fallida.mensaje, Mensajes.conflictoReasignacionPresupuesto);
+    final linea = await base.consultar(
+      "SELECT presupuesto_item_id FROM acta_detalles WHERE local_id = 's1'",
+    );
+    expect(linea.first['presupuesto_item_id'], 55);
     await base.cerrar();
     await pendientesDb.cerrar();
   });

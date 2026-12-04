@@ -289,6 +289,9 @@ class SeguimientoPresupuestoVista {
   final List<FilaSeguimientoPresupuesto> retirados;
   final List<PuntoEjecucionMensual> acumuladoMensual;
 
+  /// Igual que la web (`seguimientoTotales.totalEjecutadoVisible`).
+  double get totalEjecutadoVisible => totalEjecutadoVisibleDe(items, retirados);
+
   factory SeguimientoPresupuestoVista.desdeJson(String json) {
     final mapa = Map<String, Object?>.from(jsonDecode(json) as Map);
     List<FilaSeguimientoPresupuesto> filasDe(Object? lista) {
@@ -327,6 +330,17 @@ class SeguimientoPresupuestoVista {
       acumuladoMensual: mensual,
     );
   }
+}
+
+double totalEjecutadoVisibleDe(
+  List<FilaSeguimientoPresupuesto> items,
+  List<FilaSeguimientoPresupuesto> retirados,
+) {
+  final suma = [
+    ...items,
+    ...retirados,
+  ].fold<double>(0, (total, fila) => total + fila.valorEjecutado);
+  return (suma * 100).roundToDouble() / 100;
 }
 
 double _numero(Object? valor) {
