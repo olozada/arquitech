@@ -1,0 +1,215 @@
+﻿# Resultado de flutter test
+# Fecha: 2026-12-04 (UTC-5)
+# Comando: cd movil && flutter test
+# Pruebas: 136 | Exit: 0 | All tests passed!
+
+00:00 +0: loading C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart
+00:00 +0: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: (setUpAll)
+00:00 +0: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +0: C:/Arquitectos/arquitech/movil/test/cliente_dio_errores_test.dart: connectionTimeout
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ DioException [connection timeout]: null
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ #0   ClienteDio._enviar (package:arquitectos_movil/core/api/cliente_dio.dart:292:17)
+│ #1   <asynchronous suspension>
+│ #2   ClienteDio._descargarBytes (package:arquitectos_movil/core/api/cliente_dio.dart:263:23)
+│ #3   <asynchronous suspension>
+│ #4   Throws._matchFuture (package:matcher/src/expect/throws_matcher.dart:103:19)
+│ #5   <asynchronous suspension>
+│ #6   _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+│ #7   <asynchronous suspension>
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ ⚠️ Error de red (DioExceptionType.connectionTimeout)
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:00 +1: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +1: C:/Arquitectos/arquitech/movil/test/cliente_dio_errores_test.dart: badCertificate
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ DioException [bad certificate]: null
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ #0   ClienteDio._enviar (package:arquitectos_movil/core/api/cliente_dio.dart:292:17)
+│ #1   <asynchronous suspension>
+│ #2   ClienteDio._descargarBytes (package:arquitectos_movil/core/api/cliente_dio.dart:263:23)
+│ #3   <asynchronous suspension>
+│ #4   Throws._matchFuture (package:matcher/src/expect/throws_matcher.dart:103:19)
+│ #5   <asynchronous suspension>
+│ #6   _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+│ #7   <asynchronous suspension>
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ ⚠️ Error de red (DioExceptionType.badCertificate)
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:00 +2: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +2: C:/Arquitectos/arquitech/movil/test/cliente_dio_errores_test.dart: connectionError
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ DioException [connection error]: null
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ #0   ClienteDio._enviar (package:arquitectos_movil/core/api/cliente_dio.dart:292:17)
+│ #1   <asynchronous suspension>
+│ #2   ClienteDio._descargarBytes (package:arquitectos_movil/core/api/cliente_dio.dart:263:23)
+│ #3   <asynchronous suspension>
+│ #4   Throws._matchFuture (package:matcher/src/expect/throws_matcher.dart:103:19)
+│ #5   <asynchronous suspension>
+│ #6   _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+│ #7   <asynchronous suspension>
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ ⚠️ Error de red (DioExceptionType.connectionError)
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:00 +3: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +4: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +5: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +6: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: la aplicación arranca y cubre la pantalla al pasar a segundo plano
+00:00 +7: C:/Arquitectos/arquitech/movil/test/aplicacion_test.dart: (tearDownAll)
+00:01 +7: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: (setUpAll)
+00:01 +7: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: recuperar enviando fusiona la edición en AgregarLinea
+00:01 +8: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: recuperar enviando fusiona la edición en AgregarLinea
+00:01 +9: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: editar una línea nueva fusiona en un solo AgregarLinea
+00:01 +10: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: editar una línea nueva fusiona en un solo AgregarLinea
+00:02 +11: C:/Arquitectos/arquitech/movil/test/comparacion_vista_test.dart: muestra filas local y servidor
+00:02 +12: C:/Arquitectos/arquitech/movil/test/comparacion_vista_test.dart: muestra filas local y servidor
+00:02 +13: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: eliminar una línea nueva quita la fila y la outbox
+00:02 +14: C:/Arquitectos/arquitech/movil/test/comparacion_vista_test.dart: sin descripción no deja una fila «Local:» vacía
+00:02 +15: C:/Arquitectos/arquitech/movil/test/cola_movil_test.dart: editar precio de línea aprobada deja aprobado nulo en local
+00:02 +16: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +17: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +18: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +19: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +20: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +21: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +22: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +23: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +24: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:03 +25: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:04 +26: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:04 +27: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:04 +28: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:04 +29: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +30: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +31: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +32: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +33: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +34: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +35: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +36: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +37: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +38: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +39: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +40: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:05 +41: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +42: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +43: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +44: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +45: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +46: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:06 +47: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +47: C:/Arquitectos/arquitech/movil/test/flujo_integracion_sync_test.dart: login, cola offline y sincronización con paquete nuevo
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ 🐛 Servidor indicó paquete nuevo (descarga según cola vacía).
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:07 +48: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +49: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +50: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +51: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +52: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +52: C:/Arquitectos/arquitech/movil/test/controlador_sincronizacion_test.dart: servidor sin resultado corta el bucle y deja la operación pendiente
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ ⚠️ La sincronización no avanzó: 1 pendientes
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:07 +53: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:07 +54: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +55: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +56: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +57: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +58: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +59: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +60: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +61: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +62: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +63: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +64: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +65: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +66: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +67: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +68: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +69: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +70: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:08 +71: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +72: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +73: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +74: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +75: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +76: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +77: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +78: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +79: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +80: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:09 +81: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +82: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +83: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +84: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +85: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +86: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +87: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +88: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +89: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +90: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +91: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +92: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:10 +93: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:11 +94: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:11 +95: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:11 +96: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:11 +97: C:/Arquitectos/arquitech/movil/test/consultas_rendimiento_test.dart: listarActas con 2000 actas × 20 líneas responde en menos de 300 ms
+00:11 +98: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +99: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +99: C:/Arquitectos/arquitech/movil/test/revocacion_test.dart: cerrar sesión borra los datos aunque renovar falle
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+│ No se pudo completar la solicitud.
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ #0   ClienteFalso.renovar (file:///C:/Arquitectos/arquitech/movil/test/soporte.dart:257:7)
+│ #1   ControladorNucleo._renovarSiHay (package:arquitectos_movil/app/controlador_nucleo.dart:86:44)
+│ #2   <asynchronous suspension>
+│ #3   ControladorSesion.cerrarSesion.<anonymous closure> (package:arquitectos_movil/app/controlador_sesion.dart:142:19)
+│ #4   <asynchronous suspension>
+│ #5   ControladorNucleo._ocupar (package:arquitectos_movil/app/controlador_nucleo.dart:31:7)
+│ #6   <asynchronous suspension>
+│ #7   ControladorSesion.cerrarSesion (package:arquitectos_movil/app/controlador_sesion.dart:138:5)
+├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+│ ⚠️ No se pudo renovar la sesión al cerrarla
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+00:11 +100: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +101: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +102: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +103: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:11 +104: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:12 +105: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:12 +106: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:12 +107: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:12 +108: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:13 +109: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:13 +110: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:13 +111: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:13 +112: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:13 +113: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:14 +114: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:14 +115: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:14 +116: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:14 +117: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:15 +118: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:15 +119: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:15 +120: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:15 +121: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:15 +122: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +123: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +124: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +125: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +126: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +127: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:16 +128: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:17 +129: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:17 +130: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:17 +131: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:17 +132: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:17 +133: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:18 +134: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:18 +135: C:/Arquitectos/arquitech/movil/test/importador_test.dart: paquete grande (~20 MB) se importa sin dejar restos
+00:27 +136: C:/Arquitectos/arquitech/movil/test/importador_test.dart: (tearDownAll)
+00:27 +136: All tests passed!
