@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Arquitectos.Application.Actas;
 using Arquitectos.Application.Movil;
 using FluentValidation;
 
@@ -58,7 +59,17 @@ public sealed class ContratoMovilTests
         var aviso = Assert.Single(Assert.Single(respuesta.Resultados).Advertencias!);
         Assert.Equal("A3", aviso.Codigo);
         Assert.Equal(8, aviso.NumeroActaRelacionada);
+        Assert.Equal(101, aviso.LineaId);
+        Assert.Equal(3, aviso.ConstruccionId);
+        Assert.Equal(5, aviso.ConceptoId);
         Assert.Contains("01/11/2026 a 09/11/2026", aviso.Mensaje);
+
+        var sinLinea = JsonSerializer.Deserialize<AdvertenciaActaDto>(
+            """{"codigo":"A3","mensaje":"x","numeroActaRelacionada":1,"lineaRelacionadaId":2}""",
+            JsonPruebasApi.Movil)!;
+        Assert.Null(sinLinea.LineaId);
+        Assert.Equal(0, sinLinea.ConstruccionId);
+        Assert.Equal(0, sinLinea.ConceptoId);
     }
 
     [Fact]

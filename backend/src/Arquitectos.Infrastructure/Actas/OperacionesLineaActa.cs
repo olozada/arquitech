@@ -291,7 +291,8 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             acta.FechaInicial,
             acta.FechaFinal,
             [(detalle.ConstruccionId, detalle.ConceptoId)],
-            cancellationToken);
+            cancellationToken,
+            [(detalle.Id, detalle.ConstruccionId, detalle.ConceptoId)]);
 
     private static LineaAplicadaDto Aplicada(ActaDetalle detalle, IReadOnlyList<AdvertenciaActaDto>? advertencias = null) =>
         new(

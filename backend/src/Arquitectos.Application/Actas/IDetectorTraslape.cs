@@ -8,5 +8,6 @@ public interface IDetectorTraslape
         DateOnly fechaInicial,
         DateOnly fechaFinal,
         IEnumerable<(int ConstruccionId, int ConceptoId)> combinaciones,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IEnumerable<(int Id, int ConstruccionId, int ConceptoId)>? lineasPropias = null);
 }

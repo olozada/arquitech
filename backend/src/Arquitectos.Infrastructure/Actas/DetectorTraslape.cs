@@ -18,7 +18,8 @@ public sealed class DetectorTraslape : IDetectorTraslape
         DateOnly fechaInicial,
         DateOnly fechaFinal,
         IEnumerable<(int ConstruccionId, int ConceptoId)> combinaciones,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IEnumerable<(int Id, int ConstruccionId, int ConceptoId)>? lineasPropias = null)
     {
         var pares = combinaciones.Distinct().ToArray();
         if (pares.Length == 0)
@@ -48,18 +49,37 @@ public sealed class DetectorTraslape : IDetectorTraslape
                 detalle.Acta.FechaFinal))
             .ToListAsync(cancellationToken);
 
-        return candidatas
+        var traslapadas = candidatas
             .Where(candidata => claves.Contains((candidata.ConstruccionId, candidata.ConceptoId))
                 && ReglasAlertas.Traslapa(fechaInicial, fechaFinal, candidata.Inicio, candidata.Fin))
             .OrderBy(candidata => candidata.NumeroActa)
             .ThenBy(candidata => candidata.Id)
-            .Select(candidata => new AdvertenciaActaDto(
-                "A3",
-                Mensaje(candidata),
-                candidata.NumeroActa,
-                candidata.Id))
             .ToList();
+        var propias = (lineasPropias ?? []).OrderBy(linea => linea.Id).ToArray();
+        if (propias.Length == 0)
+        {
+            return traslapadas
+                .Select(candidata => Aviso(candidata, null, candidata.ConstruccionId, candidata.ConceptoId))
+                .ToList();
+        }
+
+        var avisos = new List<AdvertenciaActaDto>();
+        foreach (var propia in propias)
+        {
+            foreach (var candidata in traslapadas)
+            {
+                if (candidata.ConstruccionId == propia.ConstruccionId && candidata.ConceptoId == propia.ConceptoId)
+                {
+                    avisos.Add(Aviso(candidata, propia.Id, propia.ConstruccionId, propia.ConceptoId));
+                }
+            }
+        }
+
+        return avisos;
     }
+
+    private static AdvertenciaActaDto Aviso(Candidata candidata, int? lineaId, int construccionId, int conceptoId) =>
+        new("A3", Mensaje(candidata), candidata.NumeroActa, candidata.Id, lineaId, construccionId, conceptoId);
 
     private static string Mensaje(Candidata candidata)
     {

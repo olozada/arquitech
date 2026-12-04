@@ -349,16 +349,29 @@ public sealed partial class ActaServicio : IActaServicio
             acta.Etapa,
             acta.ComentarioDevolucion)
         {
-            Advertencias = await _traslapes.BuscarAsync(
-                acta.NumeroActa,
-                acta.ContratistaId,
-                acta.FechaInicial,
-                acta.FechaFinal,
-                ordenados.Where(detalle => detalle.Aprobado != false).Select(detalle => (detalle.ConstruccionId, detalle.ConceptoId)),
-                cancellationToken)
+            Advertencias = await AdvertenciasAsync(acta, ordenados, cancellationToken)
         };
     }
 
+
+    private Task<IReadOnlyList<AdvertenciaActaDto>> AdvertenciasAsync(
+        Acta acta,
+        IReadOnlyList<ActaDetalle> lineas,
+        CancellationToken cancellationToken)
+    {
+        var propias = lineas
+            .Where(detalle => detalle.Aprobado != false)
+            .Select(detalle => (detalle.Id, detalle.ConstruccionId, detalle.ConceptoId))
+            .ToArray();
+        return _traslapes.BuscarAsync(
+            acta.NumeroActa,
+            acta.ContratistaId,
+            acta.FechaInicial,
+            acta.FechaFinal,
+            propias.Select(linea => (linea.ConstruccionId, linea.ConceptoId)),
+            cancellationToken,
+            propias);
+    }
 
     private const string Colacion = "Latin1_General_CI_AI";
 

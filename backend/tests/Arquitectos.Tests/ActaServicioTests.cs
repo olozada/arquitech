@@ -1129,6 +1129,9 @@ public sealed class ActaServicioTests : IDisposable
         var aviso = Assert.Single(resultado.Valor!.Advertencias);
         Assert.Equal("A3", aviso.Codigo);
         Assert.Equal(primera.Valor!.NumeroActa, aviso.NumeroActaRelacionada);
+        Assert.Equal(resultado.Valor.Id, aviso.LineaId);
+        Assert.Equal(catalogos.ConstruccionId, aviso.ConstruccionId);
+        Assert.Equal(catalogos.ConceptoId, aviso.ConceptoId);
         Assert.Contains("Concepto prueba", aviso.Mensaje);
         Assert.Contains("Obra prueba", aviso.Mensaje);
         Assert.Contains("01/11/2026 a 09/11/2026", aviso.Mensaje);
@@ -1188,12 +1191,43 @@ public sealed class ActaServicioTests : IDisposable
         var primera = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
         var segunda = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
 
-        Assert.Equal(primera.Valor!.NumeroActa, Assert.Single(segunda.Valor!.Advertencias).NumeroActaRelacionada);
+        var actaCreada = segunda.Valor!;
+        var lineaCreada = await _context.ActaDetalles.AsNoTracking()
+            .SingleAsync(detalle => detalle.NumeroActa == actaCreada.NumeroActa);
+        Assert.Equal(lineaCreada.Id, Assert.Single(actaCreada.Advertencias).LineaId);
+        Assert.Equal(primera.Valor!.NumeroActa, actaCreada.Advertencias[0].NumeroActaRelacionada);
 
-        var acta = await _servicio.ObtenerAsync(segunda.Valor.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var aviso = Assert.Single(acta.Valor!.Advertencias);
+        var acta = await _servicio.ObtenerAsync(actaCreada.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var linea = Assert.Single(acta.Valor!.Detalles);
+        var aviso = Assert.Single(acta.Valor.Advertencias);
         Assert.Equal("A3", aviso.Codigo);
+        Assert.Equal(linea.Id, aviso.LineaId);
+        Assert.Equal(linea.ConstruccionId, aviso.ConstruccionId);
+        Assert.Equal(linea.ConceptoId, aviso.ConceptoId);
         Assert.Contains($"acta {primera.Valor.NumeroActa}", aviso.Mensaje);
+    }
+
+    [Fact]
+    public async Task ObtenerActa_SoloAdvierteLaLineaDeLaObraTraslapada()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var otra = new Construccion { Descripcion = "Otra obra", Propietario = "Dueño" };
+        _context.Construcciones.Add(otra);
+        await _context.SaveChangesAsync();
+        await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var solicitud = Solicitud(catalogos);
+        solicitud.Detalles.Add(Linea(catalogos, catalogos.ConceptoId, otra.Id));
+        var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var acta = await _servicio.ObtenerAsync(creada.Valor!.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var traslapada = acta.Valor!.Detalles.Single(detalle => detalle.ConstruccionId == catalogos.ConstruccionId);
+        var ajena = acta.Valor.Detalles.Single(detalle => detalle.ConstruccionId == otra.Id);
+        var aviso = Assert.Single(acta.Valor.Advertencias);
+
+        Assert.Equal(traslapada.Id, aviso.LineaId);
+        Assert.Equal(catalogos.ConstruccionId, aviso.ConstruccionId);
+        Assert.Equal(catalogos.ConceptoId, aviso.ConceptoId);
+        Assert.NotEqual(ajena.Id, aviso.LineaId);
     }
 
     [Fact]
@@ -1207,11 +1241,15 @@ public sealed class ActaServicioTests : IDisposable
         var solicitud = Solicitud(catalogos);
         solicitud.Detalles.Add(Linea(catalogos, segundo.Id));
         solicitud.Detalles.Add(Linea(catalogos, tercero.Id));
-        var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var creada = (await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+        var propias = await _context.ActaDetalles.AsNoTracking()
+            .Where(detalle => detalle.NumeroActa == creada.NumeroActa)
+            .Select(detalle => new { detalle.Id, detalle.ConstruccionId, detalle.ConceptoId })
+            .ToListAsync();
 
         _captura.Consultas.Clear();
         var avisos = await new DetectorTraslape(_context).BuscarAsync(
-            creada.Valor!.NumeroActa + 1,
+            creada.NumeroActa + 1,
             catalogos.ContratistaId,
             solicitud.FechaInicial,
             solicitud.FechaFinal,
@@ -1220,9 +1258,11 @@ public sealed class ActaServicioTests : IDisposable
                 (catalogos.ConstruccionId, segundo.Id),
                 (catalogos.ConstruccionId, tercero.Id)
             ],
-            CancellationToken.None);
+            CancellationToken.None,
+            propias.Select(detalle => (detalle.Id, detalle.ConstruccionId, detalle.ConceptoId)));
 
         Assert.Equal(3, avisos.Count);
+        Assert.All(avisos, aviso => Assert.NotNull(aviso.LineaId));
         Assert.Single(_captura.Consultas);
     }
 
@@ -1249,9 +1289,9 @@ public sealed class ActaServicioTests : IDisposable
         return solicitud;
     }
 
-    private static LineaActaSolicitud Linea(CatalogosActa catalogos, int conceptoId) => new()
+    private static LineaActaSolicitud Linea(CatalogosActa catalogos, int conceptoId, int? construccionId = null) => new()
     {
-        ConstruccionId = catalogos.ConstruccionId,
+        ConstruccionId = construccionId ?? catalogos.ConstruccionId,
         ConceptoId = conceptoId,
         UnidadMedidaId = catalogos.UnidadMedidaId,
         Cantidad = 1,

@@ -48,7 +48,14 @@ public sealed class LineaActaSolicitud
     public string? JustificacionPrecio { get; set; }
 }
 
-public sealed record AdvertenciaActaDto(string Codigo, string Mensaje, int NumeroActaRelacionada, int LineaRelacionadaId);
+public sealed record AdvertenciaActaDto(
+    string Codigo,
+    string Mensaje,
+    int NumeroActaRelacionada,
+    int LineaRelacionadaId,
+    int? LineaId = null,
+    int ConstruccionId = 0,
+    int ConceptoId = 0);
 
 public sealed record ActaCreadaDto(int NumeroActa)
 {

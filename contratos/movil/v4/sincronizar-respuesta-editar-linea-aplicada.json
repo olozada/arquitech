@@ -15,7 +15,10 @@
           "codigo": "A3",
           "mensaje": "El contratista ya cobró Concepto prueba en Obra prueba en el acta 8 (01/11/2026 a 09/11/2026).",
           "numeroActaRelacionada": 8,
-          "lineaRelacionadaId": 40
+          "lineaRelacionadaId": 40,
+          "lineaId": 101,
+          "construccionId": 3,
+          "conceptoId": 5
         }
       ]
     }

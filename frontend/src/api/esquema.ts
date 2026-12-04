@@ -7391,6 +7391,12 @@ export interface components {
             numeroActaRelacionada: number;
             /** Format: int32 */
             lineaRelacionadaId: number;
+            /** Format: int32 */
+            lineaId?: number | null;
+            /** Format: int32 */
+            construccionId: number;
+            /** Format: int32 */
+            conceptoId: number;
         };
         AgregarMaterialSolicitud: {
             /** Format: int32 */
