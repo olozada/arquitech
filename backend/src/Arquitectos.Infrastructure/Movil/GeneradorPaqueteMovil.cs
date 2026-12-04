@@ -135,7 +135,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
 
         var desde = DateOnly.FromDateTime(generado).AddMonths(-_opciones.MesesHistorial);
         var consulta = _context.Actas.AsNoTracking()
-            .Where(acta => !acta.Cerrada || acta.FechaFinal >= desde);
+            .Where(acta => acta.Etapa != EtapaActa.Cerrada || acta.FechaFinal >= desde);
         consulta = usuario.TipoUsuarioId switch
         {
             PerfilesUsuario.Arquitecto => consulta.Where(acta => acta.ArquitectoId == usuario.ArquitectoId),
@@ -496,7 +496,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
             }).ToList(),
             cancellationToken);
         await InsertarAsync(conexion, transaccion,
-            "INSERT INTO actas (numero_acta, fecha_inicial, fecha_final, arquitecto_id, revisor_id, contratista_id, observacion, cerrada, fecha_registro, row_version) VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9)",
+            "INSERT INTO actas (numero_acta, fecha_inicial, fecha_final, arquitecto_id, revisor_id, contratista_id, observacion, etapa, cerrada, fecha_registro, row_version) VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9, $p10)",
             datos.Actas.Select(acta => new object?[]
             {
                 acta.NumeroActa,
@@ -506,6 +506,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 acta.RevisorId,
                 acta.ContratistaId,
                 acta.Observacion,
+                (byte)acta.Etapa,
                 acta.Cerrada ? 1 : 0,
                 Instante(acta.FechaRegistro),
                 Convert.ToBase64String(acta.RowVersion)

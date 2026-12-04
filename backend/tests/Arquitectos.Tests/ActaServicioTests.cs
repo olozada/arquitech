@@ -374,6 +374,7 @@ public sealed class ActaServicioTests : IDisposable
         };
         _context.Usuarios.Add(revisor);
         await _context.SaveChangesAsync();
+        Assert.Equal(EstadoActa.Ok, (await _servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
 
         var original = await _servicio.ObtenerAsync(numero, revisor.Id, CancellationToken.None);
         var primera = original.Valor!.Detalles.Single(detalle => detalle.Descripcion == "Muro");
@@ -426,8 +427,25 @@ public sealed class ActaServicioTests : IDisposable
         _context.Usuarios.Add(arquitecto);
         await _context.SaveChangesAsync();
 
-        var cerrada = await _servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var intentoAjeno = await _servicio.CambiarCierreAsync(numero, false, arquitecto.Id, CancellationToken.None);
+        var servicio = new ActaServicio(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+        var enviada = await servicio.EnviarRevisionAsync(numero, arquitecto.Id, CancellationToken.None);
+        var linea = (await servicio.ObtenerAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.Detalles.Single();
+        var revisor = new Usuario
+        {
+            NombreUsuario = "revisor.cierre",
+            Nombre = "Revisor cierre",
+            PasswordHash = "x",
+            TipoUsuarioId = SemillaInicial.TipoRevisorId,
+            RevisorId = catalogos.RevisorId
+        };
+        _context.Usuarios.Add(revisor);
+        await _context.SaveChangesAsync();
+        var operaciones = new OperacionesLineaActa(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+        var version = Convert.ToBase64String((await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id)).RowVersion);
+        Assert.Equal(EstadoActa.Ok, (await operaciones.RevisarAsync(numero, linea.Id, version, true, new ActorActa(revisor.Id, SemillaInicial.TipoRevisorId, null, null, catalogos.RevisorId), CancellationToken.None)).Estado);
+        Assert.Equal(EstadoActa.Ok, (await servicio.TerminarRevisionAsync(numero, revisor.Id, CancellationToken.None)).Estado);
+        var cerrada = await servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var intentoAjeno = await servicio.CambiarCierreAsync(numero, false, arquitecto.Id, CancellationToken.None);
         var solicitud = Solicitud(catalogos);
         solicitud.Detalles[0].Id = cerrada.Valor!.Detalles.Single().Id;
         solicitud.Detalles.Add(new LineaActaSolicitud
@@ -438,15 +456,136 @@ public sealed class ActaServicioTests : IDisposable
             Precio = 10,
             Descripcion = "No debe agregarse"
         });
-        var bloqueada = await _servicio.ActualizarAsync(numero, solicitud, arquitecto.Id, CancellationToken.None);
-        var abierta = await _servicio.CambiarCierreAsync(numero, false, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var permitida = await _servicio.ActualizarAsync(numero, solicitud, arquitecto.Id, CancellationToken.None);
+        var bloqueada = await servicio.ActualizarAsync(numero, solicitud, arquitecto.Id, CancellationToken.None);
+        var abierta = await servicio.CambiarCierreAsync(numero, false, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var sigueBloqueada = await servicio.ActualizarAsync(numero, solicitud, arquitecto.Id, CancellationToken.None);
 
-        Assert.True(cerrada.Valor.Cerrada);
+        Assert.Equal(EstadoActa.Ok, enviada.Estado);
+        Assert.True(cerrada.Valor!.Cerrada);
+        Assert.Equal(EtapaActa.Cerrada, cerrada.Valor.Etapa);
         Assert.Equal("Solo el administrador puede cerrar o abrir el acta.", intentoAjeno.Mensaje);
         Assert.Equal(CrearActaValidador.MensajeCerrada, bloqueada.Mensaje);
-        Assert.False(abierta.Valor!.Cerrada);
-        Assert.Equal(2, permitida.Valor!.Detalles.Count);
+        Assert.Equal(EtapaActa.Revisada, abierta.Valor!.Etapa);
+        Assert.Equal(CrearActaValidador.MensajeCerrada, sigueBloqueada.Mensaje);
+    }
+
+    [Fact]
+    public async Task EditarLinea_FueraDeBorrador_Rechazada()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var arquitecto = await UsuarioDeActaAsync("arq.etapa", SemillaInicial.TipoArquitectoId, catalogos.ArquitectoId);
+        Assert.Equal(EstadoActa.Ok, (await _servicio.EnviarRevisionAsync(numero, arquitecto, CancellationToken.None)).Estado);
+        var solicitud = Solicitud(catalogos);
+        solicitud.Detalles[0].Id = (await _servicio.ObtenerAsync(numero, arquitecto, CancellationToken.None)).Valor!.Detalles.Single().Id;
+
+        var editada = await _servicio.ActualizarAsync(numero, solicitud, arquitecto, CancellationToken.None);
+
+        Assert.Equal(CrearActaValidador.MensajeCerrada, editada.Mensaje);
+    }
+
+    [Fact]
+    public async Task EnviarRevision_SinLineas_Rechazada_Y_ConLineas_PasaAEnRevision()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var vacia = Solicitud(catalogos);
+        vacia.Detalles.Clear();
+        var sinLineas = (await _servicio.CrearAsync(vacia, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var conLineas = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var servicio = ServicioConAuditoria();
+
+        var rechazada = await servicio.EnviarRevisionAsync(sinLineas, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var enviada = await servicio.EnviarRevisionAsync(conLineas, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var auditoria = await _context.Auditorias.SingleAsync(registro => registro.Accion == AccionAuditoria.CambiarEtapa);
+
+        Assert.Equal(CrearActaValidador.MensajeSinItems, rechazada.Mensaje);
+        Assert.Equal(EtapaActa.EnRevision, enviada.Valor!.Etapa);
+        Assert.Contains("EnRevision", auditoria.CambiosJson);
+    }
+
+    [Fact]
+    public async Task RevisarLinea_FueraDeRevision_Rechazada()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var revisor = await UsuarioDeActaAsync("rev.etapa", SemillaInicial.TipoRevisorId, catalogos.RevisorId);
+        var linea = (await _servicio.ObtenerAsync(numero, revisor, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = Convert.ToBase64String((await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id)).RowVersion);
+        var operaciones = new OperacionesLineaActa(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+
+        var revisada = await operaciones.RevisarAsync(
+            numero, linea.Id, version, true, new ActorActa(revisor, SemillaInicial.TipoRevisorId, null, null, catalogos.RevisorId), CancellationToken.None);
+
+        Assert.Equal(CrearActaValidador.MensajeNoEnRevision, revisada.Mensaje);
+    }
+
+    [Fact]
+    public async Task Devolver_ExigeComentario_Y_VuelveABorrador()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var revisor = await UsuarioDeActaAsync("rev.devuelve", SemillaInicial.TipoRevisorId, catalogos.RevisorId);
+        var servicio = ServicioConAuditoria();
+        Assert.Equal(EstadoActa.Ok, (await servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
+
+        var corta = await servicio.DevolverAsync(numero, "corta", revisor, CancellationToken.None);
+        var devuelta = await servicio.DevolverAsync(numero, "Falta el detalle del muro", revisor, CancellationToken.None);
+
+        Assert.Equal(CrearActaValidador.MensajeComentario, corta.Mensaje);
+        Assert.Equal(EtapaActa.Borrador, devuelta.Valor!.Etapa);
+        Assert.Equal("Falta el detalle del muro", devuelta.Valor.ComentarioDevolucion);
+        Assert.Contains(
+            await _context.Auditorias.Where(registro => registro.Accion == AccionAuditoria.CambiarEtapa).ToListAsync(),
+            registro => registro.CambiosJson != null && registro.CambiosJson.Contains("Borrador"));
+    }
+
+    [Fact]
+    public async Task TerminarRevision_ConPendientes_Rechazada_Y_SinPendientes_PasaARevisada()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var revisor = await UsuarioDeActaAsync("rev.termina", SemillaInicial.TipoRevisorId, catalogos.RevisorId);
+        var servicio = ServicioConAuditoria();
+        Assert.Equal(EstadoActa.Ok, (await servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
+
+        var pendiente = await servicio.TerminarRevisionAsync(numero, revisor, CancellationToken.None);
+        var linea = (await servicio.ObtenerAsync(numero, revisor, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = Convert.ToBase64String((await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id)).RowVersion);
+        var operaciones = new OperacionesLineaActa(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+        Assert.Equal(EstadoActa.Ok, (await operaciones.RevisarAsync(
+            numero, linea.Id, version, true, new ActorActa(revisor, SemillaInicial.TipoRevisorId, null, null, catalogos.RevisorId), CancellationToken.None)).Estado);
+        var terminada = await servicio.TerminarRevisionAsync(numero, revisor, CancellationToken.None);
+        var admin = await servicio.TerminarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(CrearActaValidador.MensajePendientes(1), pendiente.Mensaje);
+        Assert.Equal(EtapaActa.Revisada, terminada.Valor!.Etapa);
+        Assert.Equal("Solo el revisor puede terminar la revisión.", admin.Mensaje);
+    }
+
+    [Fact]
+    public async Task Cerrar_SoloDesdeRevisada_Y_Reabrir_VuelveARevisada()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var numero = (await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.NumeroActa;
+        var servicio = ServicioConAuditoria();
+
+        var pronto = await servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoActa.Ok, (await servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
+        var revisor = await UsuarioDeActaAsync("rev.cierra", SemillaInicial.TipoRevisorId, catalogos.RevisorId);
+        var linea = (await servicio.ObtenerAsync(numero, revisor, CancellationToken.None)).Valor!.Detalles.Single();
+        var version = Convert.ToBase64String((await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id)).RowVersion);
+        var operaciones = new OperacionesLineaActa(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+        Assert.Equal(EstadoActa.Ok, (await operaciones.RevisarAsync(
+            numero, linea.Id, version, true, new ActorActa(revisor, SemillaInicial.TipoRevisorId, null, null, catalogos.RevisorId), CancellationToken.None)).Estado);
+        Assert.Equal(EstadoActa.Ok, (await servicio.TerminarRevisionAsync(numero, revisor, CancellationToken.None)).Estado);
+        var cerrada = await servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var reabierta = await servicio.CambiarCierreAsync(numero, false, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var etapas = await _context.Auditorias.CountAsync(registro => registro.Accion == AccionAuditoria.CambiarEtapa);
+
+        Assert.Equal(CrearActaValidador.MensajeSoloRevisada, pronto.Mensaje);
+        Assert.Equal(EtapaActa.Cerrada, cerrada.Valor!.Etapa);
+        Assert.Equal(EtapaActa.Revisada, reabierta.Valor!.Etapa);
+        Assert.True(etapas >= 4);
     }
 
     [Fact]
@@ -461,7 +600,9 @@ public sealed class ActaServicioTests : IDisposable
 
         var incluida = Solicitud(catalogos);
         var creada = await _servicio.CrearAsync(incluida, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        await _servicio.CambiarCierreAsync(creada.Valor!.NumeroActa, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var cerrada = await _context.Actas.SingleAsync(acta => acta.NumeroActa == creada.Valor!.NumeroActa);
+        cerrada.Etapa = EtapaActa.Cerrada;
+        await _context.SaveChangesAsync();
 
         var otra = Solicitud(catalogos);
         otra.ContratistaId = otroContratista.Id;
@@ -983,6 +1124,36 @@ public sealed class ActaServicioTests : IDisposable
     {
         _context.Dispose();
         _conexion.Dispose();
+    }
+
+    private ActaServicio ServicioConAuditoria() =>
+        new(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+
+    private async Task<int> UsuarioDeActaAsync(string nombre, int tipo, int perfilId)
+    {
+        var usuario = new Usuario
+        {
+            NombreUsuario = nombre,
+            Nombre = nombre,
+            PasswordHash = "x",
+            TipoUsuarioId = tipo
+        };
+        if (tipo == SemillaInicial.TipoArquitectoId)
+        {
+            usuario.ArquitectoId = perfilId;
+        }
+        else if (tipo == SemillaInicial.TipoContratistaId)
+        {
+            usuario.ContratistaId = perfilId;
+        }
+        else
+        {
+            usuario.RevisorId = perfilId;
+        }
+
+        _context.Usuarios.Add(usuario);
+        await _context.SaveChangesAsync();
+        return usuario.Id;
     }
 
     private async Task<CatalogosActa> SembrarCatalogosAsync()

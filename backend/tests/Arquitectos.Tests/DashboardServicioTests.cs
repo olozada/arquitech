@@ -72,6 +72,32 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task ActasRevisadasSinCerrar_AparecenEnElTablero()
+    {
+        var catalogos = await SembrarAsync();
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 100m, 1);
+        var revisada = new Acta
+        {
+            FechaInicial = new DateOnly(2025, 1, 1),
+            FechaFinal = new DateOnly(2025, 1, 10),
+            Etapa = EtapaActa.Revisada,
+            ArquitectoId = catalogos.ArquitectoId,
+            RevisorId = catalogos.RevisorId,
+            ContratistaId = catalogos.ContratistaId,
+            FechaRegistro = new DateTime(2025, 1, 10, 15, 0, 0, DateTimeKind.Utc),
+            UsuarioRegistroId = SemillaInicial.UsuarioAdminId
+        };
+        _context.Actas.Add(revisada);
+        await _context.SaveChangesAsync();
+
+        var tablero = await _servicio.ObtenerAsync(FiltroMarzo(), CancellationToken.None);
+        var kpi = tablero.Kpis.Single(item => item.Codigo == "K12");
+
+        Assert.Equal("Actas revisadas sin cerrar", kpi.Titulo);
+        Assert.Equal(1m, kpi.Valor);
+    }
+
+    [Fact]
     public async Task Los_filtros_recorren_el_tablero_y_el_top_no_supera_el_valor_ejecutado()
     {
         var catalogos = await SembrarAsync();
@@ -197,7 +223,7 @@ public sealed class DashboardServicioTests : IDisposable
         {
             FechaInicial = inicio,
             FechaFinal = fin,
-            Cerrada = cerrada,
+            Etapa = cerrada ? EtapaActa.Cerrada : EtapaActa.Borrador,
             ArquitectoId = arquitectoId ?? catalogos.ArquitectoId,
             RevisorId = revisorId ?? catalogos.RevisorId,
             ContratistaId = contratistaId ?? catalogos.ContratistaId,

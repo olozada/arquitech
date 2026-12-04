@@ -175,7 +175,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             await _context.SaveChangesAsync(cancellationToken);
             await _context.Entry(detalle).ReloadAsync(cancellationToken);
             return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle));
-        });
+        }, revision: true);
 
     internal static async Task ReabrirSiCambiaValorAsync(
         IAuditoria auditoria,
@@ -208,7 +208,8 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
         int numeroActa,
         ActorActa actor,
         CancellationToken cancellationToken,
-        Func<Acta, Task<ResultadoActa<LineaAplicadaDto>>> aplicar)
+        Func<Acta, Task<ResultadoActa<LineaAplicadaDto>>> aplicar,
+        bool revision = false)
     {
         try
         {
@@ -227,7 +228,14 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                 return ResultadoActa<LineaAplicadaDto>.NoEncontrado("No se encontró el acta.");
             }
 
-            if (acta.Cerrada)
+            if (revision)
+            {
+                if (acta.Etapa != EtapaActa.EnRevision)
+                {
+                    return ResultadoActa<LineaAplicadaDto>.Invalido(CrearActaValidador.MensajeNoEnRevision);
+                }
+            }
+            else if (acta.Etapa != EtapaActa.Borrador)
             {
                 return ResultadoActa<LineaAplicadaDto>.Invalido(CrearActaValidador.MensajeCerrada);
             }

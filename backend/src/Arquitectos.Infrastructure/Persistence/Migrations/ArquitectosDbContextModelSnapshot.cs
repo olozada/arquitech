@@ -33,13 +33,17 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int>("ArquitectoId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("Cerrada")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
+                    b.Property<string>("ComentarioDevolucion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("ContratistaId")
                         .HasColumnType("int");
+
+                    b.Property<byte>("Etapa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
 
                     b.Property<DateOnly>("FechaFinal")
                         .HasColumnType("date");

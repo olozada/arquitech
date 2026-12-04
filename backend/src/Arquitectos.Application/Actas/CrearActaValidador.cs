@@ -42,7 +42,17 @@ public sealed class CrearActaValidador : AbstractValidator<CrearActaSolicitud>
 
     public const string MensajeRevisorAgrega = "El revisor no puede agregar ítems.";
 
-    public const string MensajeCerrada = "El acta ya está cerrada. No se pueden agregar, modificar ni eliminar ítems.";
+    public const string MensajeCerrada = "El acta está en revisión. No se pueden modificar ítems.";
+
+    public const string MensajeNoEnRevision = "El acta no está en revisión.";
+
+    public const string MensajeSinItems = "El acta no tiene ítems.";
+
+    public const string MensajeSoloRevisada = "Solo se cierra un acta revisada.";
+
+    public const string MensajeComentario = "El comentario debe tener al menos 10 caracteres.";
+
+    public static string MensajePendientes(int cantidad) => $"Quedan {cantidad} ítems sin revisar.";
 
     public CrearActaValidador()
     {

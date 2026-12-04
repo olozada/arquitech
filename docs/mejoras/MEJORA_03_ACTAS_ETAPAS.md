@@ -78,15 +78,19 @@ Seguir la skill `nuevo-endpoint`. `ActaDto` agrega `Etapa` y `ComentarioDevoluci
 
 `ActaServicioTests`: una prueba por fila de la tabla §3 (transición válida y rechazo). `SincronizacionMovilTests`: las tres operaciones nuevas y el rechazo de `AgregarLinea` en un acta `EnRevision`. E2E: contratista envía → revisor aprueba todo y termina → admin cierra.
 
-## Decisiones abiertas
+## Decisiones
 
-1. ¿El **contratista** puede enviar a revisión o solo el arquitecto?
-2. ¿Envío y revisión desde el **móvil** en esta entrega o solo web?
-3. Actas abiertas existentes: ¿quedan en Borrador (recomendado) o en EnRevision?
+1. El contratista del acta, el arquitecto del acta y el administrador pueden enviar a revisión (tabla §3).
+2. Esta entrega es backend y paquete: columna `etapa`, esquema v4 y rechazo de `AgregarLinea` si el acta no está en Borrador. Las operaciones de sincronización `EnviarRevision`, `DevolverActa` y `TerminarRevision` quedan para el equipo móvil.
+3. Las actas abiertas existentes quedan en Borrador. Las cerradas pasan a Cerrada. `Acta.Cerrada` deja de ser columna y se calcula como `Etapa == Cerrada`.
 
 ## Criterios de aceptación
 
-- [ ] No se editan líneas fuera de Borrador (web y móvil).
-- [ ] No se cierra un acta con líneas pendientes.
-- [ ] Cada transición queda auditada.
-- [ ] `verificar` en verde.
+- [x] No se editan líneas fuera de Borrador (web y sincronización). Pruebas: `EditarLinea_FueraDeBorrador_Rechazada`, `SincronizacionMovilTests.AgregarLinea_ActaEnRevision_Rechazada`.
+- [x] No se cierra un acta con líneas pendientes. Pruebas: `TerminarRevision_ConPendientes_Rechazada_Y_SinPendientes_PasaARevisada`, `Cerrar_SoloDesdeRevisada_Y_Reabrir_VuelveARevisada`.
+- [x] Cada transición queda auditada. Pruebas: `EnviarRevision_SinLineas_Rechazada_Y_ConLineas_PasaAEnRevision`, `Devolver_ExigeComentario_Y_VuelveABorrador`, `Cerrar_SoloDesdeRevisada_Y_Reabrir_VuelveARevisada` (`AccionAuditoria.CambiarEtapa`).
+- [x] El revisor solo revisa en EnRevision, devolver exige comentario y reabrir vuelve a Revisada. Pruebas: `RevisarLinea_FueraDeRevision_Rechazada`, `Devolver_ExigeComentario_Y_VuelveABorrador`, `Cerrar_SoloDesdeRevisada_Y_Reabrir_VuelveARevisada`.
+- [x] El tablero cuenta actas Revisada sin cerrar. Prueba: `DashboardServicioTests.ActasRevisadasSinCerrar_AparecenEnElTablero`.
+- [x] El paquete v4 trae `etapa`. Prueba: `PaqueteMovilTests.Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos` y `ContratoMovilTests.La_solicitud_agregar_linea_v4_declara_el_esquema_nuevo`.
+- [ ] Pantallas web y operaciones móviles de enviar, devolver y terminar. Fuera de esta entrega.
+- [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend` (384 pruebas).

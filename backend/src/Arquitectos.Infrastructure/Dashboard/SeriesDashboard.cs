@@ -38,7 +38,9 @@ public sealed partial class DashboardServicio : IDashboardServicio
 
         if (cerrada is bool soloCerradas)
         {
-            consulta = consulta.Where(detalle => detalle.Acta.Cerrada == soloCerradas);
+            consulta = consulta.Where(detalle => soloCerradas
+                ? detalle.Acta.Etapa == EtapaActa.Cerrada
+                : detalle.Acta.Etapa != EtapaActa.Cerrada);
         }
 
         var lineas = await consulta

@@ -15,7 +15,7 @@ public sealed class SincronizacionMovilValidador : AbstractValidator<Sincronizac
             .NotEmpty()
             .WithMessage("Debe indicar el dispositivo.");
         RuleFor(solicitud => solicitud.VersionEsquema)
-            .Equal(3)
+            .Equal(4)
             .WithMessage("Debe indicar la versión del esquema.");
         RuleFor(solicitud => solicitud.Operaciones)
             .NotNull()

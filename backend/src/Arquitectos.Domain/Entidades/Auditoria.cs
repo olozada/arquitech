@@ -9,7 +9,8 @@ public enum AccionAuditoria
     Rechazar,
     Cerrar,
     Reabrir,
-    Importar
+    Importar,
+    CambiarEtapa
 }
 
 public class Auditoria

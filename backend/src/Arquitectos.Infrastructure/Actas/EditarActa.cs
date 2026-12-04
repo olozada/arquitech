@@ -43,14 +43,24 @@ public sealed partial class ActaServicio : IActaServicio
             return ResultadoActa<ActaDto>.Conflicto("Otra persona modificó esta acta.");
         }
 
-        if (acta.Cerrada)
-        {
-            return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeCerrada);
-        }
-
         if (actor.TipoUsuarioId == PerfilesUsuario.Revisor)
         {
+            if (solicitud.Detalles.Any(linea => linea.Id is null or 0))
+            {
+                return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeRevisorAgrega);
+            }
+
+            if (acta.Etapa != EtapaActa.EnRevision)
+            {
+                return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeNoEnRevision);
+            }
+
             return await RevisarAsync(acta, solicitud, actor, cancellationToken);
+        }
+
+        if (acta.Etapa != EtapaActa.Borrador)
+        {
+            return ResultadoActa<ActaDto>.Invalido(CrearActaValidador.MensajeCerrada);
         }
 
         if (actor.TipoUsuarioId != PerfilesUsuario.Administrador)

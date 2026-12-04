@@ -7,6 +7,16 @@ namespace Arquitectos.Tests;
 public sealed class ContratoMovilTests
 {
     [Fact]
+    public void La_solicitud_agregar_linea_v4_declara_el_esquema_nuevo()
+    {
+        var json = Leer("movil/v4/sincronizar-solicitud-agregar-linea.json");
+        var solicitud = JsonSerializer.Deserialize<SincronizacionMovilSolicitud>(json, JsonPruebasApi.Movil)!;
+        Assert.Equal(4, solicitud.VersionEsquema);
+        Assert.Equal("AgregarLinea", Assert.Single(solicitud.Operaciones).Tipo);
+        Assert.True(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
+    }
+
+    [Fact]
     public void La_solicitud_agregar_linea_v3_se_deserializa_y_valida()
     {
         var json = Leer("movil/v3/sincronizar-solicitud-agregar-linea.json");
@@ -16,8 +26,7 @@ public sealed class ContratoMovilTests
         Assert.Equal("AgregarLinea", solicitud.Operaciones[0].Tipo);
         Assert.Null(solicitud.Operaciones[0].Aprobado);
 
-        var validacion = new SincronizacionMovilValidador().Validate(solicitud);
-        Assert.True(validacion.IsValid, string.Join("; ", validacion.Errors.Select(error => error.ErrorMessage)));
+        Assert.False(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
     }
 
     [Fact]
@@ -50,8 +59,7 @@ public sealed class ContratoMovilTests
         Assert.NotNull(operacion.Linea);
         Assert.Equal("25.00", operacion.Linea!.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
 
-        var validacion = new SincronizacionMovilValidador().Validate(solicitud);
-        Assert.True(validacion.IsValid, string.Join("; ", validacion.Errors.Select(error => error.ErrorMessage)));
+        Assert.False(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
     }
 
     [Fact]

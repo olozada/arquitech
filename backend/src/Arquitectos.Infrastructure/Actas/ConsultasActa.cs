@@ -31,7 +31,8 @@ public sealed partial class ActaServicio : IActaServicio
         string? nombreRevisor = null,
         string? nombreContratista = null,
         string? orden = null,
-        bool descendente = true)
+        bool descendente = true,
+        EtapaActa? etapa = null)
     {
         var fechas = ValidarRango(desde, hasta);
         if (fechas is not null)
@@ -56,6 +57,11 @@ public sealed partial class ActaServicio : IActaServicio
             construccionId,
             cerrada,
             actor);
+        if (etapa is EtapaActa etapaFiltro)
+        {
+            consulta = consulta.Where(acta => acta.Etapa == etapaFiltro);
+        }
+
         consulta = FiltroNumero(consulta, numero);
         consulta = FiltroNombre(consulta, acta => acta.Arquitecto.Nombre, nombreArquitecto);
         consulta = FiltroNombre(consulta, acta => acta.Revisor.Nombre, nombreRevisor);
@@ -72,9 +78,11 @@ public sealed partial class ActaServicio : IActaServicio
                 acta.FechaFinal,
                 acta.Contratista.Nombre,
                 acta.Observacion,
-                acta.Cerrada,
+                acta.Etapa == EtapaActa.Cerrada,
                 acta.Arquitecto.Nombre,
-                acta.Revisor.Nombre))
+                acta.Revisor.Nombre,
+                acta.Etapa,
+                acta.ComentarioDevolucion))
             .ToListAsync(cancellationToken);
 
         var ids = filas.Select(fila => fila.NumeroActa).ToList();
@@ -97,7 +105,9 @@ public sealed partial class ActaServicio : IActaServicio
                 totales.GetValueOrDefault(fila.NumeroActa),
                 fila.Cerrada,
                 fila.Arquitecto,
-                fila.Revisor))
+                fila.Revisor,
+                fila.Etapa,
+                fila.ComentarioDevolucion))
             .ToList();
 
         return ResultadoActa<ConsultaActasDto>.Ok(
@@ -245,7 +255,9 @@ public sealed partial class ActaServicio : IActaServicio
 
         if (cerrada is bool estado)
         {
-            consulta = consulta.Where(acta => acta.Cerrada == estado);
+            consulta = consulta.Where(acta => estado
+                ? acta.Etapa == EtapaActa.Cerrada
+                : acta.Etapa != EtapaActa.Cerrada);
         }
 
         return consulta;
@@ -313,7 +325,9 @@ public sealed partial class ActaServicio : IActaServicio
             detalles,
             acta.Cerrada,
             Convert.ToBase64String(acta.RowVersion ?? []),
-            TotalPendiente(detalles.Select(detalle => (detalle.Subtotal, detalle.Aprobado))));
+            TotalPendiente(detalles.Select(detalle => (detalle.Subtotal, detalle.Aprobado))),
+            acta.Etapa,
+            acta.ComentarioDevolucion);
     }
 
 
@@ -445,7 +459,9 @@ public sealed partial class ActaServicio : IActaServicio
         string? Observacion,
         bool Cerrada,
         string Arquitecto,
-        string Revisor);
+        string Revisor,
+        EtapaActa Etapa,
+        string? ComentarioDevolucion);
 
     private static string? ValidarRango(DateOnly? desde, DateOnly? hasta) =>
         desde is DateOnly inicio && hasta is DateOnly fin && fin < inicio

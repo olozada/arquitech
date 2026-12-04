@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Arquitectos.Application.Actas;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Movil;
@@ -61,7 +62,7 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         {
             FechaInicial = hoy,
             FechaFinal = hoy,
-            Cerrada = true,
+            Etapa = EtapaActa.Cerrada,
             ArquitectoId = arquitecto.Id,
             RevisorId = revisor.Id,
             ContratistaId = contratista.Id,
@@ -181,9 +182,30 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal("Rechazada", resultados[0].GetProperty("estado").GetString());
-        Assert.Contains("cerrada", resultados[0].GetProperty("mensaje").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(CrearActaValidador.MensajeCerrada, resultados[0].GetProperty("mensaje").GetString());
         Assert.Equal("Rechazada", resultados[1].GetProperty("estado").GetString());
         Assert.Equal(SincronizadorMovil.MensajeDependencia, resultados[1].GetProperty("mensaje").GetString());
+        respuesta.Dispose();
+    }
+
+    [Fact]
+    public async Task AgregarLinea_ActaEnRevision_Rechazada()
+    {
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var acta = await contexto.Actas.SingleAsync(item => item.NumeroActa == _actaAbierta);
+            acta.Etapa = EtapaActa.EnRevision;
+            await contexto.SaveChangesAsync();
+        }
+
+        var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "No entra")));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
+        Assert.Equal(CrearActaValidador.MensajeCerrada, resultado.GetProperty("mensaje").GetString());
         respuesta.Dispose();
     }
 
@@ -341,7 +363,7 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         new()
         {
             ["dispositivoId"] = _dispositivo,
-            ["versionEsquema"] = 3,
+            ["versionEsquema"] = 4,
             ["operaciones"] = operaciones
         };
 

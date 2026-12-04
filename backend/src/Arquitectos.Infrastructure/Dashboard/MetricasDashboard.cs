@@ -69,7 +69,8 @@ public sealed partial class DashboardServicio : IDashboardServicio
             Kpi("K8", "Alertas abiertas", abiertas.Count, abiertasAntes.Count, "entero"),
             Kpi("K9", "% de ejecución del presupuesto", metricas.Ejecucion, metricasAnteriores.Ejecucion, "pct"),
             Kpi("K10", "Desviación proyectada", metricas.Desviacion, metricasAnteriores.Desviacion, "moneda", metricas.DesviacionPct),
-            Kpi("K11", "Por revisar", actual.Pendiente, anterior.Pendiente, "moneda", actual.LineasPendientes)
+            Kpi("K11", "Por revisar", actual.Pendiente, anterior.Pendiente, "moneda", actual.LineasPendientes),
+            Kpi("K12", "Actas revisadas sin cerrar", await ActasRevisadasSinCerrarAsync(filtro, cancellationToken), 0, "entero")
         };
 
         var tablero = new DashboardDto(
@@ -187,13 +188,43 @@ public sealed partial class DashboardServicio : IDashboardServicio
 
     private static IQueryable<ActaDetalle> AplicarEstado(IQueryable<ActaDetalle> consulta, FiltroDashboard filtro) =>
         filtro.Cerrada is bool cerrada
-            ? consulta.Where(detalle => detalle.Acta.Cerrada == cerrada)
+            ? consulta.Where(detalle => cerrada
+                ? detalle.Acta.Etapa == EtapaActa.Cerrada
+                : detalle.Acta.Etapa != EtapaActa.Cerrada)
             : consulta;
 
     private static IQueryable<Acta> AplicarEstado(IQueryable<Acta> consulta, FiltroDashboard filtro) =>
         filtro.Cerrada is bool cerrada
-            ? consulta.Where(acta => acta.Cerrada == cerrada)
+            ? consulta.Where(acta => cerrada
+                ? acta.Etapa == EtapaActa.Cerrada
+                : acta.Etapa != EtapaActa.Cerrada)
             : consulta;
+
+    private async Task<int> ActasRevisadasSinCerrarAsync(FiltroDashboard filtro, CancellationToken cancellationToken)
+    {
+        var consulta = _context.Actas.AsNoTracking().Where(acta => acta.Etapa == EtapaActa.Revisada);
+        if (filtro.ContratistaId is > 0)
+        {
+            consulta = consulta.Where(acta => acta.ContratistaId == filtro.ContratistaId);
+        }
+
+        if (filtro.ArquitectoId is > 0)
+        {
+            consulta = consulta.Where(acta => acta.ArquitectoId == filtro.ArquitectoId);
+        }
+
+        if (filtro.RevisorId is > 0)
+        {
+            consulta = consulta.Where(acta => acta.RevisorId == filtro.RevisorId);
+        }
+
+        if (filtro.ConstruccionId is > 0)
+        {
+            consulta = consulta.Where(acta => acta.Detalles.Any(detalle => detalle.ConstruccionId == filtro.ConstruccionId));
+        }
+
+        return await consulta.CountAsync(cancellationToken);
+    }
 
     private string Clave(FiltroDashboard filtro) =>
         $"{filtro.Desde:yyyyMMdd}|{filtro.Hasta:yyyyMMdd}|{filtro.ConstruccionId}|{filtro.ContratistaId}|{filtro.ArquitectoId}|{filtro.RevisorId}|{filtro.Cerrada}|{_opciones.UmbralDesvioPrecioPct}|{_opciones.UmbralDesvioPresupuestoPct}|{_opciones.VentanaReferenciaDias}|{_opciones.MinObservacionesReferencia}|{_opciones.DiasSinActividad}|{_opciones.DiasRegistroTardio}";

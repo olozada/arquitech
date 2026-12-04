@@ -104,7 +104,7 @@ public static class SemillaDemo
                 FechaRegistro = plan.Registro,
                 UsuarioRegistroId = usuarioId,
                 Observacion = plan.Observacion,
-                Cerrada = true,
+                Etapa = EtapaActa.Cerrada,
                 Detalles = plan.Lineas.Select(linea => new ActaDetalle
                 {
                     ConstruccionId = obras[linea.Construccion - 1].Id,

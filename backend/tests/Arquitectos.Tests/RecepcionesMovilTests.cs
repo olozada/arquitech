@@ -297,7 +297,7 @@ public sealed class RecepcionesMovilTests : IAsyncLifetime
         new()
         {
             ["dispositivoId"] = dispositivo,
-            ["versionEsquema"] = 3,
+            ["versionEsquema"] = 4,
             ["operaciones"] = new[] { operacion }
         };
 

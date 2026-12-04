@@ -1,4 +1,5 @@
 using Arquitectos.Application.Usuarios;
+using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,7 @@ public sealed class GeneradorPaqueteConsultaTests
 
         var desde = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-12);
         var consulta = contexto.Actas.AsNoTracking()
-            .Where(acta => !acta.Cerrada || acta.FechaFinal >= desde);
+            .Where(acta => acta.Etapa != EtapaActa.Cerrada || acta.FechaFinal >= desde);
         consulta = perfil switch
         {
             PerfilesUsuario.Arquitecto => consulta.Where(acta => acta.ArquitectoId == 1),

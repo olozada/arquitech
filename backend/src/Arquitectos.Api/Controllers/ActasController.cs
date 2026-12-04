@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Arquitectos.Application;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Auth;
+using Arquitectos.Domain.Entidades;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +17,16 @@ public sealed class ActasController : ControllerBase
 {
     private readonly IActaServicio _servicio;
     private readonly IValidator<CrearActaSolicitud> _validador;
+    private readonly IValidator<DevolverActaSolicitud> _devolver;
 
-    public ActasController(IActaServicio servicio, IValidator<CrearActaSolicitud> validador)
+    public ActasController(
+        IActaServicio servicio,
+        IValidator<CrearActaSolicitud> validador,
+        IValidator<DevolverActaSolicitud> devolver)
     {
         _servicio = servicio;
         _validador = validador;
+        _devolver = devolver;
     }
 
     [HttpGet]
@@ -41,6 +47,7 @@ public sealed class ActasController : ControllerBase
         [FromQuery] string? nombreContratista = null,
         [FromQuery] string? orden = null,
         [FromQuery] bool descendente = true,
+        [FromQuery] EtapaActa? etapa = null,
         CancellationToken cancellationToken = default)
     {
         if (LeerUsuarioId() is not int usuarioId)
@@ -65,7 +72,8 @@ public sealed class ActasController : ControllerBase
             nombreRevisor,
             nombreContratista,
             orden,
-            descendente);
+            descendente,
+            etapa);
         return Traducir(resultado);
     }
 
@@ -554,6 +562,88 @@ public sealed class ActasController : ControllerBase
         }
 
         var resultado = await _servicio.ActualizarAsync(numero, solicitud, usuarioId, cancellationToken);
+        return Traducir(resultado);
+    }
+
+    [Authorize(Policy = Politicas.TomaActas)]
+    [HttpPost("{numero:int}/enviar-revision")]
+    [ProducesResponseType(typeof(ActaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> EnviarRevision(
+        int numero,
+        EtapaActaSolicitud? solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        var resultado = await _servicio.EnviarRevisionAsync(
+            numero,
+            usuarioId,
+            cancellationToken,
+            solicitud?.RowVersion);
+        return Traducir(resultado);
+    }
+
+    [Authorize(Policy = Politicas.RevisionActas)]
+    [HttpPost("{numero:int}/devolver")]
+    [ProducesResponseType(typeof(ActaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Devolver(
+        int numero,
+        DevolverActaSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        var validacion = await _devolver.ValidateAsync(solicitud, cancellationToken);
+        if (!validacion.IsValid)
+        {
+            return Problem(
+                title: "Solicitud inválida",
+                detail: validacion.Errors[0].ErrorMessage,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        var resultado = await _servicio.DevolverAsync(
+            numero,
+            solicitud.Comentario,
+            usuarioId,
+            cancellationToken,
+            solicitud.RowVersion);
+        return Traducir(resultado);
+    }
+
+    [Authorize(Policy = Politicas.RevisionActas)]
+    [HttpPost("{numero:int}/terminar-revision")]
+    [ProducesResponseType(typeof(ActaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> TerminarRevision(
+        int numero,
+        EtapaActaSolicitud? solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        var resultado = await _servicio.TerminarRevisionAsync(
+            numero,
+            usuarioId,
+            cancellationToken,
+            solicitud?.RowVersion);
         return Traducir(resultado);
     }
 

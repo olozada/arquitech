@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Movil\esquema_movil_v3.sql" />
+    <EmbeddedResource Include="Movil\esquema_movil_v4.sql" />
   </ItemGroup>
 
   <PropertyGroup>

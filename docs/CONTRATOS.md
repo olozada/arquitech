@@ -9,8 +9,8 @@
 | # | Contrato | Productor → Consumidor | Fuente de verdad | Protección |
 | --- | --- | --- | --- | --- |
 | C1 | API web | Api → frontend | `contratos/api/openapi.json` | Snapshot + detección de cambios incompatibles |
-| C2 | Sincronización móvil | Api ↔ Flutter | `contratos/movil/vN/*.json` (v3 desde esquema 3) | Fixtures probados en C# y Dart |
-| C3 | Paquete móvil | Api → Flutter | `esquema_movil_v3.sql` (dos copias) | Ya existe: prueba de igualdad. Se agrega prueba de columnas sin precio |
+| C2 | Sincronización móvil | Api ↔ Flutter | `contratos/movil/vN/*.json` (v4 es el esquema vigente; v3 queda de la línea pendiente) | Fixtures probados en C# y Dart |
+| C3 | Paquete móvil | Api → Flutter | `esquema_movil_v4.sql` (dos copias) | Ya existe: prueba de igualdad. Se agrega prueba de columnas sin precio |
 | C4 | Vista de facturas electrónicas | Otro componente → Api | `contratos/sql/vw_FacturasElectronicas.sql` | Prueba de columnas contra el mapeo EF |
 | C5 | Excel de lista de precios | Proveedor → Api | `contratos/excel/` | Ejemplo + prueba de cargue |
 | C6 | Errores HTTP | Api → frontend y móvil | ProblemDetails | Prueba por cada `Resultado*` |
@@ -107,13 +107,13 @@ test('la operación de recepción se serializa igual que el contrato', () {
 | Campo nuevo opcional en solicitud o respuesta | Agregar al fixture y a ambos modelos. Sin cambio de versión. |
 | `EditarLinea` de una línea ya revisada | La respuesta trae `aprobado: null` (mismo esquema v3). El cliente actualiza el badge con ese valor. |
 | Tipo de operación nuevo | Fixture nuevo. Servidor rechaza con mensaje claro si no lo conoce. |
-| Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/v3/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. |
+| Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/vN+1/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. El esquema vigente es v4 (`VersionEsquema` 4, `VersionMinimaApp` 1.3.0): `actas.etapa` (1 Borrador, 2 EnRevision, 3 Revisada, 4 Cerrada) y `cerrada` sigue en el paquete como 1 solo cuando `etapa` es 4. |
 
 ---
 
 ## C3 – Paquete móvil
 
-**Ya existe:** prueba de que `esquema_movil_v3.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema`. `acta_detalles.aprobado` admite NULL.
+**Ya existe:** prueba de que `esquema_movil_v4.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema` valen 4. `actas.etapa` es NOT NULL. `acta_detalles.aprobado` admite NULL.
 
 **Agregar** a `PaqueteMovilTests`:
 

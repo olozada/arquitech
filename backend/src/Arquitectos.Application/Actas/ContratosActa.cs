@@ -1,3 +1,5 @@
+using Arquitectos.Domain.Entidades;
+
 namespace Arquitectos.Application.Actas;
 
 public sealed class CrearActaSolicitud
@@ -55,7 +57,9 @@ public sealed record ActaResumenDto(
     decimal Total,
     bool Cerrada,
     string Arquitecto,
-    string Revisor);
+    string Revisor,
+    EtapaActa Etapa = EtapaActa.Borrador,
+    string? ComentarioDevolucion = null);
 
 public sealed record ConsultaActasDto(
     IReadOnlyList<ActaResumenDto> Items,
@@ -150,11 +154,25 @@ public sealed record ActaDto(
     IReadOnlyList<LineaActaDto> Detalles,
     bool Cerrada,
     string RowVersion,
-    decimal TotalPendiente = 0);
+    decimal TotalPendiente = 0,
+    EtapaActa Etapa = EtapaActa.Borrador,
+    string? ComentarioDevolucion = null);
 
 public sealed class CierreActaSolicitud
 {
     public bool Cerrada { get; set; }
+
+    public string? RowVersion { get; set; }
+}
+
+public sealed class EtapaActaSolicitud
+{
+    public string? RowVersion { get; set; }
+}
+
+public sealed class DevolverActaSolicitud
+{
+    public string Comentario { get; set; } = "";
 
     public string? RowVersion { get; set; }
 }

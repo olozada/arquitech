@@ -124,7 +124,7 @@ void main() {
     final base = BaseAdaptable(db);
     await aplicarEsquema(
       base,
-      File('assets/esquema_movil_v3.sql').readAsStringSync(),
+      File('assets/esquema_movil_v4.sql').readAsStringSync(),
     );
     await base.ejecutar(
       "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '9')",
@@ -160,7 +160,7 @@ void main() {
     final base = BaseAdaptable(db);
     await aplicarEsquema(
       base,
-      File('assets/esquema_movil_v3.sql').readAsStringSync(),
+      File('assets/esquema_movil_v4.sql').readAsStringSync(),
     );
     await base.ejecutar(
       "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '3')",

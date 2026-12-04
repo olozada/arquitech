@@ -92,6 +92,7 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var linea = (await _servicio.ObtenerAsync(numero, revisor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
         var antes = DateTime.UtcNow;
+        await EnRevisionAsync(numero);
 
         var revisada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
         var detalle = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
@@ -112,7 +113,9 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
         var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
+        await EnRevisionAsync(numero);
         var aprobada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
+        await DevolverAsync(numero);
 
         var editada = await _operaciones.EditarAsync(
             numero, linea.Id, aprobada.Valor!.RowVersion, Linea(catalogos, linea.Descripcion, linea.Cantidad, 150), actor, CancellationToken.None);
@@ -142,7 +145,9 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
         var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
+        await EnRevisionAsync(numero);
         var aprobada = await _operaciones.RevisarAsync(numero, linea.Id, version, true, revisor, CancellationToken.None);
+        await DevolverAsync(numero);
 
         var editada = await _operaciones.EditarAsync(
             numero, linea.Id, aprobada.Valor!.RowVersion, Linea(catalogos, "Solo el texto", linea.Cantidad, linea.Precio), actor, CancellationToken.None);
@@ -167,7 +172,9 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
         var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
+        await EnRevisionAsync(numero);
         var rechazada = await _operaciones.RevisarAsync(numero, linea.Id, version, false, revisor, CancellationToken.None);
+        await DevolverAsync(numero);
 
         var editada = await _operaciones.EditarAsync(
             numero, linea.Id, rechazada.Valor!.RowVersion, Linea(catalogos, linea.Descripcion, 4, linea.Precio), actor, CancellationToken.None);
@@ -189,6 +196,7 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var arquitecto = await UsuarioAsync(PerfilesUsuario.Arquitecto, catalogos);
         var linea = (await _servicio.ObtenerAsync(numero, revisor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
+        await EnRevisionAsync(numero);
 
         var rechazada = await _operaciones.RevisarAsync(numero, linea.Id, version, false, revisor, CancellationToken.None);
         var arquitectoRevisa = await _operaciones.RevisarAsync(numero, linea.Id, rechazada.Valor!.RowVersion, true, arquitecto, CancellationToken.None);
@@ -210,7 +218,7 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
         var linea = (await _servicio.ObtenerAsync(numero, actor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
         var version = await VersionLineaAsync(linea.Id);
-        await _servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await MarcarEtapaAsync(numero, EtapaActa.Cerrada);
 
         var agregar = await _operaciones.AgregarAsync(numero, Guid.NewGuid(), Linea(catalogos, "No", 1, 1), actor, CancellationToken.None);
         var editar = await _operaciones.EditarAsync(numero, linea.Id, version, Linea(catalogos, "No", 1, 1), actor, CancellationToken.None);
@@ -220,7 +228,7 @@ public sealed class OperacionesLineaActaTests : IDisposable
         Assert.Equal(CrearActaValidador.MensajeCerrada, agregar.Mensaje);
         Assert.Equal(CrearActaValidador.MensajeCerrada, editar.Mensaje);
         Assert.Equal(CrearActaValidador.MensajeCerrada, eliminar.Mensaje);
-        Assert.Equal(CrearActaValidador.MensajeCerrada, revisar.Mensaje);
+        Assert.Equal(CrearActaValidador.MensajeNoEnRevision, revisar.Mensaje);
         Assert.Single((await _servicio.ObtenerAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.Detalles);
     }
 
@@ -290,6 +298,7 @@ public sealed class OperacionesLineaActaTests : IDisposable
         var version = await VersionLineaAsync(linea.Id);
 
         await _operaciones.AgregarAsync(numero, Guid.NewGuid(), Linea(catalogos, "Nueva", 1, 10), actor, CancellationToken.None);
+        await EnRevisionAsync(numero);
         await _operaciones.RevisarAsync(numero, linea.Id, version, false, revisor, CancellationToken.None);
         var despues = await _context.Actas.AsNoTracking().SingleAsync(acta => acta.NumeroActa == numero);
         var origenes = await _context.Auditorias.Select(registro => registro.Origen).ToListAsync();
@@ -306,6 +315,29 @@ public sealed class OperacionesLineaActaTests : IDisposable
     {
         _context.Dispose();
         _conexion.Dispose();
+    }
+
+    private async Task EnRevisionAsync(int numero)
+    {
+        var enviado = await _servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoActa.Ok, enviado.Estado);
+    }
+
+    private async Task DevolverAsync(int numero)
+    {
+        var devuelta = await _servicio.DevolverAsync(
+            numero,
+            "Corregir la línea",
+            SemillaInicial.UsuarioAdminId,
+            CancellationToken.None);
+        Assert.Equal(EstadoActa.Ok, devuelta.Estado);
+    }
+
+    private async Task MarcarEtapaAsync(int numero, EtapaActa etapa)
+    {
+        var acta = await _context.Actas.SingleAsync(item => item.NumeroActa == numero);
+        acta.Etapa = etapa;
+        await _context.SaveChangesAsync();
     }
 
     private async Task<Catalogo> SembrarAsync()
@@ -446,6 +478,8 @@ public sealed class ParidadWebMovilTests : IDisposable
         var web = await PrepararAsync(catalogos);
         var movil = await PrepararAsync(catalogos);
         var revisor = await UsuarioAsync(PerfilesUsuario.Revisor, catalogos);
+        Assert.Equal(EstadoActa.Ok, (await _servicio.EnviarRevisionAsync(web, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
+        Assert.Equal(EstadoActa.Ok, (await _servicio.EnviarRevisionAsync(movil, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
 
         var porWeb = await _servicio.ActualizarAsync(web, SolicitudRevision(catalogos, web, false), revisor.UsuarioId, CancellationToken.None);
         var linea = (await _servicio.ObtenerAsync(movil, revisor.UsuarioId, CancellationToken.None)).Valor!.Detalles.Single();
@@ -466,12 +500,19 @@ public sealed class ParidadWebMovilTests : IDisposable
         var catalogos = await SembrarAsync();
         var numero = await PrepararAsync(catalogos);
         var actor = await UsuarioAsync(perfil, catalogos);
-        await _servicio.CambiarCierreAsync(numero, true, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var cerradaWeb = await _servicio.ActualizarAsync(numero, Solicitud(catalogos), actor.UsuarioId, CancellationToken.None);
+        var acta = await _context.Actas.SingleAsync(item => item.NumeroActa == numero);
+        acta.Etapa = EtapaActa.Cerrada;
+        await _context.SaveChangesAsync();
+        var cerradaWeb = await _servicio.ActualizarAsync(
+            numero,
+            perfil == PerfilesUsuario.Revisor ? SolicitudRevision(catalogos, numero, false) : Solicitud(catalogos),
+            actor.UsuarioId,
+            CancellationToken.None);
         var cerradaMovil = perfil == PerfilesUsuario.Revisor
             ? await _operaciones.RevisarAsync(numero, 1, "version", false, actor, CancellationToken.None)
             : await _operaciones.AgregarAsync(numero, Guid.NewGuid(), Linea(catalogos, "No", 1, 1), actor, CancellationToken.None);
-        await _servicio.CambiarCierreAsync(numero, false, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        acta.Etapa = EtapaActa.Borrador;
+        await _context.SaveChangesAsync();
 
         var cantidad = Linea(catalogos, "Mala", 0, 10);
         var cantidadWeb = await _servicio.ActualizarAsync(numero, SolicitudCon(catalogos, numero, cantidad, actor), actor.UsuarioId, CancellationToken.None);
@@ -481,7 +522,9 @@ public sealed class ParidadWebMovilTests : IDisposable
         var precioMovil = await _operaciones.AgregarAsync(numero, Guid.NewGuid(), precio, actor, CancellationToken.None);
 
         Assert.Equal(cerradaWeb.Mensaje, cerradaMovil.Mensaje);
-        Assert.Equal(CrearActaValidador.MensajeCerrada, cerradaWeb.Mensaje);
+        Assert.Equal(
+            perfil == PerfilesUsuario.Revisor ? CrearActaValidador.MensajeNoEnRevision : CrearActaValidador.MensajeCerrada,
+            cerradaWeb.Mensaje);
         if (perfil == PerfilesUsuario.Revisor)
         {
             var agregaWeb = await _servicio.ActualizarAsync(numero, SolicitudCon(catalogos, numero, Linea(catalogos, "No", 1, 1), actor), actor.UsuarioId, CancellationToken.None);

@@ -20,7 +20,7 @@ CREATE INDEX ix_ipa_construccion ON items_presupuesto_acta(construccion_id);
 
 CREATE TABLE actas (numero_acta INTEGER PRIMARY KEY, fecha_inicial TEXT NOT NULL, fecha_final TEXT NOT NULL,
   arquitecto_id INTEGER NOT NULL, revisor_id INTEGER NOT NULL, contratista_id INTEGER NOT NULL,
-  observacion TEXT, cerrada INTEGER NOT NULL, fecha_registro TEXT NOT NULL, row_version TEXT NOT NULL);
+  observacion TEXT, etapa INTEGER NOT NULL, cerrada INTEGER NOT NULL, fecha_registro TEXT NOT NULL, row_version TEXT NOT NULL);
 
 CREATE TABLE acta_detalles (
   local_id TEXT PRIMARY KEY,            -- id_cliente si existe; si no, 's' || id

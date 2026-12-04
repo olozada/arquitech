@@ -1,3 +1,5 @@
+using Arquitectos.Domain.Entidades;
+
 namespace Arquitectos.Application.Actas;
 
 public interface IActaServicio
@@ -20,6 +22,25 @@ public interface IActaServicio
         CancellationToken cancellationToken,
         string? rowVersion = null);
 
+    Task<ResultadoActa<ActaDto>> EnviarRevisionAsync(
+        int numeroActa,
+        int usuarioId,
+        CancellationToken cancellationToken,
+        string? rowVersion = null);
+
+    Task<ResultadoActa<ActaDto>> DevolverAsync(
+        int numeroActa,
+        string comentario,
+        int usuarioId,
+        CancellationToken cancellationToken,
+        string? rowVersion = null);
+
+    Task<ResultadoActa<ActaDto>> TerminarRevisionAsync(
+        int numeroActa,
+        int usuarioId,
+        CancellationToken cancellationToken,
+        string? rowVersion = null);
+
     Task<ResultadoActa<ConsultaActasDto>> ConsultarAsync(
         DateOnly? desde,
         DateOnly? hasta,
@@ -37,7 +58,8 @@ public interface IActaServicio
         string? nombreRevisor = null,
         string? nombreContratista = null,
         string? orden = null,
-        bool descendente = true);
+        bool descendente = true,
+        EtapaActa? etapa = null);
 
     Task<ResultadoActa<ActaDto>> ObtenerAsync(int numeroActa, int usuarioId, CancellationToken cancellationToken);
 

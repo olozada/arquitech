@@ -76,6 +76,7 @@ public sealed class AuditoriaTests : IDisposable
         };
         _context.Usuarios.Add(revisor);
         await _context.SaveChangesAsync();
+        Assert.Equal(EstadoActa.Ok, (await servicio.EnviarRevisionAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Estado);
         var acta = await servicio.ObtenerAsync(numero, revisor.Id, CancellationToken.None);
         var linea = acta.Valor!.Detalles.Single();
         var rechazo = Solicitud(catalogos);

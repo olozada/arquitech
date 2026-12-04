@@ -17,7 +17,9 @@ public sealed class ActaConfiguracion : IEntityTypeConfiguration<Acta>
         builder.Property(a => a.FechaInicial).HasColumnType("date");
         builder.Property(a => a.FechaFinal).HasColumnType("date");
         builder.Property(a => a.Observacion).HasMaxLength(1000);
-        builder.Property(a => a.Cerrada).HasDefaultValue(false);
+        builder.Property(a => a.Etapa).HasColumnType("tinyint").HasDefaultValue(EtapaActa.Borrador);
+        builder.Property(a => a.ComentarioDevolucion).HasMaxLength(500);
+        builder.Ignore(a => a.Cerrada);
         builder.Property(a => a.RowVersion).IsRowVersion();
         builder.Property(a => a.ModificadaEn).HasColumnType("datetime2");
         builder.Property(a => a.FechaRegistro)

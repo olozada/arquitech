@@ -29,7 +29,7 @@ public sealed class EsquemaMovilTests
         }
 
         Assert.NotNull(directorio);
-        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v3.sql"));
+        var asset = File.ReadAllText(Path.Combine(directorio!.FullName, "movil", "assets", "esquema_movil_v4.sql"));
         Assert.Equal(EsquemaPaqueteMovil.Leer(), asset);
         Assert.Contains("aprobado INTEGER NULL", asset, StringComparison.Ordinal);
     }
@@ -129,7 +129,9 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
 
         await using (var propio = await AbrirAsync(arquitecto.Sqlite))
         {
-            Assert.Equal(3L, await EscalarAsync(propio, "PRAGMA user_version"));
+            Assert.Equal(4L, await EscalarAsync(propio, "PRAGMA user_version"));
+            Assert.Equal(1L, await EscalarAsync(propio, "SELECT a.etapa FROM actas a JOIN acta_detalles d ON d.numero_acta = a.numero_acta WHERE d.descripcion = 'Linea propia'"));
+            Assert.Equal(4L, await EscalarAsync(propio, "SELECT a.etapa FROM actas a JOIN acta_detalles d ON d.numero_acta = a.numero_acta WHERE d.descripcion = 'Linea reciente'"));
             Assert.Equal(0L, await EscalarAsync(propio, "SELECT COUNT(*) FROM ordenes_compra"));
             Assert.Equal(Canonicas(), await TablasAsync(propio));
             Assert.DoesNotContain(await ColumnasAsync(propio), nombre => nombre.Contains("hash", StringComparison.OrdinalIgnoreCase) || nombre.Contains("password", StringComparison.OrdinalIgnoreCase) || nombre.Contains("contrasena", StringComparison.OrdinalIgnoreCase));
@@ -286,7 +288,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         {
             FechaInicial = inicio,
             FechaFinal = fin,
-            Cerrada = cerrada,
+            Etapa = cerrada ? EtapaActa.Cerrada : EtapaActa.Borrador,
             ArquitectoId = arquitectoId,
             RevisorId = revisorId,
             ContratistaId = contratistaId,
@@ -358,7 +360,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         var cuerpo = respuesta.StatusCode == HttpStatusCode.OK ? "" : await respuesta.Content.ReadAsStringAsync();
         Assert.True(respuesta.StatusCode == HttpStatusCode.OK, cuerpo);
         Assert.Equal("application/gzip", respuesta.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("3", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
+        Assert.Equal("4", respuesta.Headers.GetValues("X-Paquete-Esquema").Single());
         var sha = respuesta.Headers.GetValues("X-Paquete-Sha256").Single();
         var bytes = await respuesta.Content.ReadAsByteArrayAsync();
         Assert.Equal(bytes.Length, respuesta.Content.Headers.ContentLength);

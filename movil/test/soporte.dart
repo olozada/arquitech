@@ -101,7 +101,7 @@ Future<PaqueteListo> paqueteDePrueba(Directory carpeta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v3.sql').readAsStringSync(),
+    File('assets/esquema_movil_v4.sql').readAsStringSync(),
   );
   await sembrar(base);
   await base.cerrar();
@@ -117,7 +117,7 @@ Future<BaseLocal> baseConEsquema(String ruta) async {
   final base = BaseAdaptable(db);
   await aplicarEsquema(
     base,
-    File('assets/esquema_movil_v3.sql').readAsStringSync(),
+    File('assets/esquema_movil_v4.sql').readAsStringSync(),
   );
   return base;
 }

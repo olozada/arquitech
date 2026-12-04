@@ -1,5 +1,13 @@
 namespace Arquitectos.Domain.Entidades;
 
+public enum EtapaActa : byte
+{
+    Borrador = 1,
+    EnRevision = 2,
+    Revisada = 3,
+    Cerrada = 4
+}
+
 public class Acta
 {
     public int NumeroActa { get; set; }
@@ -16,7 +24,12 @@ public class Acta
 
     public string? Observacion { get; set; }
 
-    public bool Cerrada { get; set; }
+    public EtapaActa Etapa { get; set; } = EtapaActa.Borrador;
+
+    public string? ComentarioDevolucion { get; set; }
+
+    /// <summary>Derivada de <see cref="Etapa"/>. No es columna: la migración la elimina.</summary>
+    public bool Cerrada => Etapa == EtapaActa.Cerrada;
 
     public byte[] RowVersion { get; set; } = [];
 
