@@ -16,6 +16,7 @@ import { avisar, construirLinea, lineaDesdeServidor, validarEncabezado, type Act
 import { reabreRevision, totalesRevision } from './estadoRevision'
 import { accionesEtapa, etapaBorrador, type EtapaActa } from './etapaActa'
 import { esMensajeJustificacion } from './referenciaPrecio'
+import type { AdvertenciaActa } from './advertenciasActa'
 
 export function useTomaActa() {
   const { sesion } = useSesion()
@@ -49,6 +50,7 @@ export function useTomaActa() {
   const [conflicto, setConflicto] = useState(false)
   const [hidratada, setHidratada] = useState(!editando)
   const [pestana, setPestana] = useState<'acta' | 'historial'>('acta')
+  const [advertencias, setAdvertencias] = useState<AdvertenciaActa[]>([])
 
   const arquitectos = useCatalogo('arquitectos')
   const revisores = useCatalogo('revisores')
@@ -200,7 +202,9 @@ export function useTomaActa() {
           text: `Acta N° ${data.numeroActa}`,
           confirmButtonColor: '#1abb9c',
         })
-        navegar('/actas')
+        if ((data.advertencias ?? []).length === 0) {
+          navegar('/actas')
+        }
         return
       }
 
@@ -215,7 +219,7 @@ export function useTomaActa() {
         text: `Acta N° ${data.numeroActa}`,
         confirmButtonColor: '#1abb9c',
       })
-      navegar('/actas')
+      navegar((data.advertencias ?? []).length > 0 ? `/actas/${data.numeroActa}` : '/actas')
     } catch (error) {
       if (await marcarConflicto(error)) {
         return
@@ -480,6 +484,7 @@ export function useTomaActa() {
     setComentarioDevolucion(acta.comentarioDevolucion ?? null)
     setVersion(acta.rowVersion)
     setConflicto(false)
+    setAdvertencias(acta.advertencias ?? [])
   }
 
   function limpiarFormulario() {
@@ -494,6 +499,7 @@ export function useTomaActa() {
     setComentarioDevolucion(null)
     setVersion('')
     setConflicto(false)
+    setAdvertencias([])
   }
 
   if (editando && !hidratada && actaConsulta.data) {
@@ -537,6 +543,7 @@ export function useTomaActa() {
     setContratistaId,
     abrirNuevaLinea,
     detalles,
+    advertencias,
     sesion,
     total,
     pendiente,

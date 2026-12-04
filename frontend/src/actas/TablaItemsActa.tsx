@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Button, Form, OverlayTrigger, Table, Tooltip } from 'react-bootstrap'
 import { AlertTriangle } from 'lucide-react'
 import { dinero } from './formato'
 import { debeMostrarAlerta, textoAlerta } from './referenciaPrecio'
 import { textoRevision } from './estadoRevision'
+import { advertenciasDeLinea, agruparAdvertencias, type AdvertenciaActa } from './advertenciasActa'
+import { AvisosTraslape } from './AvisosTraslape'
 import { perfilDeNuevoItem } from '../auth/perfiles'
 import type { LineaBorrador } from './useBorradorActa'
 
@@ -21,6 +23,7 @@ export function TablaItemsActa({
   hayRechazo,
   alRevisar,
   alAbrir,
+  advertencias = [],
 }: {
   detalles: LineaBorrador[]
   revisor: boolean
@@ -35,11 +38,15 @@ export function TablaItemsActa({
   hayRechazo: boolean
   alRevisar: (clave: string, aprobado: boolean) => void
   alAbrir: (item: LineaBorrador) => void
+  advertencias?: readonly AdvertenciaActa[]
 }) {
   const [soloPendientes, setSoloPendientes] = useState(false)
   const visibles = puedeRevisar && soloPendientes ? detalles.filter((item) => item.aprobado == null) : detalles
+  const grupos = agruparAdvertencias(advertencias)
+  const columnas = (puedeRevisar || !revisor ? 1 : 0) + 10
   return (
     <div className="catalogo-panel">
+      {grupos.acta.length > 0 && <AvisosTraslape avisos={grupos.acta} />}
       {puedeRevisar && (
         <Form.Check
           id="acta-solo-pendientes"
@@ -70,8 +77,11 @@ export function TablaItemsActa({
               </tr>
             </thead>
             <tbody>
-              {visibles.map((item) => (
-                <tr key={item.clave}>
+              {visibles.map((item) => {
+                const avisos = advertenciasDeLinea(grupos, item.id)
+                return (
+                <Fragment key={item.clave}>
+                <tr>
                   {(puedeRevisar || !revisor) && (
                     <td>
                       {puedeRevisar ? (
@@ -112,7 +122,16 @@ export function TablaItemsActa({
                   <td>{item.descripcion}</td>
                   <td>{dinero(item.aprobado === false ? 0 : item.cantidad * item.precio, 2)}</td>
                 </tr>
-              ))}
+                {avisos.length > 0 && (
+                  <tr>
+                    <td colSpan={columnas}>
+                      <AvisosTraslape avisos={avisos} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+                )
+              })}
             </tbody>
           </Table>
         </div>

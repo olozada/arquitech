@@ -139,6 +139,39 @@ test('un precio sobre la referencia pide justificación y luego se agrega', asyn
   await expect(page.getByLabel('Supera la referencia')).toBeVisible()
 })
 
+test('un acta traslapada avisa y se guarda', async ({ page }) => {
+  await ingresar(page, usuarioAdmin, claveNueva)
+  await page.goto('/actas/nueva')
+  const hoy = new Date().toISOString().slice(0, 10)
+  await page.locator('#acta-fecha-inicial').fill(hoy)
+  await page.locator('#acta-fecha-final').fill(hoy)
+  await page.locator('#acta-arquitecto').selectOption({ label: 'Laura Restrepo Gómez' })
+  await page.locator('#acta-revisor').selectOption({ label: 'Ing. Carlos Arango' })
+  await page.locator('#acta-contratista').selectOption({ label: 'Construcciones Quindío S.A.S.' })
+  await page.getByRole('button', { name: 'Agregar ítems' }).click()
+  await page.locator('#linea-construccion').selectOption({ label: 'Edificio Torre Café – Armenia' })
+  await page.locator('#linea-concepto').selectOption({ label: 'Pañete de muros' })
+  await page.locator('#linea-um').selectOption({ label: 'm2' })
+  await page.locator('#linea-cantidad').fill('1')
+  await page.locator('#linea-precio').fill('1000')
+  await page.locator('#linea-descripcion').fill('Ítem que traslapa el periodo')
+  const justificacion = page.locator('#linea-justificacion')
+  try {
+    await justificacion.waitFor({ state: 'visible', timeout: 2000 })
+    await justificacion.fill('Precio de la prueba de recorrido, por encima de la referencia.')
+  } catch {
+    // El precio quedó bajo la referencia o no hay referencia.
+  }
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await page.getByRole('button', { name: 'Registrar' }).click()
+  await page.locator('.swal2-confirm').click()
+  await confirmar('¡Finalizado!', page)
+  const enlace = page.getByRole('link', { name: /Ver acta/ })
+  await expect(enlace.first()).toBeVisible()
+  await expect(enlace.first()).toHaveAttribute('target', '_blank')
+  await expect(page.locator('.aviso-traslape')).toContainText('El contratista ya cobró')
+})
+
 test('crea un presupuesto desde la plantilla, indica cantidades, lo aprueba y abre el seguimiento', async ({ page }) => {
   await ingresar(page, usuarioAdmin, claveNueva)
   await page.goto('/presupuestos')

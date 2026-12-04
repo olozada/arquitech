@@ -13,7 +13,7 @@ export function TomaActas() {
     errorCarga, cargando, editando, numeroRuta, conflicto, recargarActa, administrador, acciones,
     pestana, setPestana, fechaInicial, fechaFinal, arquitectoId, revisorId, contratistaId, revisor,
     arquitectos, revisores, contratistas, setFechaInicial, setFechaFinal, setArquitectoId, setRevisorId,
-    setContratistaId, abrirNuevaLinea, detalles, sesion, total, pendiente, todosRechazados, hayRechazo, revisarLinea,
+    setContratistaId, abrirNuevaLinea, detalles, advertencias, sesion, total, pendiente, todosRechazados, hayRechazo, revisarLinea,
     abrirLinea, observacion, setObservacion, guardando, enviarRevision, devolverActa, terminarRevision, registrar, cambiarCierre, cancelar, numeroActa,
     modalAbierto, lineaClave, linea, construcciones, conceptos, unidades, insumos, itemsPresupuesto,
     setModalAbierto, setLinea, guardarLinea, eliminarLinea, errorJustificacion, descartarErrorJustificacion,
@@ -75,7 +75,7 @@ export function TomaActas() {
       <>
       <EncabezadoActa fechaInicial={fechaInicial} fechaFinal={fechaFinal} arquitectoId={arquitectoId} revisorId={revisorId} contratistaId={contratistaId} bloqueado={!acciones.editarLineas || (editando && !administrador)} puedeAgregar={acciones.editarLineas} avisoEdicion={acciones.avisoLineas} revisor={revisor} arquitectos={arquitectos.data} revisores={revisores.data} contratistas={contratistas.data} alFechaInicial={setFechaInicial} alFechaFinal={setFechaFinal} alArquitecto={setArquitectoId} alRevisor={setRevisorId} alContratista={setContratistaId} alAgregar={abrirNuevaLinea} />
 
-      <TablaItemsActa detalles={detalles} revisor={revisor} puedeEditar={acciones.editarLineas} puedeRevisar={acciones.revisarLineas} avisoEdicion={acciones.avisoLineas} administrador={administrador} tipoUsuario={sesion?.tipoUsuario} total={total} pendiente={pendiente} todosRechazados={todosRechazados} hayRechazo={hayRechazo} alRevisar={revisarLinea} alAbrir={abrirLinea} />
+      <TablaItemsActa detalles={detalles} advertencias={advertencias} revisor={revisor} puedeEditar={acciones.editarLineas} puedeRevisar={acciones.revisarLineas} avisoEdicion={acciones.avisoLineas} administrador={administrador} tipoUsuario={sesion?.tipoUsuario} total={total} pendiente={pendiente} todosRechazados={todosRechazados} hayRechazo={hayRechazo} alRevisar={revisarLinea} alAbrir={abrirLinea} />
 
       <div className="catalogo-panel">
         <Form.Group controlId="acta-comentario">
