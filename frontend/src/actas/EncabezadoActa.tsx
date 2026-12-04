@@ -8,9 +8,8 @@ export function EncabezadoActa({
   arquitectoId,
   revisorId,
   contratistaId,
-  cerrada,
-  editando,
-  administrador,
+  bloqueado,
+  puedeAgregar,
   revisor,
   arquitectos,
   revisores,
@@ -27,9 +26,8 @@ export function EncabezadoActa({
   arquitectoId: number
   revisorId: number
   contratistaId: number
-  cerrada: boolean
-  editando: boolean
-  administrador: boolean
+  bloqueado: boolean
+  puedeAgregar: boolean
   revisor: boolean
   arquitectos: RegistroCatalogo[] | undefined
   revisores: RegistroCatalogo[] | undefined
@@ -41,7 +39,6 @@ export function EncabezadoActa({
   alContratista: (id: number) => void
   alAgregar: () => void
 }) {
-  const bloqueado = cerrada || (editando && !administrador)
   return (
     <div className="catalogo-panel">
       <Row className="g-3">
@@ -61,8 +58,8 @@ export function EncabezadoActa({
           <Selector id="acta-contratista" etiqueta="Contratista" valor={contratistaId} opciones={contratistas} campo="nombre" deshabilitado={bloqueado} alCambiar={alContratista} />
         </Col>
       </Row>
-      {!revisor && !cerrada && (
-        <Button type="button" className="mt-3" onClick={alAgregar}>
+      {!revisor && (
+        <Button type="button" className="mt-3" disabled={!puedeAgregar} onClick={alAgregar}>
           Agregar ítems
         </Button>
       )}

@@ -14,6 +14,7 @@ import { borradorVacio, descartarBorradorActa, leerBorrador, marcaDeActaNueva, u
 import type { ActaCreada } from '../api/actas'
 import { avisar, construirLinea, lineaDesdeServidor, validarEncabezado, type ActaGuardada } from './lineaFormulario'
 import { reabreRevision, totalesRevision } from './estadoRevision'
+import { accionesEtapa, etapaBorrador, type EtapaActa } from './etapaActa'
 
 export function useTomaActa() {
   const { sesion } = useSesion()
@@ -40,7 +41,8 @@ export function useTomaActa() {
   const [lineaClave, setLineaClave] = useState<string | null>(null)
   const [linea, setLinea] = useState(lineaVacia)
   const [guardando, setGuardando] = useState(false)
-  const [cerrada, setCerrada] = useState(false)
+  const [etapa, setEtapa] = useState<EtapaActa>(etapaBorrador)
+  const [comentarioDevolucion, setComentarioDevolucion] = useState<string | null>(null)
   const [version, setVersion] = useState('')
   const [conflicto, setConflicto] = useState(false)
   const [hidratada, setHidratada] = useState(!editando)
@@ -181,28 +183,7 @@ export function useTomaActa() {
     }
 
     setGuardando(true)
-    const cuerpo = {
-      fechaInicial,
-      fechaFinal,
-      arquitectoId,
-      revisorId,
-      contratistaId,
-      observacion: observacion.trim() || null,
-      rowVersion: version || null,
-      detalles: detalles.map((item) => ({
-        id: item.id,
-        tipoUsuarioId: item.tipoUsuarioId,
-        construccionId: item.construccionId,
-        conceptoId: item.conceptoId,
-        unidadMedidaId: item.unidadMedidaId,
-        insumoId: item.insumoId,
-        cantidad: item.cantidad,
-        precio: item.precio,
-        descripcion: item.descripcion,
-        aprobado: item.aprobado,
-        presupuestoItemId: item.presupuestoItemId,
-      })),
-    }
+    const cuerpo = cuerpoActa()
     try {
       if (editando) {
         const { data } = await cliente.put<ActaGuardada>(`/api/actas/${numeroRuta}`, cuerpo)
@@ -232,8 +213,7 @@ export function useTomaActa() {
       })
       navegar('/actas')
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 409) {
-        setConflicto(true)
+      if (await marcarConflicto(error)) {
         return
       }
 
@@ -268,12 +248,98 @@ export function useTomaActa() {
   async function cambiarCierre(cerrar: boolean) {
     const confirmacion = await Swal.fire({
       icon: 'question',
-      title: cerrar ? '¿Desea cerrar el acta?' : '¿Desea abrir el acta?',
+      title: cerrar ? '¿Desea cerrar el acta?' : '¿Desea reabrir el acta?',
       text: cerrar
-        ? 'Al cerrarla no se podrán agregar, modificar ni eliminar ítems.'
-        : 'Al abrirla los perfiles podrán modificar el acta de nuevo.',
+        ? 'Solo se cierra un acta revisada. Después nadie podrá modificar ítems.'
+        : 'Volverá a Revisada. Para corregir ítems hay que devolverla a borrador.',
       showCancelButton: true,
-      confirmButtonText: cerrar ? 'Cerrar' : 'Abrir',
+      confirmButtonText: cerrar ? 'Cerrar' : 'Reabrir',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#1abb9c',
+    })
+    if (!confirmacion.isConfirmed) {
+      return
+    }
+
+    await ejecutarTransicion(
+      () => cliente.put<ActaGuardada>(`/api/actas/${numeroRuta}/cierre`, {
+        cerrada: cerrar,
+        rowVersion: version || null,
+      }).then((respuesta) => respuesta.data),
+      cerrar ? 'Acta cerrada' : 'Acta reabierta',
+    )
+  }
+
+  async function enviarRevision() {
+    const confirmacion = await Swal.fire({
+      icon: 'question',
+      title: '¿Enviar el acta a revisión?',
+      text: 'Nadie podrá modificar ítems hasta que se devuelva a borrador.',
+      showCancelButton: true,
+      confirmButtonText: 'Enviar a revisión',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#1abb9c',
+    })
+    if (!confirmacion.isConfirmed) {
+      return
+    }
+
+    await ejecutarTransicion(
+      () => cliente.post<ActaGuardada>(`/api/actas/${numeroRuta}/enviar-revision`, {
+        rowVersion: version || null,
+      }).then((respuesta) => respuesta.data),
+      'Acta en revisión',
+    )
+  }
+
+  async function devolverActa() {
+    const confirmacion = await Swal.fire({
+      icon: 'question',
+      title: '¿Devolver el acta a borrador?',
+      input: 'textarea',
+      inputLabel: 'Comentario',
+      inputPlaceholder: 'Qué hay que corregir',
+      inputAttributes: { maxlength: '500' },
+      showCancelButton: true,
+      confirmButtonText: 'Devolver',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#1abb9c',
+      inputValidator: (valor) => {
+        const texto = valor.trim()
+        if (texto.length < 10) {
+          return 'El comentario debe tener al menos 10 caracteres.'
+        }
+        if (texto.length > 500) {
+          return 'El comentario no puede superar 500 caracteres.'
+        }
+        return undefined
+      },
+    })
+    if (!confirmacion.isConfirmed || typeof confirmacion.value !== 'string') {
+      return
+    }
+
+    const comentario = confirmacion.value.trim()
+    await ejecutarTransicion(
+      () => cliente.post<ActaGuardada>(`/api/actas/${numeroRuta}/devolver`, {
+        comentario,
+        rowVersion: version || null,
+      }).then((respuesta) => respuesta.data),
+      'Acta devuelta',
+    )
+  }
+
+  async function terminarRevision() {
+    if (detalles.some((item) => item.aprobado == null)) {
+      return
+    }
+
+    const confirmacion = await Swal.fire({
+      icon: 'question',
+      title: '¿Terminar la revisión?',
+      text: 'El acta quedará revisada. El administrador podrá cerrarla.',
+      showCancelButton: true,
+      confirmButtonText: 'Terminar revisión',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#1abb9c',
     })
@@ -283,22 +349,19 @@ export function useTomaActa() {
 
     setGuardando(true)
     try {
-      const { data } = await cliente.put<ActaGuardada>(`/api/actas/${numeroRuta}/cierre`, {
-        cerrada: cerrar,
-        rowVersion: version || null,
+      const guardada = await cliente.put<ActaGuardada>(`/api/actas/${numeroRuta}`, cuerpoActa())
+      const { data } = await cliente.post<ActaGuardada>(`/api/actas/${numeroRuta}/terminar-revision`, {
+        rowVersion: guardada.data.rowVersion,
       })
-      aplicarActa(data)
-      consultas.setQueryData(['acta', numeroRuta], data)
-      await consultas.invalidateQueries({ queryKey: ['actas'] })
+      publicarActa(data)
       await Swal.fire({
         icon: 'success',
-        title: cerrar ? 'Acta cerrada' : 'Acta abierta',
+        title: 'Revisión terminada',
         text: `Acta N° ${data.numeroActa}`,
         confirmButtonColor: '#1abb9c',
       })
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 409) {
-        setConflicto(true)
+      if (await marcarConflicto(error)) {
         return
       }
 
@@ -306,6 +369,76 @@ export function useTomaActa() {
     } finally {
       setGuardando(false)
     }
+  }
+
+  function cuerpoActa() {
+    return {
+      fechaInicial,
+      fechaFinal,
+      arquitectoId,
+      revisorId,
+      contratistaId,
+      observacion: observacion.trim() || null,
+      rowVersion: version || null,
+      detalles: detalles.map((item) => ({
+        id: item.id,
+        tipoUsuarioId: item.tipoUsuarioId,
+        construccionId: item.construccionId,
+        conceptoId: item.conceptoId,
+        unidadMedidaId: item.unidadMedidaId,
+        insumoId: item.insumoId,
+        cantidad: item.cantidad,
+        precio: item.precio,
+        descripcion: item.descripcion,
+        aprobado: item.aprobado,
+        presupuestoItemId: item.presupuestoItemId,
+      })),
+    }
+  }
+
+  async function ejecutarTransicion(pedir: () => Promise<ActaGuardada>, titulo: string) {
+    setGuardando(true)
+    try {
+      const data = await pedir()
+      publicarActa(data)
+      await Swal.fire({
+        icon: 'success',
+        title: titulo,
+        text: `Acta N° ${data.numeroActa}`,
+        confirmButtonColor: '#1abb9c',
+      })
+    } catch (error) {
+      if (await marcarConflicto(error)) {
+        return
+      }
+
+      await avisar(mensajeError(error))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  function publicarActa(data: ActaGuardada) {
+    aplicarActa(data)
+    consultas.setQueryData(['acta', numeroRuta], data)
+    void consultas.invalidateQueries({ queryKey: ['actas'] })
+  }
+
+  async function marcarConflicto(error: unknown) {
+    if (!axios.isAxiosError(error) || error.response?.status !== 409 || !editando) {
+      return false
+    }
+
+    try {
+      const { data } = await cliente.get<ActaGuardada>(`/api/actas/${numeroRuta}`)
+      aplicarActa(data)
+      consultas.setQueryData(['acta', numeroRuta], data)
+    } catch (carga) {
+      await avisar(mensajeError(carga))
+    }
+
+    setConflicto(true)
+    return true
   }
 
   async function recargarActa() {
@@ -328,7 +461,8 @@ export function useTomaActa() {
     setObservacion(acta.observacion ?? '')
     setDetalles(acta.detalles.map(lineaDesdeServidor))
     setNumeroActa(acta.numeroActa)
-    setCerrada(acta.cerrada)
+    setEtapa(acta.etapa)
+    setComentarioDevolucion(acta.comentarioDevolucion ?? null)
     setVersion(acta.rowVersion)
     setConflicto(false)
   }
@@ -341,7 +475,8 @@ export function useTomaActa() {
     setContratistaId(0)
     setObservacion('')
     setDetalles([])
-    setCerrada(false)
+    setEtapa(etapaBorrador)
+    setComentarioDevolucion(null)
     setVersion('')
     setConflicto(false)
   }
@@ -368,7 +503,6 @@ export function useTomaActa() {
     numeroRuta,
     conflicto,
     recargarActa,
-    cerrada,
     administrador,
     pestana,
     setPestana,
@@ -398,6 +532,16 @@ export function useTomaActa() {
     observacion,
     setObservacion,
     guardando,
+    acciones: accionesEtapa({
+      tipoUsuario: sesion?.tipoUsuario,
+      etapa,
+      editando,
+      pendientes: detalles.filter((item) => item.aprobado == null).length,
+      comentarioDevolucion,
+    }),
+    enviarRevision,
+    devolverActa,
+    terminarRevision,
     registrar,
     cambiarCierre,
     cancelar,

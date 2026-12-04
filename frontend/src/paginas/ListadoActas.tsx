@@ -10,6 +10,7 @@ import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
 import { abrirPdf } from '../api/archivos'
 import { dinero, fecha } from '../actas/formato'
+import { claseEtapa, esEtapaActa, etapaBorrador, textoEtapa } from '../actas/etapaActa'
 import { Paginador } from '../componentes/Paginador'
 
 type Consulta = ConsultaActas
@@ -31,6 +32,7 @@ export function ListadoActas() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [estado, setEstado] = useState('')
+  const [etapa, setEtapa] = useState('')
   const [campo, setCampo] = useState<CampoOrden>(ordenInicial)
   const [direccion, setDireccion] = useState<Direccion>('asc')
   const [pagina, setPagina] = useState(1)
@@ -42,7 +44,7 @@ export function ListadoActas() {
 
   const fechasInvalidas = Boolean(desde && hasta && hasta < desde)
   const listado = useQuery({
-    queryKey: ['actas', numero, arquitecto, revisor, contratista, desde, hasta, estado, campo, direccion, pagina],
+    queryKey: ['actas', numero, arquitecto, revisor, contratista, desde, hasta, estado, etapa, campo, direccion, pagina],
     queryFn: async () =>
       (await cliente.get<Consulta>('/api/actas', {
         params: {
@@ -53,6 +55,7 @@ export function ListadoActas() {
           desde: !fechasInvalidas && desde ? desde : undefined,
           hasta: !fechasInvalidas && hasta ? hasta : undefined,
           estado: estado || undefined,
+          etapa: esEtapaActa(Number(etapa)) ? Number(etapa) : undefined,
           orden: campo,
           descendente: direccion === 'desc',
           pagina,
@@ -61,7 +64,7 @@ export function ListadoActas() {
       })).data,
   })
   const actas = listado.data?.items ?? []
-  const hayFiltro = Boolean(numero.trim() || arquitecto.trim() || revisor.trim() || contratista.trim() || desde || hasta || estado)
+  const hayFiltro = Boolean(numero.trim() || arquitecto.trim() || revisor.trim() || contratista.trim() || desde || hasta || estado || etapa)
 
   function ordenar(siguiente: CampoOrden) {
     setPagina(1)
@@ -83,6 +86,7 @@ export function ListadoActas() {
     setDesde('')
     setHasta('')
     setEstado('')
+    setEtapa('')
     setCampo(ordenInicial)
     setDireccion('asc')
   }
@@ -152,6 +156,18 @@ export function ListadoActas() {
               </Form.Select>
             </Form.Group>
           </Col>
+          <Col md={3}>
+            <Form.Group controlId="actas-etapa">
+              <Form.Label>Etapa</Form.Label>
+              <Form.Select value={etapa} onChange={(evento) => { setPagina(1); setEtapa(evento.target.value) }}>
+                <option value="">Todas</option>
+                <option value="1">Borrador</option>
+                <option value="2">En revisión</option>
+                <option value="3">Revisada</option>
+                <option value="4">Cerrada</option>
+              </Form.Select>
+            </Form.Group>
+          </Col>
         </Row>
         <div className="catalogo-acciones mt-3">
           <Button type="button" variant="outline-secondary" disabled={!hayFiltro && campo === ordenInicial && direccion === 'asc'} onClick={limpiar}>
@@ -189,7 +205,7 @@ export function ListadoActas() {
                 </EncabezadoOrden>
                 <th>Observación</th>
                 <th className="text-end">Total</th>
-                <th>Estado</th>
+                <th>Etapa</th>
                 <th className="text-end">Acciones</th>
               </tr>
             </thead>
@@ -207,8 +223,8 @@ export function ListadoActas() {
                   <td>{acta.observacion ?? ''}</td>
                   <td className="text-end text-nowrap">{dinero(acta.total)}</td>
                   <td className="text-nowrap">
-                    <span className={acta.cerrada ? 'acta-estado acta-estado-cerrada' : 'acta-estado acta-estado-abierta'}>
-                      {acta.cerrada ? 'Cerrada' : 'Abierta'}
+                    <span className={claseEtapa(acta.etapa)}>
+                      {textoEtapa(acta.etapa)}
                     </span>
                   </td>
                   <td>
@@ -216,13 +232,13 @@ export function ListadoActas() {
                       <Button type="button" size="sm" variant="outline-primary" onClick={() => void abrirPdf(acta.numeroActa)}>
                         Imprimir
                       </Button>
-                      {acta.cerrada ? (
-                        <Link to={`/actas/${acta.numeroActa}`} className="btn btn-sm btn-outline-secondary">
-                          Ver
-                        </Link>
-                      ) : (
+                      {acta.etapa === etapaBorrador ? (
                         <Link to={`/actas/${acta.numeroActa}`} className="btn btn-sm btn-primary">
                           Modificar
+                        </Link>
+                      ) : (
+                        <Link to={`/actas/${acta.numeroActa}`} className="btn btn-sm btn-outline-secondary">
+                          Ver
                         </Link>
                       )}
                     </div>

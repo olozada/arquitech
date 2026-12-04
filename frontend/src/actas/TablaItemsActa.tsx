@@ -8,7 +8,8 @@ import type { LineaBorrador } from './useBorradorActa'
 export function TablaItemsActa({
   detalles,
   revisor,
-  cerrada,
+  puedeEditar,
+  puedeRevisar,
   administrador,
   tipoUsuario,
   total,
@@ -20,7 +21,8 @@ export function TablaItemsActa({
 }: {
   detalles: LineaBorrador[]
   revisor: boolean
-  cerrada: boolean
+  puedeEditar: boolean
+  puedeRevisar: boolean
   administrador: boolean
   tipoUsuario: string | undefined
   total: number
@@ -31,10 +33,10 @@ export function TablaItemsActa({
   alAbrir: (item: LineaBorrador) => void
 }) {
   const [soloPendientes, setSoloPendientes] = useState(false)
-  const visibles = revisor && soloPendientes ? detalles.filter((item) => item.aprobado == null) : detalles
+  const visibles = puedeRevisar && soloPendientes ? detalles.filter((item) => item.aprobado == null) : detalles
   return (
     <div className="catalogo-panel">
-      {revisor && (
+      {puedeRevisar && (
         <Form.Check
           id="acta-solo-pendientes"
           className="mb-2"
@@ -50,7 +52,7 @@ export function TablaItemsActa({
           <Table hover className="catalogo-tabla mb-0">
             <thead>
               <tr>
-                {!cerrada && <th>{revisor ? 'Revisión' : 'Seleccionar'}</th>}
+                {(puedeRevisar || !revisor) && <th>{puedeRevisar ? 'Revisión' : 'Seleccionar'}</th>}
                 <th>Perfil</th>
                 <th>Estado</th>
                 <th>Construcción</th>
@@ -66,9 +68,9 @@ export function TablaItemsActa({
             <tbody>
               {visibles.map((item) => (
                 <tr key={item.clave}>
-                  {!cerrada && (
+                  {(puedeRevisar || !revisor) && (
                     <td>
-                      {revisor ? (
+                      {puedeRevisar ? (
                         <div className="d-flex gap-1">
                           <Button type="button" size="sm" variant={item.aprobado === true ? 'success' : 'outline-success'} onClick={() => alRevisar(item.clave, true)}>
                             Aprobar
@@ -79,7 +81,7 @@ export function TablaItemsActa({
                         </div>
                       ) : (
                         (administrador || item.tipoUsuarioId === perfilDeNuevoItem(tipoUsuario).id) && (
-                          <Button type="button" size="sm" variant="outline-primary" onClick={() => alAbrir(item)}>
+                          <Button type="button" size="sm" variant="outline-primary" disabled={!puedeEditar} onClick={() => alAbrir(item)}>
                             Seleccionar
                           </Button>
                         )

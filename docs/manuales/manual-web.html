@@ -157,7 +157,7 @@
           <td class="no">No</td>
         </tr>
         <tr>
-          <td>Cerrar y volver a abrir un acta</td>
+          <td>Cerrar un acta revisada y reabrirla a Revisada</td>
           <td class="si">Sí</td>
           <td class="no">No</td>
           <td class="no">No</td>
@@ -220,12 +220,14 @@
       <li>El <strong>administrador</strong> crea el acta: fechas, arquitecto, revisor, contratista y, si hace falta, los primeros ítems. Esos ítems quedan marcados como perfil Arquitecto.</li>
       <li>El <strong>arquitecto</strong> abre el acta, agrega o corrige los ítems de su perfil y pulsa <strong>Guardar</strong>.</li>
       <li>El <strong>contratista</strong> hace lo mismo con los ítems de su perfil. No puede tocar los del arquitecto.</li>
-      <li>El <strong>revisor</strong> abre el acta y, en cada fila, pulsa <strong>Aprobar</strong> o <strong>Rechazar</strong>. Después pulsa <strong>Guardar</strong>.</li>
+      <li>El <strong>arquitecto</strong>, el <strong>contratista</strong> o el <strong>administrador</strong> pulsa <strong>Enviar a revisión</strong>. El acta pasa a <strong>En revisión</strong> y nadie agrega ni cambia ítems.</li>
+      <li>El <strong>revisor</strong> abre el acta y, en cada fila, pulsa <strong>Aprobar</strong> o <strong>Rechazar</strong>. Esos botones solo aparecen en En revisión. Cuando no queda ningún ítem pendiente, pulsa <strong>Terminar revisión</strong>. Si falta alguno, el botón queda deshabilitado y la pantalla dice cuántos ítems quedan sin revisar.</li>
+      <li>El revisor o el administrador pueden pulsar <strong>Devolver</strong> desde En revisión o Revisada. El comentario es obligatorio (al menos 10 caracteres) y el acta vuelve a <strong>Borrador</strong>, con ese texto en un aviso.</li>
       <li>Cualquiera de los cuatro puede pulsar <strong>Imprimir</strong> para abrir el PDF.</li>
-      <li>Cuando el periodo queda cerrado, el <strong>administrador</strong> pulsa <strong>Cerrar acta</strong>. Nadie puede agregar ni cambiar ítems. Si hay que corregir, el administrador pulsa <strong>Abrir acta</strong>.</li>
+      <li>Cuando el acta está <strong>Revisada</strong>, el <strong>administrador</strong> pulsa <strong>Cerrar</strong>. Si hay que corregir después del cierre, pulsa <strong>Reabrir</strong>: vuelve a Revisada, no a Borrador.</li>
     </ol>
     <div class="aviso">
-      Un acta cerrada se puede consultar e imprimir. No admite ítems nuevos ni cambios. El aviso en pantalla lo dice de forma explícita.
+      Fuera de Borrador no se agregan, modifican ni eliminan ítems. La pantalla lo dice: «El acta está en revisión».
     </div>
     <h2>Qué se escribe en cada ítem</h2>
     <p>Al pulsar <strong>Agregar ítems</strong> se abre un cuadro con estos datos:</p>
@@ -276,6 +278,7 @@
         <tr><td>Alertas abiertas</td><td>Cantidad de avisos que piden revisión</td></tr>
         <tr><td>% de ejecución del presupuesto</td><td>Avance de lo presupuestado</td></tr>
         <tr><td>Desviación proyectada</td><td>Diferencia estimada al cierre</td></tr>
+        <tr><td>Actas revisadas sin cerrar</td><td>Actas en etapa Revisada. No depende del rango de fechas del tablero</td></tr>
       </tbody>
     </table>
     <p>Debajo están la tendencia mensual, el ranking de construcciones, la concentración por contratista, la mezcla por concepto, la carga de arquitectos y revisores, y la evolución del precio unitario de un concepto o insumo. Al hacer clic en una barra, el tablero se filtra por esa obra o esa persona.</p>
@@ -354,7 +357,7 @@
       <img src="pantallas/04-admin-actas.png" alt="Listado de actas del administrador, con filtros y el botón Nueva acta." />
       <figcaption>Actas del administrador. Nueva acta solo aparece en este perfil.</figcaption>
     </figure>
-    <p>En <strong>Actas</strong> filtre por número, nombre de arquitecto, revisor o contratista, fechas y estado. Pulse el título de una columna para ordenar. <strong>Limpiar</strong> devuelve el listado completo. Cada fila ofrece <strong>Imprimir</strong> y <strong>Modificar</strong> si está abierta, o <strong>Ver</strong> si está cerrada.</p>
+    <p>En <strong>Actas</strong> filtre por número, nombre de arquitecto, revisor o contratista, fechas, estado (abierta o cerrada) y etapa (Borrador, En revisión, Revisada o Cerrada). La columna <strong>Etapa</strong> muestra esa etapa. Pulse el título de una columna para ordenar. <strong>Limpiar</strong> devuelve el listado completo. Cada fila ofrece <strong>Imprimir</strong> y <strong>Modificar</strong> si está en Borrador, o <strong>Ver</strong> en las demás etapas.</p>
     <h2>Registrar un acta nueva</h2>
     <ol class="pasos">
       <li>Pulse <strong>Nueva acta</strong>.</li>
@@ -369,10 +372,11 @@
       <li>Abra el acta desde el número o desde <strong>Modificar</strong>.</li>
       <li>Cambie el encabezado, el comentario o los ítems.</li>
       <li>Pulse <strong>Guardar</strong>.</li>
-      <li>Cuando el periodo quede listo, pulse <strong>Cerrar acta</strong> y confirme.</li>
-      <li>Para corregir después, pulse <strong>Abrir acta</strong>.</li>
+      <li>En Borrador, el arquitecto, el contratista o usted pueden pulsar <strong>Enviar a revisión</strong>.</li>
+      <li>Cuando el acta está Revisada, pulse <strong>Cerrar</strong> y confirme. <strong>Reabrir</strong> la devuelve a Revisada.</li>
+      <li>En En revisión o Revisada puede pulsar <strong>Devolver</strong> y escribir el comentario. El acta vuelve a Borrador y muestra ese comentario.</li>
     </ol>
-    <p>Si otra persona guardó el mismo acta mientras usted lo tenía abierto, aparece el aviso <em>Otra persona modificó esta acta</em>. Pulse <strong>Recargar</strong> y vuelva a aplicar su cambio.</p>
+    <p>Si otra persona cambió el mismo acta, la pantalla lo recarga y muestra <em>Otra persona modificó esta acta</em>. Vuelva a aplicar su cambio sobre lo que quedó guardado.</p>
     <p>La pestaña <strong>Historial</strong> del acta muestra los cambios de ese número.</p>
 
     <h2>Reporte de actas</h2>
@@ -475,7 +479,7 @@
     <p>No hay botón <strong>Nueva acta</strong>. El administrador crea el documento y le asigna las fechas y las personas.</p>
     <h2>Registrar sus ítems</h2>
     <ol class="pasos">
-      <li>Abra un acta <strong>Abierta</strong>.</li>
+      <li>Abra un acta en <strong>Borrador</strong>.</li>
       <li>Revise fechas, revisor y contratista. Esos datos quedan bloqueados: si están mal, avise al administrador.</li>
       <li>Pulse <strong>Agregar ítems</strong>.</li>
       <li>Elija la construcción. Si hay presupuesto, puede ligar la línea a un ítem para heredar concepto, unidad, descripción y precio.</li>
@@ -485,7 +489,7 @@
       <li>Pulse <strong>Guardar</strong> y confirme.</li>
     </ol>
     <p>Las filas del contratista se ven, con su perfil y su estado, pero no se pueden abrir. El revisor es quien las aprueba o las rechaza. Los ítems rechazados no suman al total.</p>
-    <p>En un acta <strong>Cerrada</strong> puede leer e imprimir. No puede agregar ni modificar. El administrador es quien la reabre.</p>
+    <p>En Borrador puede pulsar <strong>Enviar a revisión</strong>. Fuera de Borrador no agrega ni modifica ítems. Si el acta volvió de revisión, el aviso muestra el comentario de la devolución. En un acta <strong>Cerrada</strong> puede leer e imprimir. El administrador es quien la reabre, y queda en Revisada.</p>
     <h2>Presupuestos que puede consultar</h2>
     <p>En <strong>Presupuestos → Presupuestos de obra</strong> ve los presupuestos de las construcciones que ya aparecen en actas suyas. Una obra nueva, sin ninguna línea de acta a su nombre, no sale en esta lista.</p>
     <figure class="pantalla">
@@ -516,14 +520,14 @@
     <h2>Registrar sus ítems</h2>
     <ol class="pasos">
       <li>Abra <strong>Actas</strong> y localice el documento con el número, las fechas o el estado.</li>
-      <li>Entre con <strong>Modificar</strong> si está abierta.</li>
+      <li>Entre con <strong>Modificar</strong> si está en Borrador.</li>
       <li>Pulse <strong>Agregar ítems</strong>. Elija construcción, y el ítem de presupuesto si corresponde.</li>
       <li>Complete concepto, unidad, insumo, precio, cantidad y descripción. Pulse <strong>Agregar</strong>.</li>
       <li>Corrija una línea suya con <strong>Seleccionar</strong>. Las filas del arquitecto no tienen ese botón.</li>
       <li>Pulse <strong>Guardar</strong>.</li>
     </ol>
     <p>Cada línea que usted crea queda con perfil <strong>Contratista</strong>. El revisor la aprueba o la rechaza. Si la rechaza, esa línea vale cero en el total del acta.</p>
-    <p>No puede crear el acta, cambiar las fechas, cambiar las personas, cerrarla ni reabrirla. En un acta cerrada use <strong>Ver</strong> e <strong>Imprimir</strong>.</p>
+    <p>En Borrador puede pulsar <strong>Enviar a revisión</strong>. No puede crear el acta, cambiar las fechas, cambiar las personas, cerrarla ni reabrirla. Fuera de Borrador use <strong>Ver</strong> e <strong>Imprimir</strong>.</p>
     <p>Si el aviso dice que otra persona modificó el acta, pulse <strong>Recargar</strong> antes de volver a guardar. Así no pisa el trabajo del arquitecto o del revisor.</p>
   </section>
 
@@ -542,7 +546,7 @@
     <ol class="pasos">
       <li>Abra el acta desde el listado. Use los filtros de número, personas, fechas y estado si hay muchas.</li>
       <li>Lea el encabezado y la tabla. La columna <strong>Perfil</strong> dice si la línea la cargó el arquitecto o el contratista.</li>
-      <li>En cada fila pulse <strong>Aprobar</strong> o <strong>Rechazar</strong>. El botón activo queda resaltado y la columna <strong>Estado</strong> cambia.</li>
+      <li>Esos botones solo están cuando el acta está <strong>En revisión</strong>. En cada fila pulse <strong>Aprobar</strong> o <strong>Rechazar</strong>. El botón activo queda resaltado y la columna <strong>Estado</strong> cambia.</li>
     </ol>
     <figure class="pantalla">
       <img src="pantallas/13-revisor-acta.png" alt="Acta abierta vista por el revisor, con los botones Aprobar y Rechazar en la fila y el encabezado bloqueado." />
@@ -550,11 +554,12 @@
     </figure>
     <ol class="pasos" start="4">
       <li>Mire el total. Los rechazados no suman. Si todos quedan rechazados, el valor del acta es cero y la pantalla lo indica.</li>
-      <li>Pulse <strong>Guardar</strong> para dejar la revisión en el servidor.</li>
+      <li>Pulse <strong>Terminar revisión</strong> cuando no quede ningún ítem pendiente. Si falta alguno, el botón está deshabilitado y dice cuántos quedan sin revisar.</li>
+      <li>Pulse <strong>Devolver</strong> si hay que corregir el acta. El comentario, de al menos 10 caracteres, vuelve con el acta a Borrador.</li>
       <li>Pulse <strong>Imprimir</strong> si necesita el PDF, con el espacio de firmas del revisor y del contratista.</li>
     </ol>
-    <p>No aparece <strong>Agregar ítems</strong> ni <strong>Seleccionar</strong>. No puede cambiar cantidades, precios, fechas ni personas. Si una línea está mal escrita, pida la corrección al arquitecto, al contratista o al administrador, y vuelva a revisar cuando la guarden.</p>
-    <p>En un acta cerrada los botones de revisión desaparecen. Puede verla e imprimirla. Si todavía falta una corrección, el administrador tiene que abrirla.</p>
+    <p>No aparece <strong>Agregar ítems</strong> ni <strong>Seleccionar</strong>. No puede cambiar cantidades, precios, fechas ni personas. Si una línea está mal escrita, devuelva el acta o pida la corrección al arquitecto, al contratista o al administrador, y vuelva a revisar cuando la envíen otra vez.</p>
+    <p>Fuera de En revisión no aparecen Aprobar ni Rechazar. Puede ver el acta e imprimirla.</p>
   </section>
 
   <section class="perfil">
@@ -576,12 +581,12 @@
           <td>Pulse Limpiar. Si sigue vacía, su usuario puede no estar ligado a la persona del acta.</td>
         </tr>
         <tr>
-          <td>El acta ya está cerrada</td>
-          <td>Consúltela o imprímala. Solo el administrador puede abrirla de nuevo.</td>
+          <td>El acta está en revisión</td>
+          <td>Fuera de Borrador no se cambian ítems. Si hace falta corregir, el revisor o el administrador la devuelven a Borrador.</td>
         </tr>
         <tr>
           <td>Otra persona modificó esta acta</td>
-          <td>Pulse Recargar, revise lo que quedó guardado y vuelva a aplicar su cambio.</td>
+          <td>La pantalla recarga el acta. Revise lo que quedó guardado y vuelva a aplicar su cambio.</td>
         </tr>
         <tr>
           <td>Todos los ítems están rechazados</td>

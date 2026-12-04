@@ -28,6 +28,7 @@ const sentido: Record<string, boolean> = {
   K9: true,
   K10: false,
   K11: false,
+  K12: false,
 }
 
 export function Dashboard() {
@@ -37,6 +38,8 @@ export function Dashboard() {
   const [exportando, setExportando] = useState(false)
   const datos = consulta.data
   const actas = datos?.kpis.find((kpi) => kpi.codigo === 'K2')?.valor ?? 0
+  const revisadasSinCerrar = datos?.kpis.find((kpi) => kpi.codigo === 'K12')
+  const kpisPeriodo = datos?.kpis.filter((kpi) => kpi.codigo !== 'K12') ?? []
 
   useEffect(() => {
     const escrito = escribirFiltro(filtro)
@@ -83,6 +86,17 @@ export function Dashboard() {
       <FiltrosDashboard filtro={filtro} alCambiar={actualizar} />
       {consulta.isLoading ? <Esqueleto /> : null}
       {consulta.isError ? <p className="dashboard-vacio">{mensajeError(consulta.error)}</p> : null}
+      {revisadasSinCerrar ? (
+        <Row className="g-3 mb-3">
+          <Col xs={12} sm={6} lg={3}>
+            <TarjetaKpi
+              kpi={revisadasSinCerrar}
+              mayorEsMejor={sentido.K12}
+              periodoAnterior={periodoAnteriorTexto(datos?.desdeAnterior ?? '', datos?.hastaAnterior ?? '')}
+            />
+          </Col>
+        </Row>
+      ) : null}
       {datos && actas === 0 ? (
         <p className="dashboard-vacio">
           No hay actas en el rango. Ajusta los filtros o registra una en <Link to="/actas/nueva">Toma de actas</Link>.
@@ -91,7 +105,7 @@ export function Dashboard() {
       {datos && actas > 0 ? (
         <>
           <Row className="g-3 mb-3">
-            {datos.kpis.slice(0, 4).map((kpi) => (
+            {kpisPeriodo.slice(0, 4).map((kpi) => (
               <Col key={kpi.codigo} xs={12} sm={6} lg={3}>
                 <TarjetaKpi
                   kpi={kpi}
@@ -102,7 +116,7 @@ export function Dashboard() {
             ))}
           </Row>
           <Row className="g-3 mb-3">
-            {datos.kpis.slice(4).map((kpi) => (
+            {kpisPeriodo.slice(4).map((kpi) => (
               <Col key={kpi.codigo} xs={12} sm={6} lg={3}>
                 <TarjetaKpi
                   kpi={kpi}

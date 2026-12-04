@@ -92,5 +92,6 @@ Seguir la skill `nuevo-endpoint`. `ActaDto` agrega `Etapa` y `ComentarioDevoluci
 - [x] El revisor solo revisa en EnRevision, devolver exige comentario y reabrir vuelve a Revisada. Pruebas: `RevisarLinea_FueraDeRevision_Rechazada`, `Devolver_ExigeComentario_Y_VuelveABorrador`, `Cerrar_SoloDesdeRevisada_Y_Reabrir_VuelveARevisada`.
 - [x] El tablero cuenta actas Revisada sin cerrar. Prueba: `DashboardServicioTests.ActasRevisadasSinCerrar_AparecenEnElTablero`.
 - [x] El paquete v4 trae `etapa`. Prueba: `PaqueteMovilTests.Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos` y `ContratoMovilTests.La_solicitud_agregar_linea_v4_declara_el_esquema_nuevo`.
-- [ ] Pantallas web y operaciones móviles de enviar, devolver y terminar. Fuera de esta entrega.
+- [x] Pantallas web: chip y filtro de etapa, botones por perfil, aviso de pendientes, banner de devolución y tarjeta del tablero. Prueba: `frontend/src/actas/etapaActa.test.ts`. Flujo e2e: `recorrido.spec.ts` («el contratista envía, el revisor termina y el administrador cierra»).
+- [ ] Operaciones móviles de enviar, devolver y terminar. Fuera de esta entrega.
 - [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend` (384 pruebas).

@@ -755,6 +755,21 @@ table.catalogo-tabla.reporte-items.reporte-ancho {
   text-align: center;
 }
 
+.acta-estado-borrador {
+  color: #1e3a8a;
+  background: #dbeafe;
+}
+
+.acta-estado-revision {
+  color: #9a3412;
+  background: #ffedd5;
+}
+
+.acta-estado-revisada {
+  color: #0f766e;
+  background: #d1fae5;
+}
+
 .acta-estado-abierta {
   color: #0f766e;
   background: #d1fae5;

@@ -30,9 +30,17 @@ test('el administrador deja listo al revisor', async ({ page }) => {
   await page.getByLabel('Persona del perfil *').selectOption({ label: 'Ing. Carlos Arango' })
   await page.getByRole('button', { name: 'Crear' }).click()
   await confirmar('¡Finalizado!', page)
+
+  await page.getByLabel('Usuario *').fill('cont.demo')
+  await page.getByLabel('Nombre *').fill('Contratista demo')
+  await page.getByLabel('Contraseña *').fill(claveRevisor)
+  await page.getByLabel('Tipo de usuario *').selectOption({ label: 'Contratista' })
+  await page.getByLabel('Persona del perfil *').selectOption({ label: 'Construcciones Quindío S.A.S.' })
+  await page.getByRole('button', { name: 'Crear' }).click()
+  await confirmar('¡Finalizado!', page)
 })
 
-test('crea un acta, el revisor rechaza un ítem, el administrador la cierra y abre el pdf', async ({ page }) => {
+test('el contratista envía, el revisor termina y el administrador cierra', async ({ page }) => {
   await ingresar(page, usuarioAdmin, claveNueva)
   await page.goto('/actas/nueva')
   const hoy = new Date().toISOString().slice(0, 10)
@@ -58,20 +66,30 @@ test('crea un acta, el revisor rechaza un ítem, el administrador la cierra y ab
   await page.getByRole('button', { name: 'OK' }).click()
 
   await page.getByRole('button', { name: 'Salir' }).click()
+  await ingresar(page, 'cont.demo', claveRevisor)
+  if (page.url().includes('/cuenta/contrasena')) {
+    await cambiarClave(page, claveRevisor, claveNueva)
+  }
+  await page.goto(`/actas/${numeroActa}`)
+  await page.getByRole('button', { name: 'Enviar a revisión' }).click()
+  await page.locator('.swal2-confirm').click()
+  await confirmar('Acta en revisión', page)
+
+  await page.getByRole('button', { name: 'Salir' }).click()
   await ingresar(page, 'rev.demo', claveRevisor)
   if (page.url().includes('/cuenta/contrasena')) {
     await cambiarClave(page, claveRevisor, claveNueva)
   }
   await page.goto(`/actas/${numeroActa}`)
-  await page.getByRole('button', { name: 'Rechazar' }).click()
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Aprobar' }).click()
+  await page.getByRole('button', { name: 'Terminar revisión' }).click()
   await page.locator('.swal2-confirm').click()
-  await confirmar('¡Finalizado!', page)
+  await confirmar('Revisión terminada', page)
 
   await page.getByRole('button', { name: 'Salir' }).click()
   await ingresar(page, usuarioAdmin, claveNueva)
   await page.goto(`/actas/${numeroActa}`)
-  await page.getByRole('button', { name: 'Cerrar acta' }).click()
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await page.locator('.swal2-confirm').click()
   await confirmar('Acta cerrada', page)
   const pdf = page.waitForResponse((respuesta) => respuesta.url().includes('/pdf') && respuesta.status() === 200)
