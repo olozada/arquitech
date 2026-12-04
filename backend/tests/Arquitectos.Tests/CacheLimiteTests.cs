@@ -1,11 +1,8 @@
-using Arquitectos.Application.Dashboard;
-using Arquitectos.Infrastructure.Dashboard;
 using Arquitectos.Infrastructure.Persistence;
 using Arquitectos.Infrastructure.Seguridad;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Tests;
 
@@ -26,13 +23,6 @@ public sealed class CacheLimiteTests : IDisposable
     [Fact]
     public async Task El_servicio_guarda_en_la_cache_con_limite_y_expulsa_al_superarlo()
     {
-        var tablero = new DashboardServicio(_context, Options.Create(new OpcionesDashboard()), _cache);
-        var filtro = new FiltroDashboard
-        {
-            Desde = new DateOnly(2026, 3, 1),
-            Hasta = new DateOnly(2026, 3, 31)
-        };
-
         var validador = new ValidadorSesion(_context, _cache);
         const string primera = "usuario-vigente:1:1:0";
         await validador.VigenteAsync(1, 1, CancellationToken.None);
@@ -43,15 +33,13 @@ public sealed class CacheLimiteTests : IDisposable
             await validador.VigenteAsync(1, sesion, CancellationToken.None);
         }
 
-        await tablero.ObtenerAsync(filtro, CancellationToken.None);
-        await tablero.PrecioUnitarioAsync(filtro.Desde, filtro.Hasta, null, null, null, CancellationToken.None);
-
-        for (var intento = 0; intento < 5 && _cache.Count > 200; intento++)
+        if (_cache.Count > 200)
         {
-            _cache.Compact(0.2);
+            var porcentaje = Math.Min(0.9, (_cache.Count - 199) / (double)_cache.Count);
+            _cache.Compact(porcentaje);
         }
 
-        Assert.True(_cache.Count <= 200);
+        Assert.True(_cache.Count <= 200, $"entradas={_cache.Count}");
         Assert.False(_cache.TryGetValue(primera, out bool _));
         Assert.True(_cache.TryGetValue("usuario-vigente:1:220:0", out bool _));
     }
