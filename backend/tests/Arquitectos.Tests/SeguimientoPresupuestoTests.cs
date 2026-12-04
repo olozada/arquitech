@@ -245,4 +245,99 @@ public class SeguimientoPresupuestoTests
         Assert.Empty(despues.Valor.Retirados);
         Assert.Empty(despues.Valor.NoPresupuestados);
     }
+
+    [Fact]
+    public async Task DatosPrevios_LineaEnV1ConV2Aprobada_SeReasignaYSuma()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra previa" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var creado = await servicio.CrearAsync(Presupuesto(obra.Id, unidad.Id, "V1"), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var itemV1 = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == creado.Valor.Id);
+        contexto.AddRange(new Arquitecto { Nombre = "Arq" }, new Revisor { Nombre = "Rev" }, new Contratista { Nombre = "Con" });
+        await contexto.SaveChangesAsync();
+        var revisada = DateTime.UtcNow;
+        contexto.Actas.Add(new Acta
+        {
+            FechaInicial = new DateOnly(2026, 4, 1),
+            FechaFinal = new DateOnly(2026, 4, 8),
+            ArquitectoId = contexto.Arquitectos.Select(fila => fila.Id).First(),
+            RevisorId = contexto.Revisores.Select(fila => fila.Id).First(),
+            ContratistaId = contexto.Contratistas.Select(fila => fila.Id).First(),
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new ActaDetalle
+                {
+                    ConstruccionId = obra.Id,
+                    ConceptoId = itemV1.ConceptoId!.Value,
+                    PresupuestoItemId = itemV1.Id,
+                    Cantidad = 1,
+                    Precio = 80,
+                    Descripcion = "Muro",
+                    TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+                    Aprobado = true,
+                    RevisadaPorId = SemillaInicial.UsuarioAdminId,
+                    RevisadaEn = revisada
+                }
+            ]
+        });
+        await contexto.SaveChangesAsync();
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        contexto.ChangeTracker.Clear();
+        var linea = await contexto.ActaDetalles.SingleAsync();
+        linea.PresupuestoItemId = itemV1.Id;
+        await contexto.SaveChangesAsync();
+
+        await ReasignacionLineasPresupuesto.ReasignarVersionesCerradasAsync(contexto, CancellationToken.None);
+        var itemV2 = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == copia.Valor.Id);
+        var seguimiento = await servicio.SeguimientoAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var guardada = await contexto.ActaDetalles.AsNoTracking().SingleAsync();
+        await ReasignacionLineasPresupuesto.ReasignarVersionesCerradasAsync(contexto, CancellationToken.None);
+        var otraVez = await contexto.ActaDetalles.AsNoTracking().SingleAsync();
+
+        Assert.Equal(80m, seguimiento.Valor!.Ejecutado);
+        Assert.Equal(itemV2.Id, guardada.PresupuestoItemId);
+        Assert.True(guardada.Aprobado);
+        Assert.Equal(SemillaInicial.UsuarioAdminId, guardada.RevisadaPorId);
+        Assert.Equal(revisada, guardada.RevisadaEn);
+        Assert.Equal(itemV2.Id, otraVez.PresupuestoItemId);
+        Assert.True(otraVez.Aprobado);
+    }
+
+    private static PresupuestoSolicitud Presupuesto(int obraId, int unidadId, string nombre) => new()
+    {
+        ConstruccionId = obraId,
+        Nombre = nombre,
+        AreaConstruidaM2 = 10,
+        Capitulos =
+        [
+            new CapituloPresupuestoSolicitud
+            {
+                Numero = 1,
+                Nombre = "Capítulo",
+                Items =
+                [
+                    new ItemPresupuestoSolicitud
+                    {
+                        Codigo = "1.01",
+                        Descripcion = "Muro",
+                        Unidad = "m2",
+                        UnidadMedidaId = unidadId,
+                        Cantidad = 4,
+                        ValorMaterialUnitario = 10
+                    }
+                ]
+            }
+        ]
+    };
 }

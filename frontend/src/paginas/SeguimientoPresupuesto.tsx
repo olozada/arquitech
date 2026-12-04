@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { cliente } from '../api/cliente'
 import type { Seguimiento } from '../api/presupuesto'
 import { dinero as formatoDinero } from '../actas/formato'
+import { tituloEjecutadoRetirado, totalEjecutadoVisible } from './seguimientoTotales'
 
 function dinero(valor: number) {
   return formatoDinero(valor, 2)
@@ -40,7 +41,7 @@ export function SeguimientoPresupuesto() {
       </div>
       <div className="catalogo-panel mb-3">
         <p>Presupuestado {dinero(datos.resumen.total)}</p>
-        <p>Ejecutado {dinero(datos.ejecutado)} · Proyección al cierre {dinero(datos.proyeccion)}</p>
+        <p>Ejecutado {dinero(totalEjecutadoVisible(datos.items, datos.retirados))} · Proyección al cierre {dinero(datos.proyeccion)}</p>
         <p>Ejecutado no presupuestado {dinero(datos.noPresupuestado)}</p>
       </div>
       <div className="catalogo-panel grafico-alto mb-3">
@@ -68,7 +69,7 @@ export function SeguimientoPresupuesto() {
       <Tabla filas={items} />
       {datos.retirados.length > 0 && (
         <>
-          <h2 className="h5 mt-4">Ejecutado de ítems retirados</h2>
+          <h2 className="h5 mt-4">{tituloEjecutadoRetirado}</h2>
           <Tabla filas={datos.retirados} />
         </>
       )}

@@ -63,7 +63,9 @@ Incluye las líneas de ítems retirados, con su valor, para que el total ejecuta
 
 ## Criterios de aceptación
 
-- [x] Aprobar una versión no hace desaparecer lo ejecutado del seguimiento.
-- [x] Las líneas existentes se pueden editar después de aprobar la v2.
-- [x] Queda auditoría de la reasignación.
-- [x] `verificar` en verde.
+- [x] Aprobar una versión no hace desaparecer lo ejecutado del seguimiento. Pruebas: `Seguimiento_TotalEjecutado_NoBajaAlAprobarVersion`, `DatosPrevios_LineaEnV1ConV2Aprobada_SeReasignaYSuma`. En la web, `seguimientoTotales.test.ts` comprueba que el total visible es la suma de ítems vigentes y de «Ejecutado de ítems retirados».
+- [x] Las líneas existentes se pueden editar después de aprobar la v2. Prueba: `EditarLinea_ItemDePresupuestoCerrado_SinCambiarItem_Permitido`. Si el celular envía la versión anterior de la línea, `EditarLinea_ReasignadaTrasAprobarVersion_RespondeConflicto`.
+- [x] Queda auditoría de la reasignación. Prueba: `AprobarV2_ReasignaLineasDeActaYOC`.
+- [x] Aprobar la v3 también mueve las líneas que seguían en la v1. Prueba: `AprobarV3_ReasignaLineasQueSeguianEnV1`.
+- [x] Los datos ya aprobados se reasignan sin volver a aprobar. Migración `ReasignarLineasVersionesCerradas` y prueba `DatosPrevios_LineaEnV1ConV2Aprobada_SeReasignaYSuma`.
+- [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend -Frontend`.

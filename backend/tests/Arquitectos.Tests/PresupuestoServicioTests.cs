@@ -421,6 +421,33 @@ public sealed class PresupuestoServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task AprobarV3_ReasignaLineasQueSeguianEnV1()
+    {
+        var creado = await PresupuestoDeObraAsync("Obra cadena", "1.01");
+        await _servicio.AprobarAsync(creado.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var v1 = (await ItemsDeAsync(creado.Id))["1.01"].Id;
+        var v2 = await _servicio.NuevaVersionAsync(creado.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await _servicio.AprobarAsync(v2.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var itemV2 = (await ItemsDeAsync(v2.Valor.Id))["1.01"].Id;
+        var conceptoId = await _context.Set<PresupuestoItem>().Where(item => item.Id == v1).Select(item => item.ConceptoId!.Value).SingleAsync();
+        var acta = await ActaConLineaAsync(creado.ObraId, conceptoId, v1, true, SemillaInicial.UsuarioAdminId);
+        var v3 = await _servicio.NuevaVersionAsync(v2.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var cabeceraAntes = (await _context.Actas.AsNoTracking().SingleAsync(item => item.NumeroActa == acta.Numero)).RowVersion.ToArray();
+
+        var tercera = await _servicio.AprobarAsync(v3.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var itemV3 = (await ItemsDeAsync(v3.Valor.Id))["1.01"].Id;
+        var linea = await _context.ActaDetalles.AsNoTracking().SingleAsync();
+        var cabecera = await _context.Actas.AsNoTracking().SingleAsync(item => item.NumeroActa == acta.Numero);
+
+        Assert.Equal(EstadoOperacion.Ok, tercera.Estado);
+        Assert.Equal(itemV3, linea.PresupuestoItemId);
+        Assert.NotEqual(itemV2, linea.PresupuestoItemId);
+        Assert.True(linea.Aprobado);
+        Assert.Equal(SemillaInicial.UsuarioAdminId, linea.RevisadaPorId);
+        Assert.Equal(cabeceraAntes, cabecera.RowVersion);
+    }
+
+    [Fact]
     public async Task EditarLinea_ItemDePresupuestoCerrado_SinCambiarItem_Permitido()
     {
         var creado = await PresupuestoDeObraAsync("Obra cerrada", "1.01", "1.02", "1.03");

@@ -94,49 +94,13 @@ public sealed partial class PresupuestoServicio
 
     private async Task<string> ReasignarLineasAsync(Presupuesto presupuesto, CancellationToken cancellationToken)
     {
-        var pares = await _context.Set<PresupuestoItem>().AsNoTracking()
+        var origenesDirectos = await _context.Set<PresupuestoItem>().AsNoTracking()
             .Where(item => item.Capitulo.PresupuestoId == presupuesto.Id && item.ItemOrigenId != null)
-            .Select(item => new
-            {
-                OrigenId = item.ItemOrigenId!.Value,
-                item.Id,
-                Version = item.ItemOrigen!.Capitulo.Presupuesto.Version
-            })
+            .Select(item => item.ItemOrigen!.Capitulo.Presupuesto.Version)
             .ToListAsync(cancellationToken);
-        var mapa = pares.ToDictionary(par => par.OrigenId, par => par.Id);
-        var actas = 0;
-        var ordenes = 0;
-        foreach (var par in pares)
-        {
-            actas += await _context.ActaDetalles
-                .Where(detalle => detalle.PresupuestoItemId == par.OrigenId)
-                .ExecuteUpdateAsync(detalle => detalle.SetProperty(item => item.PresupuestoItemId, par.Id), cancellationToken);
-            ordenes += await _context.OrdenCompraDetalles
-                .Where(detalle => detalle.PresupuestoItemId == par.OrigenId)
-                .ExecuteUpdateAsync(detalle => detalle.SetProperty(item => item.PresupuestoItemId, par.Id), cancellationToken);
-        }
-
-        foreach (var entrada in _context.ChangeTracker.Entries<ActaDetalle>().ToList())
-        {
-            if (entrada.Entity.PresupuestoItemId is int origen && mapa.TryGetValue(origen, out var nuevo))
-            {
-                entrada.Property(item => item.PresupuestoItemId).CurrentValue = nuevo;
-                entrada.Property(item => item.PresupuestoItemId).OriginalValue = nuevo;
-                entrada.Property(item => item.PresupuestoItemId).IsModified = false;
-            }
-        }
-
-        foreach (var entrada in _context.ChangeTracker.Entries<OrdenCompraDetalle>().ToList())
-        {
-            if (entrada.Entity.PresupuestoItemId is int origen && mapa.TryGetValue(origen, out var nuevo))
-            {
-                entrada.Property(item => item.PresupuestoItemId).CurrentValue = nuevo;
-                entrada.Property(item => item.PresupuestoItemId).OriginalValue = nuevo;
-                entrada.Property(item => item.PresupuestoItemId).IsModified = false;
-            }
-        }
-
-        var versionOrigen = pares.Count == 0 ? presupuesto.Version - 1 : pares.Max(par => par.Version);
+        var mapa = await ReasignacionLineasPresupuesto.MapaHaciaAsync(_context, presupuesto.Id, cancellationToken);
+        var (actas, ordenes) = await ReasignacionLineasPresupuesto.AplicarAsync(_context, mapa, cancellationToken);
+        var versionOrigen = origenesDirectos.Count == 0 ? presupuesto.Version - 1 : origenesDirectos.Max();
         return $"Reasignadas {actas} líneas de acta y {ordenes} de OC de la v{versionOrigen} a la v{presupuesto.Version}";
     }
 

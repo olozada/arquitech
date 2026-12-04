@@ -6,6 +6,8 @@ using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Movil;
 using Arquitectos.Infrastructure.Persistence;
+using Arquitectos.Infrastructure.Presupuestos;
+using Arquitectos.Application.Presupuestos;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -214,6 +216,73 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         Assert.Equal("Conflicto", resultado.GetProperty("estado").GetString());
         Assert.Equal("Otra persona modificó esta línea.", resultado.GetProperty("mensaje").GetString());
         Assert.Equal("Cambiada en la web", resultado.GetProperty("lineaServidor").GetProperty("descripcion").GetString());
+        respuesta.Dispose();
+    }
+
+    [Fact]
+    public async Task EditarLinea_ReasignadaTrasAprobarVersion_RespondeConflicto()
+    {
+        var cliente = Guid.NewGuid();
+        var alta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, cliente, "Antes de la versión")));
+        using var creada = await JsonDocument.ParseAsync(await alta.Content.ReadAsStreamAsync());
+        var lineaId = creada.RootElement.GetProperty("resultados")[0].GetProperty("lineaId").GetInt32();
+        alta.Dispose();
+        string version;
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+            contexto.UnidadesMedida.Add(unidad);
+            await contexto.SaveChangesAsync();
+            var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+            var creado = await servicio.CrearAsync(new PresupuestoSolicitud
+            {
+                ConstruccionId = _construccionId,
+                Nombre = "V1",
+                AreaConstruidaM2 = 10,
+                Capitulos =
+                [
+                    new CapituloPresupuestoSolicitud
+                    {
+                        Numero = 1,
+                        Nombre = "Capítulo",
+                        Items =
+                        [
+                            new ItemPresupuestoSolicitud
+                            {
+                                Codigo = "1.01",
+                                Descripcion = "Muro",
+                                Unidad = "m2",
+                                UnidadMedidaId = unidad.Id,
+                                ConceptoId = _conceptoId,
+                                Cantidad = 4,
+                                ValorMaterialUnitario = 10
+                            }
+                        ]
+                    }
+                ]
+            }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+            await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+            var item = await contexto.Set<PresupuestoItem>().SingleAsync(fila => fila.Capitulo.PresupuestoId == creado.Valor.Id);
+            var detalle = await contexto.ActaDetalles.SingleAsync(fila => fila.Id == lineaId);
+            detalle.PresupuestoItemId = item.Id;
+            detalle.Aprobado = true;
+            await contexto.SaveChangesAsync();
+            version = Convert.ToBase64String(detalle.RowVersion);
+            var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+            var aprobada = await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+            Assert.Equal(EstadoOperacion.Ok, aprobada.Estado);
+        }
+
+        var edicion = Operacion("EditarLinea", 1, Guid.NewGuid(), _actaAbierta, cliente, "Desde el móvil");
+        edicion["rowVersionLinea"] = version;
+        edicion["lineaId"] = lineaId;
+        var respuesta = await EnviarAsync(Lote(edicion));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("Conflicto", resultado.GetProperty("estado").GetString());
         respuesta.Dispose();
     }
 
