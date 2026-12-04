@@ -20,7 +20,10 @@ export function FilaAlerta({
       <td className="alerta-severidad">
         <span className={`severidad severidad-${alerta.severidad.toLowerCase()}`}>{alerta.severidad}</span>
       </td>
-      <td title={alerta.tipo === 'A2' ? notaA2 : alerta.detalle}>{alerta.titulo}</td>
+      <td title={alerta.tipo === 'A2' ? notaA2 : alerta.detalle}>
+        {alerta.titulo}
+        {alerta.tipo === 'A8' && <div>{alerta.detalle}</div>}
+      </td>
       <td className="alerta-construccion">
         {alerta.tipo === 'A10' && alerta.construccionId ? (
           <a href={rutaObra(alerta.construccionId)}>{alerta.construccion}</a>

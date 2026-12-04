@@ -119,7 +119,16 @@ export function TablaItemsActa({
                       </OverlayTrigger>
                     )}
                   </td>
-                  <td>{item.descripcion}</td>
+                  <td>
+                    {item.descripcion}
+                    {item.noPresupuestado && (
+                      <OverlayTrigger placement="top" overlay={<Tooltip>{item.motivoNoPresupuestado || 'Sin motivo'}</Tooltip>}>
+                        <span className="badge text-bg-warning ms-1" title={item.motivoNoPresupuestado ?? ''}>
+                          No presupuestado
+                        </span>
+                      </OverlayTrigger>
+                    )}
+                  </td>
                   <td>{dinero(item.aprobado === false ? 0 : item.cantidad * item.precio, 2)}</td>
                 </tr>
                 {avisos.length > 0 && (

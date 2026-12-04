@@ -72,6 +72,6 @@ C1 y C3: campos nuevos en la línea. Verificar en `GeneradorPaqueteMovil` si el 
 - [x] La orden de compra en borrador se guarda sin ítem. Emitirla en una obra con presupuesto falla, con mensaje por línea, si falta la marca o el motivo. `BorradorSinItem_SeGuarda`, `Emitir_LineaSinItemEnObraConPresupuesto_Falla`.
 - [x] A8 muestra el motivo de la línea marcada y «sin ítem (anterior a la regla)» en la línea vieja. El seguimiento incluye el motivo. `A8_MarcadaMuestraElMotivo_YLaViejaSigueSinItem`.
 - [x] El paquete trae, en una consulta y sin precio, los ítems de las obras del usuario. El contratista no recibe valores. `Items_SoloObrasDelUsuario_SinPrecio`, `Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos`.
-- [ ] La web propone ítems del presupuesto al elegir el concepto.
+- [x] La web exige el ítem cuando la obra tiene presupuesto, salvo la marca «No presupuestado» con motivo de 10 a 300 caracteres. Al elegir concepto, los ítems de ese concepto quedan primero. La tabla, el seguimiento y A8 muestran el motivo. La orden de compra usa el mismo control y, al emitir, marca la línea que el servidor rechaza. `itemPresupuesto.test.ts`.
 - [ ] La app móvil muestra la marca, el motivo y el selector de ítem.
 - [x] `verificar -Backend` en verde (build, 428 pruebas, migraciones).

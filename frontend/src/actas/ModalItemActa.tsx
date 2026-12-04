@@ -16,6 +16,7 @@ import {
   textoPorcentaje,
   verOrigen,
 } from './referenciaPrecio'
+import { errorItemPresupuesto, mensajeItemRequerido, motivoValido, obraTieneItems, ordenarItemsPorConcepto } from './itemPresupuesto'
 import { Selector } from './SelectorCatalogo'
 
 export function ModalItemActa({
@@ -67,7 +68,10 @@ export function ModalItemActa({
   const valorReferencia = referencia.data?.referencia
   const supera = precio != null && superaUmbral(precio, valorReferencia, referencia.data?.umbralPct ?? 0)
   const mostrarCampo = mostrarJustificacion(supera, errorJustificacion)
-  const puedeGuardar = puedeGuardarLinea(supera, linea.justificacionPrecio) && !errorJustificacion
+  const tieneItems = obraTieneItems(itemsPresupuesto)
+  const itemsOrdenados = ordenarItemsPorConcepto(itemsPresupuesto ?? [], Number(linea.conceptoId))
+  const errorPresupuesto = errorItemPresupuesto(tieneItems, linea)
+  const puedeGuardar = puedeGuardarLinea(supera, linea.justificacionPrecio) && !errorJustificacion && errorPresupuesto == null
   const origen = referencia.data ? origenReferencia(referencia.data) : null
   const verDetalle = verOrigen(tipoUsuario) && origen != null
 
@@ -77,15 +81,18 @@ export function ModalItemActa({
         <Modal.Title>{lineaClave ? 'Modificar ítem' : 'Agregar ítem'}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <Selector id="linea-construccion" etiqueta="Construcción" valor={Number(linea.construccionId)} opciones={construcciones} campo="descripcion" alCambiar={(id) => alLinea({ ...linea, construccionId: id ? String(id) : '', presupuestoItemId: '' })} />
-        {(itemsPresupuesto?.length ?? 0) > 0 && (
+        <Selector id="linea-construccion" etiqueta="Construcción" valor={Number(linea.construccionId)} opciones={construcciones} campo="descripcion" alCambiar={(id) => alLinea({ ...linea, construccionId: id ? String(id) : '', presupuestoItemId: '', noPresupuestado: false, motivoNoPresupuestado: '' })} />
+        <Selector id="linea-concepto" etiqueta="Concepto" valor={Number(linea.conceptoId)} opciones={conceptos} campo="descripcion" alCambiar={(id) => alLinea({ ...linea, conceptoId: id ? String(id) : '' })} />
+        {tieneItems && (
           <Form.Group className="mb-3" controlId="linea-presupuesto">
             <Form.Label>Ítem presupuesto</Form.Label>
             <Form.Select
               value={linea.presupuestoItemId}
+              disabled={linea.noPresupuestado}
+              isInvalid={errorPresupuesto === mensajeItemRequerido}
               onChange={(evento) => {
                 const id = Number(evento.target.value)
-                const item = itemsPresupuesto?.find((fila) => fila.id === id)
+                const item = itemsOrdenados.find((fila) => fila.id === id)
                 if (!item) {
                   alLinea({ ...linea, presupuestoItemId: '' })
                   return
@@ -93,6 +100,8 @@ export function ModalItemActa({
                 alLinea({
                   ...linea,
                   presupuestoItemId: String(item.id),
+                  noPresupuestado: false,
+                  motivoNoPresupuestado: '',
                   conceptoId: item.conceptoId ? String(item.conceptoId) : linea.conceptoId,
                   unidadMedidaId: item.unidadMedidaId ? String(item.unidadMedidaId) : linea.unidadMedidaId,
                   descripcion: item.descripcion,
@@ -100,16 +109,41 @@ export function ModalItemActa({
                 })
               }}
             >
-              <option value="">Sin ligar</option>
-              {itemsPresupuesto?.map((item) => (
+              <option value="">Seleccione</option>
+              {itemsOrdenados.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.codigo} · {item.descripcion}
                 </option>
               ))}
             </Form.Select>
+            <Form.Check
+              id="linea-no-presupuestado"
+              className="mt-2"
+              label="No presupuestado"
+              checked={linea.noPresupuestado}
+              onChange={(evento) =>
+                alLinea({
+                  ...linea,
+                  noPresupuestado: evento.target.checked,
+                  presupuestoItemId: evento.target.checked ? '' : linea.presupuestoItemId,
+                  motivoNoPresupuestado: evento.target.checked ? linea.motivoNoPresupuestado : '',
+                })
+              }
+            />
+            {linea.noPresupuestado && (
+              <Form.Control
+                id="linea-motivo-no-presupuestado"
+                className="mt-2"
+                placeholder="Motivo"
+                value={linea.motivoNoPresupuestado}
+                maxLength={300}
+                isInvalid={!motivoValido(linea.motivoNoPresupuestado)}
+                onChange={(evento) => alLinea({ ...linea, motivoNoPresupuestado: evento.target.value })}
+              />
+            )}
+            {errorPresupuesto && <div className="invalid-feedback d-block">{errorPresupuesto}</div>}
           </Form.Group>
         )}
-        <Selector id="linea-concepto" etiqueta="Concepto" valor={Number(linea.conceptoId)} opciones={conceptos} campo="descripcion" alCambiar={(id) => alLinea({ ...linea, conceptoId: id ? String(id) : '' })} />
         <Selector id="linea-um" etiqueta="Unidad de medida" valor={Number(linea.unidadMedidaId)} opciones={unidades} campo="nombre" alCambiar={(id) => alLinea({ ...linea, unidadMedidaId: id ? String(id) : '' })} />
         <Selector id="linea-material" etiqueta="Insumo" valor={Number(linea.insumoId)} opciones={insumos} campo="descripcion" alCambiar={(id) => alLinea({ ...linea, insumoId: id ? String(id) : '' })} />
         <Form.Group className="mb-3" controlId="linea-precio">
