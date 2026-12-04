@@ -23,6 +23,12 @@ abstract final class Mensajes {
   static const precio = 'Debe indicar el precio del ítem.';
   static const justificacionLarga =
       'La justificación no puede superar 300 caracteres.';
+  static const itemPresupuestoRequerido =
+      'La obra tiene presupuesto aprobado. Seleccione el ítem o marque la línea como no presupuestada.';
+  static const motivoNoPresupuestado =
+      'Indique por qué la línea no está en el presupuesto.';
+  static const motivoNoPresupuestadoLargo =
+      'El motivo no puede superar 300 caracteres.';
   static const descripcion = 'Debe indicar la descripción del ítem.';
   static const descripcionLarga =
       'La descripción no puede superar 500 caracteres.';

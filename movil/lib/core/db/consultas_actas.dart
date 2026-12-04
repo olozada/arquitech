@@ -29,7 +29,8 @@ WHERE a.numero_acta = ?
       '''
 SELECT d.local_id, d.construccion_id, d.concepto_id, d.unidad_medida_id, d.insumo_id,
        d.presupuesto_item_id, d.tipo_usuario_id, d.cantidad, d.precio, d.subtotal,
-       d.descripcion, d.aprobado, d.justificacion_precio, d.estado_local,
+       d.descripcion, d.aprobado, d.justificacion_precio, d.no_presupuestado,
+       d.motivo_no_presupuestado, d.estado_local,
        COALESCE(c.descripcion, '') AS construccion,
        COALESCE(t.nombre, '') AS perfil
 FROM acta_detalles d
@@ -64,6 +65,7 @@ ORDER BY c.descripcion, d.local_id
         referencia: referencia,
       );
       final justificacion = fila['justificacion_precio']?.toString().trim();
+      final motivo = fila['motivo_no_presupuestado']?.toString().trim();
       visibles.add(
         LineaDetalle(
           localId: _texto(fila['local_id']),
@@ -85,6 +87,10 @@ ORDER BY c.descripcion, d.local_id
               ? null
               : justificacion,
           superaReferencia: evaluacion?.supera ?? false,
+          noPresupuestado: _entero(fila['no_presupuestado']) == 1,
+          motivoNoPresupuestado: motivo == null || motivo.isEmpty
+              ? null
+              : motivo,
         ),
       );
     }

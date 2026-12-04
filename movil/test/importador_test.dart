@@ -208,7 +208,7 @@ INSERT INTO referencias_precio (
 ) VALUES (7, 1, NULL, 44, '140.00', '10')
 ''');
         await base.ejecutar(
-          "UPDATE acta_detalles SET justificacion_precio = 'Motivo del precio' WHERE local_id = 's1'",
+          "UPDATE acta_detalles SET justificacion_precio = 'Motivo del precio', no_presupuestado = 1, motivo_no_presupuestado = 'No estaba en el presupuesto' WHERE local_id = 's1'",
         );
       },
     );
@@ -230,11 +230,16 @@ INSERT INTO referencias_precio (
       'SELECT referencia, umbral_pct FROM referencias_precio WHERE presupuesto_item_id = 44',
     );
     final linea = await base.consultar(
-      "SELECT justificacion_precio FROM acta_detalles WHERE local_id = 's1'",
+      "SELECT justificacion_precio, no_presupuestado, motivo_no_presupuestado FROM acta_detalles WHERE local_id = 's1'",
     );
     expect(referencias.single['referencia'], '140.00');
     expect(referencias.single['umbral_pct'], '10');
     expect(linea.single['justificacion_precio'], 'Motivo del precio');
+    expect(linea.single['no_presupuestado'], 1);
+    expect(
+      linea.single['motivo_no_presupuestado'],
+      'No estaba en el presupuesto',
+    );
     await base.cerrar();
   });
 }

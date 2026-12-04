@@ -404,6 +404,39 @@ void main() {
     expect(find.byKey(const Key('supera-s9')), findsOneWidget);
     expect(find.text('El proveedor subió el precio'), findsNothing);
   });
+
+  testWidgets('la línea no presupuestada muestra la etiqueta y el motivo', (
+    tester,
+  ) async {
+    final suelta = LineaDetalle(
+      localId: 's8',
+      construccionId: 7,
+      construccion: 'Cimentación',
+      conceptoId: 1,
+      tipoUsuarioId: 3,
+      perfil: 'Contratista',
+      descripcion: 'Extra',
+      cantidad: '1.0000',
+      precio: '10.00',
+      subtotal: '10.00',
+      aprobado: null,
+      estadoLocal: 'sincronizado',
+      noPresupuestado: true,
+      motivoNoPresupuestado: 'No estaba en el presupuesto',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _SinAcciones(),
+          detalle: _detalle(lineas: [suelta]),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('no-presupuestado-s8')), findsOneWidget);
+    expect(find.text('No presupuestado'), findsOneWidget);
+    expect(find.text('No estaba en el presupuesto'), findsOneWidget);
+  });
 }
 
 class _Revisor extends _SinAcciones {

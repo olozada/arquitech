@@ -73,5 +73,5 @@ C1 y C3: campos nuevos en la línea. Verificar en `GeneradorPaqueteMovil` si el 
 - [x] A8 muestra el motivo de la línea marcada y «sin ítem (anterior a la regla)» en la línea vieja. El seguimiento incluye el motivo. `A8_MarcadaMuestraElMotivo_YLaViejaSigueSinItem`.
 - [x] El paquete trae, en una consulta y sin precio, los ítems de las obras del usuario. El contratista no recibe valores. `Items_SoloObrasDelUsuario_SinPrecio`, `Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos`.
 - [ ] La web propone ítems del presupuesto al elegir el concepto.
-- [ ] La app móvil muestra la marca, el motivo y el selector de ítem.
+- [x] La app móvil muestra la marca, el motivo y el selector de ítem. El ítem es obligatorio solo si la obra tiene ítems en el paquete; con la marca exige el motivo; un ítem de versión anterior sigue válido. `formulario_linea_presupuesto_test`, `detalle_acta_test.la_linea_no_presupuestada_muestra_la_etiqueta_y_el_motivo`, `sincronizador_movil_test.rechazo_por_item_de_presupuesto_queda_en_Pendientes`, `contrato_movil_test` e `importador_test.el_paquete_v4_conserva_referencias_precio`.
 - [x] `verificar -Backend` en verde (build, 428 pruebas, migraciones).

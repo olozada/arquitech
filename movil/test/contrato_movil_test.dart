@@ -97,6 +97,8 @@ void main() {
     expect(movil, backend);
     expect(movil, contains('CREATE TABLE referencias_precio'));
     expect(movil, contains('justificacion_precio TEXT'));
+    expect(movil, contains('no_presupuestado INTEGER NOT NULL DEFAULT 0'));
+    expect(movil, contains('motivo_no_presupuestado TEXT'));
   });
 
   test('la solicitud agregar línea v4 lleva la justificación', () {
@@ -123,6 +125,40 @@ void main() {
       salida.aSolicitud()['linea']! as Map,
     );
     expect(enviada['justificacionPrecio'], 'El proveedor subió el precio');
+  });
+
+  test('las líneas v4 llevan noPresupuestado y el motivo', () {
+    void comprobar(String nombre) {
+      final mapa = jsonDecode(
+        _contrato(nombre).readAsStringSync(),
+      ) as Map<String, Object?>;
+      final operacion = Map<String, Object?>.from(
+        (mapa['operaciones'] as List).single as Map,
+      );
+      final linea = LineaSincronizacion.desdeJson(
+        Map<String, Object?>.from(operacion['linea']! as Map),
+      );
+      expect(linea.noPresupuestado, isTrue);
+      expect(linea.motivoNoPresupuestado, 'No estaba en el presupuesto');
+      final enviada = linea.aJson();
+      expect(enviada['noPresupuestado'], isTrue);
+      expect(enviada['motivoNoPresupuestado'], 'No estaba en el presupuesto');
+    }
+
+    comprobar('sincronizar-solicitud-agregar-linea.json');
+    comprobar('sincronizar-solicitud-editar-linea.json');
+
+    final sinMarca = LineaSincronizacion.desdeJson(const {
+      'construccionId': 1,
+      'conceptoId': 2,
+      'cantidad': '1',
+      'precio': '10',
+      'descripcion': 'Vieja',
+    });
+    expect(sinMarca.noPresupuestado, isFalse);
+    expect(sinMarca.motivoNoPresupuestado, isNull);
+    expect(sinMarca.aJson()['noPresupuestado'], isFalse);
+    expect(sinMarca.aJson().containsKey('motivoNoPresupuestado'), isFalse);
   });
 
   test('seguimiento v4 lee materialRecibido sin sumarlo al ejecutado', () {

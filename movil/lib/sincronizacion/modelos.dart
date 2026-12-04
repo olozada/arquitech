@@ -9,6 +9,8 @@ class LineaSincronizacion {
     required this.precio,
     required this.descripcion,
     this.justificacionPrecio,
+    this.noPresupuestado = false,
+    this.motivoNoPresupuestado,
   });
 
   final int construccionId;
@@ -20,9 +22,22 @@ class LineaSincronizacion {
   final String precio;
   final String descripcion;
   final String? justificacionPrecio;
+  final bool noPresupuestado;
+  final String? motivoNoPresupuestado;
 
   String? get justificacionNormalizada {
     final texto = justificacionPrecio?.trim();
+    if (texto == null || texto.isEmpty) {
+      return null;
+    }
+    return texto;
+  }
+
+  String? get motivoNormalizado {
+    if (!noPresupuestado) {
+      return null;
+    }
+    final texto = motivoNoPresupuestado?.trim();
     if (texto == null || texto.isEmpty) {
       return null;
     }
@@ -40,6 +55,8 @@ class LineaSincronizacion {
     'descripcion': descripcion,
     if (justificacionNormalizada != null)
       'justificacionPrecio': justificacionNormalizada,
+    'noPresupuestado': noPresupuestado,
+    if (motivoNormalizado != null) 'motivoNoPresupuestado': motivoNormalizado,
   };
 
   factory LineaSincronizacion.desdeJson(Map<String, Object?> mapa) {
@@ -53,6 +70,8 @@ class LineaSincronizacion {
       precio: mapa['precio']?.toString() ?? '0',
       descripcion: mapa['descripcion']?.toString() ?? '',
       justificacionPrecio: _textoOpcional(mapa['justificacionPrecio']),
+      noPresupuestado: mapa['noPresupuestado'] == true,
+      motivoNoPresupuestado: _textoOpcional(mapa['motivoNoPresupuestado']),
     );
   }
 

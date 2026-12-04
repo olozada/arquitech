@@ -14,6 +14,54 @@ import '../../core/errores/mensajes.dart';
 import '../../sincronizacion/mensaje_conflicto.dart';
 import '../../sincronizacion/modelos.dart';
 
+const minimoMotivoNoPresupuestado = 10;
+const maximoMotivoNoPresupuestado = 300;
+
+/// Los ítems del concepto elegido quedan primero. El resto conserva el orden
+/// alfabético de la descripción.
+List<ItemPresupuestoOpcion> ordenarItemsPresupuesto(
+  List<ItemPresupuestoOpcion> items,
+  int? conceptoId,
+) {
+  final copia = [...items];
+  copia.sort((a, b) {
+    final prioridadA = conceptoId != null && a.conceptoId == conceptoId ? 0 : 1;
+    final prioridadB = conceptoId != null && b.conceptoId == conceptoId ? 0 : 1;
+    final porConcepto = prioridadA.compareTo(prioridadB);
+    if (porConcepto != 0) {
+      return porConcepto;
+    }
+    return a.descripcion.toLowerCase().compareTo(b.descripcion.toLowerCase());
+  });
+  return copia;
+}
+
+String? errorItemPresupuesto({
+  required bool hayItems,
+  required bool itemDeVersionAnterior,
+  required int? presupuestoItemId,
+  required bool noPresupuestado,
+  required String motivo,
+}) {
+  if (!hayItems || itemDeVersionAnterior) {
+    return null;
+  }
+  if (presupuestoItemId != null && presupuestoItemId > 0) {
+    return null;
+  }
+  if (!noPresupuestado) {
+    return Mensajes.itemPresupuestoRequerido;
+  }
+  final texto = motivo.trim();
+  if (texto.length < minimoMotivoNoPresupuestado) {
+    return Mensajes.motivoNoPresupuestado;
+  }
+  if (texto.length > maximoMotivoNoPresupuestado) {
+    return Mensajes.motivoNoPresupuestadoLargo;
+  }
+  return null;
+}
+
 class FormularioLineaPantalla extends ConsumerStatefulWidget {
   const FormularioLineaPantalla({
     required this.numeroActa,
@@ -35,6 +83,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   final _cantidad = TextEditingController();
   final _precio = TextEditingController();
   final _justificacion = TextEditingController();
+  final _motivo = TextEditingController();
   final _insumoBusqueda = TextEditingController();
   List<OpcionCatalogo> _construcciones = const [];
   List<OpcionCatalogo> _conceptos = const [];
@@ -52,6 +101,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   int? _unidadMedidaId;
   int? _insumoId;
   int? _presupuestoItemId;
+  var _noPresupuestado = false;
   ReferenciaLocal? _referencia;
   var _generacionReferencia = 0;
   var _cargando = true;
@@ -78,6 +128,9 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _cantidad.text = inicial.cantidad;
       _precio.text = inicial.precio;
       _justificacion.text = inicial.justificacionPrecio ?? '';
+      _noPresupuestado =
+          inicial.noPresupuestado && inicial.presupuestoItemId == null;
+      _motivo.text = inicial.motivoNoPresupuestado ?? '';
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _cargar());
   }
@@ -88,6 +141,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
     _cantidad.dispose();
     _precio.dispose();
     _justificacion.dispose();
+    _motivo.dispose();
     _relojInsumo?.cancel();
     _insumoBusqueda.dispose();
     super.dispose();
@@ -247,6 +301,20 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       precioTexto: _precio.text,
       referencia: referencia,
     );
+    final errorItem = errorItemPresupuesto(
+      hayItems: _items.isNotEmpty,
+      itemDeVersionAnterior: _itemFueraDePaquete,
+      presupuestoItemId: _presupuestoItemId,
+      noPresupuestado: _noPresupuestado,
+      motivo: _motivo.text,
+    );
+    if (errorItem != null) {
+      setState(() {
+        _referencia = referencia;
+        _aviso = errorItem;
+      });
+      return;
+    }
     final errorJustificacion = errorJustificacionPrecio(
       evaluacion,
       _justificacion.text,
@@ -279,6 +347,11 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       justificacionPrecio: _justificacion.text.trim().isEmpty
           ? null
           : _justificacion.text.trim(),
+      noPresupuestado:
+          _noPresupuestado && (item?.id ?? _presupuestoItemId) == null,
+      motivoNoPresupuestado: _motivo.text.trim().isEmpty
+          ? null
+          : _motivo.text.trim(),
     );
     if (controlador.edicionBloqueada) {
       return;
@@ -324,7 +397,13 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   }
 
   Future<void> _elegirItem(int? valor) async {
-    setState(() => _presupuestoItemId = valor);
+    setState(() {
+      _presupuestoItemId = valor;
+      if (valor != null) {
+        _noPresupuestado = false;
+        _motivo.clear();
+      }
+    });
     if (valor == null) {
       return;
     }
@@ -399,12 +478,64 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
                 valor: _presupuestoItemId,
                 vacio: 'Sin ítem de presupuesto',
                 opciones: [
-                  for (final opcion in _items) (opcion.id, opcion.descripcion),
+                  for (final opcion in ordenarItemsPresupuesto(
+                    _items,
+                    _conceptoId,
+                  ))
+                    (opcion.id, opcion.descripcion),
                 ],
                 onChanged: bloqueado ? null : _elegirItem,
               ),
           ],
         ),
+        if (_items.isNotEmpty &&
+            !_itemFueraDePaquete &&
+            _presupuestoItemId == null)
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: const Key('linea-no-presupuestado'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('No presupuestado'),
+              value: _noPresupuestado,
+              onChanged: bloqueado
+                  ? null
+                  : (valor) {
+                      setState(() {
+                        _noPresupuestado = valor ?? false;
+                        if (_noPresupuestado) {
+                          _presupuestoItemId = null;
+                        } else {
+                          _motivo.clear();
+                        }
+                        _aviso = null;
+                      });
+                    },
+            ),
+          ),
+        if (_noPresupuestado && _presupuestoItemId == null)
+          CampoEtiquetado(
+            etiqueta: 'Motivo',
+            child: TextField(
+              key: const Key('linea-motivo'),
+              controller: _motivo,
+              decoration: InputDecoration(
+                hintText: 'Por qué la línea no está en el presupuesto',
+                errorText: errorItemPresupuesto(
+                  hayItems: _items.isNotEmpty,
+                  itemDeVersionAnterior: false,
+                  presupuestoItemId: null,
+                  noPresupuestado: true,
+                  motivo: _motivo.text,
+                ),
+              ),
+              minLines: 2,
+              maxLines: 4,
+              maxLength: maximoMotivoNoPresupuestado,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => _actualizarSubtotal(),
+            ),
+          ),
         if (_items.isNotEmpty && _presupuestoItemId == null) concepto,
         if (_unidades.isNotEmpty)
           _Desplegable<int>(
