@@ -53,8 +53,9 @@ export function superaUmbral(precio: number, referencia: number | null | undefin
     return false
   }
 
-  const tope = Math.round(referencia * (1 + umbralPct / 100) * 100) / 100
-  return Math.round(precio * 100) / 100 > tope
+  // Precio a 2 decimales; el tope no se redondea. Misma comparación que el servidor y el móvil.
+  const centavos = Math.round(precio * 100)
+  return centavos * 100 > referencia * 100 * (100 + umbralPct)
 }
 
 export function origenReferencia(referencia: Pick<ReferenciaPrecio, 'precioPresupuesto' | 'precioPromedioReciente' | 'precioMinimoLista'>): OrigenReferencia | null {

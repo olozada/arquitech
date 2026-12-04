@@ -31,6 +31,11 @@ describe('referencia de precio', () => {
     expect(superaUmbral(200, undefined, 15)).toBe(false)
   })
 
+  it('supera un tope con tres decimales sin redondearlo', () => {
+    expect(superaUmbral(1100.37, 1000.333, 10)).toBe(true)
+    expect(superaUmbral(1100.36, 1000.333, 10)).toBe(false)
+  })
+
   it('elige el origen por el primer campo no nulo', () => {
     expect(origenReferencia(completa)).toBe('presupuesto')
     expect(origenReferencia({ ...completa, precioPresupuesto: null })).toBe('promedio')
