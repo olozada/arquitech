@@ -171,6 +171,19 @@ public sealed class ReglasAlertasMaterialTests
     }
 
     [Fact]
+    public void A10_FormateaMontosConSeparadorDeMiles()
+    {
+        var alerta = Assert.Single(ReglasAlertas.DobleCobroMaterial(
+            [Cobro(1, 7, 12_500_000m)],
+            [new RecepcionConforme(1, 7, 1_250_000m)]));
+
+        Assert.Equal(1_250_000m, alerta.Impacto);
+        Assert.Equal(
+            "El material Cemento en Obra uno se cobró en actas ($12.500.000) y también se recibió por compras ($1.250.000). Revise si se pagó dos veces.",
+            alerta.Detalle);
+    }
+
+    [Fact]
     public void A10_SoloActa_NoAlerta()
     {
         Assert.Empty(ReglasAlertas.DobleCobroMaterial([Cobro(1, 7, 200m)], []));

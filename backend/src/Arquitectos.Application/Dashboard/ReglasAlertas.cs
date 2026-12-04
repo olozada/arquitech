@@ -268,7 +268,9 @@ public static class ReglasAlertas
         return alertas;
     }
 
-    private static string Dinero(decimal valor) => valor.ToString("0.##", CultureInfo.InvariantCulture);
+    private static readonly CultureInfo CulturaCo = CultureInfo.GetCultureInfo("es-CO");
+
+    private static string Dinero(decimal valor) => valor.ToString("N0", CulturaCo);
 
     public static IReadOnlyList<AlertaDto> Ordenar(IEnumerable<AlertaDto> alertas) =>
         alertas
