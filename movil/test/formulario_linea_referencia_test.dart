@@ -171,6 +171,9 @@ class _ControladorLinea extends ControladorAplicacion {
   ) async => const [];
 
   @override
+  Future<bool> obraConPresupuesto(int construccionId) async => false;
+
+  @override
   Future<List<InsumoOpcion>> buscarInsumos(String texto) async => const [];
 
   @override

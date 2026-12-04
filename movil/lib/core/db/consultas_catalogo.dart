@@ -186,4 +186,18 @@ ORDER BY descripcion
         )
         .toList();
   }
+
+  /// La obra tiene presupuesto aprobado (no plantilla), aunque no tenga ítems.
+  Future<bool> obraConPresupuesto(int construccionId) async {
+    final filas = await base.consultar(
+      '''
+SELECT 1 AS presente
+FROM obras_con_presupuesto
+WHERE construccion_id = ?
+LIMIT 1
+''',
+      [construccionId],
+    );
+    return filas.isNotEmpty;
+  }
 }

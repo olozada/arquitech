@@ -99,6 +99,12 @@ void main() {
     expect(movil, contains('justificacion_precio TEXT'));
     expect(movil, contains('no_presupuestado INTEGER NOT NULL DEFAULT 0'));
     expect(movil, contains('motivo_no_presupuestado TEXT'));
+    expect(
+      movil,
+      contains(
+        'CREATE TABLE obras_con_presupuesto (construccion_id INTEGER PRIMARY KEY)',
+      ),
+    );
   });
 
   test('la solicitud agregar línea v4 lleva la justificación', () {

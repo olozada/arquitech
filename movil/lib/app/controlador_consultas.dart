@@ -41,6 +41,9 @@ mixin ControladorConsultas on ControladorBase {
   Future<List<ItemPresupuestoOpcion>> itemsPresupuesto(int construccionId) =>
       _consultas.itemsPresupuesto(construccionId);
 
+  Future<bool> obraConPresupuesto(int construccionId) =>
+      _consultas.obraConPresupuesto(construccionId);
+
   Future<List<OpcionCatalogo>> unidadesMedida() => _consultas.unidadesMedida();
 
   Future<List<InsumoOpcion>> buscarInsumos(String texto) =>

@@ -83,6 +83,7 @@ void main() {
       expect(controlador.guardadas.single.noPresupuestado, isFalse);
       expect(controlador.guardadas.single.presupuestoItemId, isNull);
 
+      controlador.conPresupuesto = true;
       controlador.items = const [
         ItemPresupuestoOpcion(id: 10, descripcion: 'Zanja', conceptoId: 2),
         ItemPresupuestoOpcion(id: 20, descripcion: 'Muro', conceptoId: 1),
@@ -174,6 +175,7 @@ void main() {
     );
     addTearDown(dependencias.pendientes.cerrar);
     final controlador = _ControladorItem(dependencias)
+      ..conPresupuesto = true
       ..items = const [
         ItemPresupuestoOpcion(id: 20, descripcion: 'Muro', conceptoId: 1),
       ];
@@ -210,12 +212,79 @@ void main() {
     expect(controlador.guardadas.single.presupuestoItemId, 99);
     expect(controlador.guardadas.single.noPresupuestado, isFalse);
   });
+
+  testWidgets('obra en obras_con_presupuesto sin ítems exige la marca', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final carpeta = (await tester.runAsync(
+      () => carpetaPrueba('form-obra-presupuesto'),
+    ))!;
+    addTearDown(() => borrarCarpeta(carpeta));
+    final dependencias = dependenciasPrueba(
+      carpeta: carpeta,
+      cliente: ClienteFalso(PaqueteListo(gzip: const [], sha256: '')),
+    );
+    addTearDown(dependencias.pendientes.cerrar);
+    final controlador = _ControladorItem(dependencias)..conPresupuesto = true;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [controladorProvider.overrideWith((ref) => controlador)],
+        child: MaterialApp(
+          theme: temaArquitectos(),
+          home: const FormularioLineaPantalla(
+            numeroActa: 120,
+            inicial: LineaSincronizacion(
+              construccionId: 7,
+              conceptoId: 1,
+              cantidad: '1',
+              precio: '10',
+              descripcion: 'Sin ítems',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('linea-item')), findsNothing);
+    expect(find.byKey(const Key('linea-no-presupuestado')), findsOneWidget);
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.tap(find.text('Guardar'));
+    await tester.pump();
+    expect(controlador.guardadas, isEmpty);
+    expect(find.text(Mensajes.itemPresupuestoRequerido), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('linea-no-presupuestado')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const Key('linea-motivo')),
+      'No estaba en el presupuesto',
+    );
+    await tester.pump();
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.tap(find.text('Guardar'));
+    await tester.pump();
+    expect(controlador.guardadas, hasLength(1));
+    expect(controlador.guardadas.single.noPresupuestado, isTrue);
+    expect(controlador.guardadas.single.presupuestoItemId, isNull);
+    expect(
+      controlador.guardadas.single.motivoNoPresupuestado,
+      'No estaba en el presupuesto',
+    );
+  });
 }
 
 class _ControladorItem extends ControladorAplicacion {
   _ControladorItem(super.dependencias);
 
   List<ItemPresupuestoOpcion> items = const [];
+  var conPresupuesto = false;
   final guardadas = <LineaSincronizacion>[];
 
   @override
@@ -236,6 +305,9 @@ class _ControladorItem extends ControladorAplicacion {
   Future<List<ItemPresupuestoOpcion>> itemsPresupuesto(
     int construccionId,
   ) async => items;
+
+  @override
+  Future<bool> obraConPresupuesto(int construccionId) async => conPresupuesto;
 
   @override
   Future<List<InsumoOpcion>> buscarInsumos(String texto) async => const [];

@@ -242,4 +242,36 @@ INSERT INTO referencias_precio (
     );
     await base.cerrar();
   });
+
+  test('el paquete v4 conserva obras_con_presupuesto', () async {
+    final origen = await Directory(
+      '${carpeta.path}${Platform.pathSeparator}origen-obras',
+    ).create();
+    final paquete = await paqueteDePrueba(
+      origen,
+      preparar: (base) async {
+        await base.ejecutar(
+          'INSERT INTO obras_con_presupuesto (construccion_id) VALUES (7)',
+        );
+      },
+    );
+    final destino =
+        '${carpeta.path}${Platform.pathSeparator}arquitectos-obras.sqlite';
+    final archivoGz = await crearArchivoGz(paquete);
+
+    await importador.importar(
+      archivoGz: archivoGz,
+      sha256Esperado: paquete.sha256,
+      clave: 'c' * 64,
+      rutaActiva: destino,
+      operacionesPendientes: 0,
+      versionEsquema: 4,
+    );
+
+    final base = await AbrirFfi().abrir(destino);
+    final consultas = ConsultasLocales(base);
+    expect(await consultas.obraConPresupuesto(7), isTrue);
+    expect(await consultas.obraConPresupuesto(8), isFalse);
+    await base.cerrar();
+  });
 }

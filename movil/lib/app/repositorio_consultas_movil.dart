@@ -55,6 +55,13 @@ class RepositorioConsultasMovil {
         : consultas.itemsPresupuesto(construccionId);
   }
 
+  Future<bool> obraConPresupuesto(int construccionId) async {
+    final consultas = _consultas(await _base());
+    return consultas == null
+        ? false
+        : consultas.obraConPresupuesto(construccionId);
+  }
+
   Future<List<OpcionCatalogo>> unidadesMedida() async {
     final consultas = _consultas(await _base());
     return consultas == null ? const [] : consultas.unidadesMedida();

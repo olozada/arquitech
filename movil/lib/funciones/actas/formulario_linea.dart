@@ -37,13 +37,13 @@ List<ItemPresupuestoOpcion> ordenarItemsPresupuesto(
 }
 
 String? errorItemPresupuesto({
-  required bool hayItems,
+  required bool obraConPresupuesto,
   required bool itemDeVersionAnterior,
   required int? presupuestoItemId,
   required bool noPresupuestado,
   required String motivo,
 }) {
-  if (!hayItems || itemDeVersionAnterior) {
+  if (!obraConPresupuesto || itemDeVersionAnterior) {
     return null;
   }
   if (presupuestoItemId != null && presupuestoItemId > 0) {
@@ -89,6 +89,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
   List<OpcionCatalogo> _conceptos = const [];
   List<OpcionCatalogo> _unidades = const [];
   List<ItemPresupuestoOpcion> _items = const [];
+  var _obraConPresupuesto = false;
   List<InsumoOpcion> _insumosEncontrados = const [];
   final _bloqueInsumo = GlobalKey();
   Timer? _relojInsumo;
@@ -170,8 +171,12 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
     final conceptos = await controlador.conceptos();
     final unidades = await controlador.unidadesMedida();
     var items = const <ItemPresupuestoOpcion>[];
+    var obraConPresupuesto = false;
     if (_construccionId != null) {
       items = await controlador.itemsPresupuesto(_construccionId!);
+      obraConPresupuesto = await controlador.obraConPresupuesto(
+        _construccionId!,
+      );
     }
     final referencia = await _leerReferencia();
     if (!mounted) {
@@ -182,6 +187,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _conceptos = conceptos;
       _unidades = unidades;
       _items = items;
+      _obraConPresupuesto = obraConPresupuesto;
       _referencia = referencia;
       _cargando = false;
     });
@@ -269,16 +275,22 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       _construccionId = id;
       _presupuestoItemId = null;
       _items = const [];
+      _obraConPresupuesto = false;
     });
     if (id == null) {
       await _refrescarReferencia();
       return;
     }
-    final items = await ref.read(controladorProvider).itemsPresupuesto(id);
+    final controlador = ref.read(controladorProvider);
+    final items = await controlador.itemsPresupuesto(id);
+    final obraConPresupuesto = await controlador.obraConPresupuesto(id);
     if (!mounted) {
       return;
     }
-    setState(() => _items = items);
+    setState(() {
+      _items = items;
+      _obraConPresupuesto = obraConPresupuesto;
+    });
     await _refrescarReferencia();
   }
 
@@ -302,7 +314,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
       referencia: referencia,
     );
     final errorItem = errorItemPresupuesto(
-      hayItems: _items.isNotEmpty,
+      obraConPresupuesto: _obraConPresupuesto,
       itemDeVersionAnterior: _itemFueraDePaquete,
       presupuestoItemId: _presupuestoItemId,
       noPresupuestado: _noPresupuestado,
@@ -488,7 +500,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
               ),
           ],
         ),
-        if (_items.isNotEmpty &&
+        if (_obraConPresupuesto &&
             !_itemFueraDePaquete &&
             _presupuestoItemId == null)
           Material(
@@ -522,7 +534,7 @@ class _EstadoFormulario extends ConsumerState<FormularioLineaPantalla> {
               decoration: InputDecoration(
                 hintText: 'Por qué la línea no está en el presupuesto',
                 errorText: errorItemPresupuesto(
-                  hayItems: _items.isNotEmpty,
+                  obraConPresupuesto: _obraConPresupuesto,
                   itemDeVersionAnterior: false,
                   presupuestoItemId: null,
                   noPresupuestado: true,
