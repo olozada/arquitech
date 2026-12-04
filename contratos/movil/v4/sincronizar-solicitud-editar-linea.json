@@ -17,7 +17,9 @@
         "cantidad": "1.5000",
         "precio": "25.00",
         "descripcion": "Muro revisado de nuevo",
-        "justificacionPrecio": "El proveedor subió el precio"
+        "justificacionPrecio": "El proveedor subió el precio",
+        "noPresupuestado": true,
+        "motivoNoPresupuestado": "No estaba en el presupuesto"
       }
     }
   ]

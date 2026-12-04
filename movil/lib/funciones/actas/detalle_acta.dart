@@ -406,6 +406,8 @@ class _Linea extends StatelessWidget {
         precio: linea.precio,
         descripcion: linea.descripcion,
         justificacionPrecio: linea.justificacionPrecio,
+        noPresupuestado: linea.noPresupuestado,
+        motivoNoPresupuestado: linea.motivoNoPresupuestado,
       ),
     );
     await onActualizado?.call();
@@ -508,6 +510,22 @@ class _Linea extends StatelessWidget {
                   ),
                 ],
               ),
+            ],
+            if (linea.noPresupuestado) ...[
+              const SizedBox(height: 6),
+              Text(
+                'No presupuestado',
+                key: Key('no-presupuestado-${linea.localId}'),
+                style: tema.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (linea.motivoNoPresupuestado != null)
+                Text(
+                  linea.motivoNoPresupuestado!,
+                  key: Key('motivo-no-presupuestado-${linea.localId}'),
+                  style: tema.textTheme.bodyMedium,
+                ),
             ],
             if (acciones.esRevisor() && linea.justificacionPrecio != null) ...[
               const SizedBox(height: 6),

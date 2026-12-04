@@ -80,6 +80,8 @@ class LineaDetalle {
     this.presupuestoItemId,
     this.justificacionPrecio,
     this.superaReferencia = false,
+    this.noPresupuestado = false,
+    this.motivoNoPresupuestado,
   });
 
   final String localId;
@@ -99,6 +101,8 @@ class LineaDetalle {
   final int? presupuestoItemId;
   final String? justificacionPrecio;
   final bool superaReferencia;
+  final bool noPresupuestado;
+  final String? motivoNoPresupuestado;
 }
 
 class OpcionCatalogo {

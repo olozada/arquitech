@@ -28,8 +28,9 @@ mixin ColaMovilLineas on ColaBase {
 INSERT INTO acta_detalles (
   local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, unidad_medida_id,
   insumo_id, presupuesto_item_id, cantidad, precio, subtotal, descripcion, tipo_usuario_id,
-  aprobado, justificacion_precio, row_version, estado_local
-) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, 'nuevo')
+  aprobado, justificacion_precio, no_presupuestado, motivo_no_presupuestado,
+  row_version, estado_local
+) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, 'nuevo')
 ''',
         [
           localId,
@@ -46,6 +47,8 @@ INSERT INTO acta_detalles (
           linea.descripcion.trim(),
           tipoUsuarioId,
           linea.justificacionNormalizada,
+          linea.noPresupuestado ? 1 : 0,
+          linea.motivoNormalizado,
         ],
       );
       await _insertarOutbox(
@@ -65,6 +68,8 @@ INSERT INTO acta_detalles (
             precio: precio,
             descripcion: linea.descripcion.trim(),
             justificacionPrecio: linea.justificacionNormalizada,
+            noPresupuestado: linea.noPresupuestado,
+            motivoNoPresupuestado: linea.motivoNormalizado,
           ).aJson(),
         },
         creadaEn: creadaEn,
@@ -115,6 +120,8 @@ FROM acta_detalles WHERE local_id = ?
         precio: precio,
         descripcion: linea.descripcion.trim(),
         justificacionPrecio: linea.justificacionNormalizada,
+        noPresupuestado: linea.noPresupuestado,
+        motivoNoPresupuestado: linea.motivoNormalizado,
       );
       final reabre =
           estado != 'nuevo' &&
@@ -139,7 +146,7 @@ FROM acta_detalles WHERE local_id = ?
         '''
 UPDATE acta_detalles SET construccion_id = ?, concepto_id = ?, unidad_medida_id = ?, insumo_id = ?,
   presupuesto_item_id = ?, cantidad = ?, precio = ?, subtotal = ?, descripcion = ?,
-  justificacion_precio = ?,
+  justificacion_precio = ?, no_presupuestado = ?, motivo_no_presupuestado = ?,
   aprobado = CASE WHEN ? THEN NULL ELSE aprobado END,
   estado_local = CASE WHEN estado_local = 'nuevo' THEN 'nuevo' ELSE 'modificado' END
 WHERE local_id = ?
@@ -155,6 +162,8 @@ WHERE local_id = ?
           subtotal,
           linea.descripcion.trim(),
           linea.justificacionNormalizada,
+          linea.noPresupuestado ? 1 : 0,
+          linea.motivoNormalizado,
           reabre ? 1 : 0,
           localId,
         ],

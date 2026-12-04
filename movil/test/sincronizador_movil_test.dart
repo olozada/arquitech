@@ -484,4 +484,68 @@ void main() {
       await pendientesDb.cerrar();
     },
   );
+
+  test('rechazo por ítem de presupuesto queda en Pendientes con el mensaje del servidor', () async {
+    final carpeta = await carpetaPrueba('sync-item');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    final cola = ColaMovil(uuid: const Uuid());
+    const mensaje = Mensajes.itemPresupuestoRequerido;
+    await cola.agregarLinea(
+      base: base,
+      numeroActa: 120,
+      tipoUsuarioId: 3,
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        cantidad: '1.0000',
+        precio: '10.00',
+        descripcion: 'Sin ítem',
+      ),
+      creadaEn: DateTime.utc(2026, 12, 4, 15),
+    );
+    final payload = await base.consultar(
+      "SELECT payload_json FROM outbox WHERE tipo = 'AgregarLinea'",
+    );
+    expect(payload.single['payload_json'], contains('"noPresupuestado":false'));
+    final idOp = (await cola.listarPendientes(base)).first.idOperacion;
+    final pendientesDb = PendientesDb(
+      abrir: AbrirFfi(),
+      ruta: () async => '${carpeta.path}${Platform.pathSeparator}p.sqlite',
+    );
+    await pendientesDb.abrirDb(null);
+    final sincronizador = SincronizadorMovil(
+      cliente: _ClienteSincronizar(
+        RespuestaSincronizacion(
+          requiereNuevoPaquete: false,
+          resultados: [
+            ResultadoOperacion(
+              idOperacion: idOp,
+              estado: 'Rechazada',
+              mensaje: mensaje,
+            ),
+          ],
+        ),
+      ),
+      cola: cola,
+      pendientes: pendientesDb,
+      configuracion: const ConfiguracionApp(
+        urlApi: 'http://localhost',
+        versionApp: '1.3.0',
+        buildApp: '4',
+      ),
+    );
+    await sincronizador.subirLote(base: base, token: 't', dispositivoId: 'd');
+    expect(await cola.pendientes(base), 0);
+    expect((await pendientesDb.listar()).single.mensaje, mensaje);
+    final linea = await base.consultar(
+      "SELECT no_presupuestado, motivo_no_presupuestado FROM acta_detalles WHERE descripcion = 'Sin ítem'",
+    );
+    expect(linea.single['no_presupuestado'], 0);
+    expect(linea.single['motivo_no_presupuestado'], isNull);
+    await base.cerrar();
+    await pendientesDb.cerrar();
+  });
 }
