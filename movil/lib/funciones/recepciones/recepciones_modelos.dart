@@ -84,7 +84,8 @@ class RecepcionLocal {
   final String estadoLocal;
   final List<LineaRecepcion> lineas;
 
-  bool get puedeDescartar => estadoLocal == 'nuevo' || estadoLocal == 'rechazado';
+  bool get puedeDescartar =>
+      estadoLocal == 'nuevo' || estadoLocal == 'rechazado';
 }
 
 class LineaRecepcion {
@@ -107,7 +108,8 @@ class LineaRecepcion {
   final String? observacion;
 
   Map<String, Object?> aJson() => {
-    if (ordenCompraDetalleId != null) 'ordenCompraDetalleId': ordenCompraDetalleId,
+    if (ordenCompraDetalleId != null)
+      'ordenCompraDetalleId': ordenCompraDetalleId,
     'insumoId': insumoId,
     'cantidadConforme': cantidadConforme.toString(),
     'cantidadRechazada': cantidadRechazada.toString(),
@@ -118,7 +120,11 @@ class LineaRecepcion {
 }
 
 class InsumoRecepcion {
-  const InsumoRecepcion({required this.id, required this.descripcion, this.unidad});
+  const InsumoRecepcion({
+    required this.id,
+    required this.descripcion,
+    this.unidad,
+  });
 
   final int id;
   final String descripcion;
@@ -154,7 +160,8 @@ String? validarRecepcion({
     return Mensajes.recepcionVacia;
   }
   for (final linea in lineas) {
-    if (linea.cantidadConforme < Decimal.zero || linea.cantidadRechazada < Decimal.zero) {
+    if (linea.cantidadConforme < Decimal.zero ||
+        linea.cantidadRechazada < Decimal.zero) {
       return Mensajes.cantidadesNegativas;
     }
     if (linea.cantidadConforme + linea.cantidadRechazada <= Decimal.zero) {

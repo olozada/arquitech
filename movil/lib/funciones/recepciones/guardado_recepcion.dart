@@ -34,7 +34,8 @@ class GuardadoRecepcion {
       final origen = File(rutaFoto);
       final extension = _extension(origen.path);
       await carpetaAdjuntos.create(recursive: true);
-      destino = '${carpetaAdjuntos.path}${Platform.pathSeparator}$idCliente.$extension';
+      destino =
+          '${carpetaAdjuntos.path}${Platform.pathSeparator}$idCliente.$extension';
       await origen.copy(destino);
     }
     final instante = ahora.toUtc().toIso8601String();
@@ -77,7 +78,11 @@ INSERT INTO recepcion_detalles (
           ],
         );
         if (linea.ordenCompraDetalleId != null) {
-          await _sumar(base, linea.ordenCompraDetalleId!, linea.cantidadConforme);
+          await _sumar(
+            base,
+            linea.ordenCompraDetalleId!,
+            linea.cantidadConforme,
+          );
         }
       }
       await cola.encolarRecepcion(
@@ -89,7 +94,8 @@ INSERT INTO recepcion_detalles (
           'tipoSoporte': tipoSoporte,
           'numeroSoporte': numeroSoporte.trim(),
           'fechaSoporte': fechaSoporte,
-          if (observacion != null && observacion.trim().isNotEmpty) 'observacion': observacion.trim(),
+          if (observacion != null && observacion.trim().isNotEmpty)
+            'observacion': observacion.trim(),
           'lineas': lineas.map((linea) => linea.aJson()).toList(),
         },
         creadaEn: ahora,
@@ -148,7 +154,9 @@ INSERT INTO recepcion_detalles (
         'DELETE FROM recepcion_detalles WHERE recepcion_local_id = ?',
         [localId],
       );
-      await base.ejecutar('DELETE FROM recepciones WHERE local_id = ?', [localId]);
+      await base.ejecutar('DELETE FROM recepciones WHERE local_id = ?', [
+        localId,
+      ]);
     });
     if (pendientes != null) {
       final fotos = await pendientes.listarAdjuntos();
@@ -170,7 +178,8 @@ INSERT INTO recepcion_detalles (
     if (filas.isEmpty) {
       return;
     }
-    final actual = Decimal.parse(filas.first['recibido_local'].toString()) + delta;
+    final actual =
+        Decimal.parse(filas.first['recibido_local'].toString()) + delta;
     final texto = actual < Decimal.zero ? '0' : actual.toString();
     await base.ejecutar(
       'UPDATE orden_compra_detalles SET recibido_local = ? WHERE id = ?',

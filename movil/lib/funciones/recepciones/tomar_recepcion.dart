@@ -74,7 +74,9 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
   }
 
   Future<void> _cargar() async {
-    final datos = await ref.read(controladorProvider).detalleRecepcion(widget.ordenId);
+    final datos = await ref
+        .read(controladorProvider)
+        .detalleRecepcion(widget.ordenId);
     if (!mounted) {
       return;
     }
@@ -119,7 +121,8 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
     super.dispose();
   }
 
-  Decimal _decimal(String texto) => Decimal.tryParse(texto.trim().replaceAll(',', '.')) ?? Decimal.zero;
+  Decimal _decimal(String texto) =>
+      Decimal.tryParse(texto.trim().replaceAll(',', '.')) ?? Decimal.zero;
 
   List<LineaRecepcion> _armadas() => [
     for (final linea in _lineas)
@@ -129,7 +132,9 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
         descripcion: linea.descripcion,
         cantidadConforme: _decimal(linea.conforme.text),
         cantidadRechazada: _decimal(linea.rechazado.text),
-        motivoRechazo: _decimal(linea.rechazado.text) > Decimal.zero ? linea.motivo : 0,
+        motivoRechazo: _decimal(linea.rechazado.text) > Decimal.zero
+            ? linea.motivo
+            : 0,
         observacion: linea.observacion.text,
       ),
   ];
@@ -158,25 +163,35 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Confirmar recepción'),
-        content: Text('Soporte ${_numero.text.trim()} · ${lineas.length} líneas'),
+        content: Text(
+          'Soporte ${_numero.text.trim()} · ${lineas.length} líneas',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Volver')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Guardar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Volver'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Guardar'),
+          ),
         ],
       ),
     );
     if (seguir != true || !mounted) {
       return;
     }
-    final fallo = await ref.read(controladorProvider).guardarRecepcion(
-      ordenId: widget.ordenId,
-      tipoSoporte: _tipo,
-      numeroSoporte: _numero.text,
-      fechaSoporte: _fecha.toIso8601String().substring(0, 10),
-      observacion: _observacion.text,
-      lineas: lineas,
-      rutaFoto: _foto,
-    );
+    final fallo = await ref
+        .read(controladorProvider)
+        .guardarRecepcion(
+          ordenId: widget.ordenId,
+          tipoSoporte: _tipo,
+          numeroSoporte: _numero.text,
+          fechaSoporte: _fecha.toIso8601String().substring(0, 10),
+          observacion: _observacion.text,
+          lineas: lineas,
+          rutaFoto: _foto,
+        );
     if (!mounted) {
       return;
     }
@@ -231,11 +246,15 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
             spacing: 8,
             children: [
               OutlinedButton(
-                onPressed: () => _elegirFoto(widget.tomarFoto ?? () => _picker(ImageSource.camera)),
+                onPressed: () => _elegirFoto(
+                  widget.tomarFoto ?? () => _picker(ImageSource.camera),
+                ),
                 child: const Text('Tomar foto'),
               ),
               OutlinedButton(
-                onPressed: () => _elegirFoto(widget.elegirFoto ?? () => _picker(ImageSource.gallery)),
+                onPressed: () => _elegirFoto(
+                  widget.elegirFoto ?? () => _picker(ImageSource.gallery),
+                ),
                 child: const Text('Elegir de galería'),
               ),
             ],
@@ -276,14 +295,19 @@ class _EstadoToma extends ConsumerState<TomarRecepcion> {
                 items: [
                   const DropdownMenuItem(value: 0, child: Text('Seleccione')),
                   for (final motivo in motivosRechazo.entries)
-                    DropdownMenuItem(value: motivo.key, child: Text(motivo.value)),
+                    DropdownMenuItem(
+                      value: motivo.key,
+                      child: Text(motivo.value),
+                    ),
                 ],
                 onChanged: (valor) => setState(() => linea.motivo = valor ?? 0),
               ),
             if (linea.detalleId == null)
               TextField(
                 controller: linea.observacion,
-                decoration: const InputDecoration(labelText: 'Observación de la línea'),
+                decoration: const InputDecoration(
+                  labelText: 'Observación de la línea',
+                ),
               ),
             const SizedBox(height: 8),
           ],

@@ -316,12 +316,12 @@ FROM recepcion_detalles WHERE recepcion_local_id = ?
         if (error.estado == 404) {
           continue;
         }
+        await pendientes.registrarFalloAdjunto(foto.idCliente, error.mensaje);
+      } catch (error) {
         await pendientes.registrarFalloAdjunto(
           foto.idCliente,
-          error.mensaje,
+          error.toString(),
         );
-      } catch (error) {
-        await pendientes.registrarFalloAdjunto(foto.idCliente, error.toString());
       }
     }
   }

@@ -32,7 +32,10 @@ ORDER BY c.descripcion, o.numero
         "SELECT COUNT(*) AS total FROM recepciones WHERE orden_compra_id = ? AND estado_local = 'nuevo'",
         [id],
       );
-      final saldo = lineas.fold(Decimal.zero, (suma, linea) => suma + linea.saldo);
+      final saldo = lineas.fold(
+        Decimal.zero,
+        (suma, linea) => suma + linea.saldo,
+      );
       ordenes.add(
         OrdenPendiente(
           id: id,
@@ -79,7 +82,9 @@ FROM orden_compra_detalles WHERE orden_compra_id = ? ORDER BY id
             descripcion: fila['descripcion']?.toString() ?? '',
             unidad: fila['unidad']?.toString(),
             cantidad: Decimal.parse(fila['cantidad'].toString()),
-            recibidoConforme: Decimal.parse(fila['recibido_conforme'].toString()),
+            recibidoConforme: Decimal.parse(
+              fila['recibido_conforme'].toString(),
+            ),
             recibidoLocal: Decimal.parse(fila['recibido_local'].toString()),
           ),
         )
@@ -119,13 +124,18 @@ FROM recepcion_detalles WHERE recepcion_local_id = ?
           lineas: detalles
               .map(
                 (detalle) => LineaRecepcion(
-                  ordenCompraDetalleId: detalle['orden_compra_detalle_id'] == null
+                  ordenCompraDetalleId:
+                      detalle['orden_compra_detalle_id'] == null
                       ? null
                       : _entero(detalle['orden_compra_detalle_id']),
                   insumoId: _entero(detalle['insumo_id']),
                   descripcion: detalle['descripcion']?.toString() ?? '',
-                  cantidadConforme: Decimal.parse(detalle['cantidad_conforme'].toString()),
-                  cantidadRechazada: Decimal.parse(detalle['cantidad_rechazada'].toString()),
+                  cantidadConforme: Decimal.parse(
+                    detalle['cantidad_conforme'].toString(),
+                  ),
+                  cantidadRechazada: Decimal.parse(
+                    detalle['cantidad_rechazada'].toString(),
+                  ),
                   motivoRechazo: _entero(detalle['motivo_rechazo']),
                   observacion: detalle['observacion']?.toString(),
                 ),
@@ -152,5 +162,6 @@ FROM recepcion_detalles WHERE recepcion_local_id = ?
         .toList();
   }
 
-  int _entero(Object? valor) => valor is int ? valor : int.parse(valor.toString());
+  int _entero(Object? valor) =>
+      valor is int ? valor : int.parse(valor.toString());
 }

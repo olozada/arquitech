@@ -208,13 +208,17 @@ class _EstadoPendientes extends ConsumerState<PendientesPantalla> {
                     Card(
                       child: ListTile(
                         title: Text(foto.nombre),
-                        subtitle: Text(foto.ultimoError ?? 'No se pudo subir el soporte.'),
+                        subtitle: Text(
+                          foto.ultimoError ?? 'No se pudo subir el soporte.',
+                        ),
                         trailing: OverflowBar(
                           spacing: 8,
                           children: [
                             TextButton(
                               onPressed: () async {
-                                await controlador.reintentarAdjunto(foto.idCliente);
+                                await controlador.reintentarAdjunto(
+                                  foto.idCliente,
+                                );
                                 await controlador.sincronizar();
                                 await _cargar();
                               },

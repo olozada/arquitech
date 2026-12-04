@@ -9,7 +9,14 @@ mixin ControladorRecepciones on ControladorBase {
     return ConsultasCompras(base).listarOrdenes(texto: texto);
   }
 
-  Future<({OrdenPendiente? orden, List<LineaOrden> lineas, List<RecepcionLocal> recepciones, List<InsumoRecepcion> insumos})>
+  Future<
+    ({
+      OrdenPendiente? orden,
+      List<LineaOrden> lineas,
+      List<RecepcionLocal> recepciones,
+      List<InsumoRecepcion> insumos,
+    })
+  >
   detalleRecepcion(int ordenId) async {
     final base = await _base();
     if (base == null) {
@@ -65,7 +72,9 @@ mixin ControladorRecepciones on ControladorBase {
       lineas: lineas,
       rutaFoto: rutaFoto,
       ahora: DateTime.now(),
-      carpetaAdjuntos: Directory('${raiz.path}${Platform.pathSeparator}adjuntos'),
+      carpetaAdjuntos: Directory(
+        '${raiz.path}${Platform.pathSeparator}adjuntos',
+      ),
     );
     pendientes = await _contarPendientes();
     notifyListeners();

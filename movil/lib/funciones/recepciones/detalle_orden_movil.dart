@@ -42,7 +42,9 @@ class _EstadoDetalle extends ConsumerState<DetalleOrdenMovil> {
   }
 
   Future<void> _cargar() async {
-    final datos = await ref.read(controladorProvider).detalleRecepcion(widget.ordenId);
+    final datos = await ref
+        .read(controladorProvider)
+        .detalleRecepcion(widget.ordenId);
     if (!mounted || datos.orden == null) {
       return;
     }
@@ -61,7 +63,8 @@ class _EstadoDetalle extends ConsumerState<DetalleOrdenMovil> {
     if (vista == null) {
       return const Scaffold(body: Center(child: Text('Cargando…')));
     }
-    final puedeRegistrar = !(vista.orden.saldo == Decimal.zero && vista.orden.estado == 4);
+    final puedeRegistrar =
+        !(vista.orden.saldo == Decimal.zero && vista.orden.estado == 4);
     return Scaffold(
       appBar: AppBar(title: Text(vista.orden.numeroTexto)),
       body: CuerpoFormulario(
@@ -80,16 +83,23 @@ class _EstadoDetalle extends ConsumerState<DetalleOrdenMovil> {
             ),
           const SizedBox(height: 8),
           Text('Recepciones', style: Theme.of(context).textTheme.titleSmall),
-          if (vista.recepciones.isEmpty) const Text('Todavía no hay recepciones.'),
+          if (vista.recepciones.isEmpty)
+            const Text('Todavía no hay recepciones.'),
           for (final recepcion in vista.recepciones)
             Card(
               child: ListTile(
-                title: Text('${recepcion.tipoSoporte == 2 ? 'Factura' : 'Remisión'} ${recepcion.numeroSoporte}'),
-                subtitle: Text('${recepcion.fechaSoporte} · ${recepcion.estadoLocal}'),
+                title: Text(
+                  '${recepcion.tipoSoporte == 2 ? 'Factura' : 'Remisión'} ${recepcion.numeroSoporte}',
+                ),
+                subtitle: Text(
+                  '${recepcion.fechaSoporte} · ${recepcion.estadoLocal}',
+                ),
                 trailing: recepcion.estadoLocal == 'nuevo'
                     ? TextButton(
                         onPressed: () async {
-                          await ref.read(controladorProvider).descartarRecepcion(recepcion.localId);
+                          await ref
+                              .read(controladorProvider)
+                              .descartarRecepcion(recepcion.localId);
                           await _cargar();
                         },
                         child: const Text('Descartar'),
@@ -99,7 +109,9 @@ class _EstadoDetalle extends ConsumerState<DetalleOrdenMovil> {
             ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: puedeRegistrar ? () => context.push('/recepciones/${widget.ordenId}/nueva') : null,
+            onPressed: puedeRegistrar
+                ? () => context.push('/recepciones/${widget.ordenId}/nueva')
+                : null,
             child: const Text('Registrar recepción'),
           ),
         ],

@@ -31,7 +31,9 @@ class _EstadoLista extends ConsumerState<ListaRecepciones> {
   }
 
   Future<void> _cargar() async {
-    final ordenes = await ref.read(controladorProvider).listarOrdenesRecepcion(_busqueda.text);
+    final ordenes = await ref
+        .read(controladorProvider)
+        .listarOrdenesRecepcion(_busqueda.text);
     if (!mounted) {
       return;
     }
@@ -69,7 +71,10 @@ class _EstadoLista extends ConsumerState<ListaRecepciones> {
                     const Text('No hay órdenes pendientes de recibir.')
                   else
                     for (final entrada in grupos.entries) ...[
-                      Text(entrada.key, style: Theme.of(context).textTheme.titleSmall),
+                      Text(
+                        entrada.key,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                       const SizedBox(height: 8),
                       for (final orden in entrada.value)
                         Card(
@@ -81,7 +86,8 @@ class _EstadoLista extends ConsumerState<ListaRecepciones> {
                             trailing: orden.pendienteEnvio
                                 ? const Text('Pendiente de enviar')
                                 : null,
-                            onTap: () => context.push('/recepciones/${orden.id}'),
+                            onTap: () =>
+                                context.push('/recepciones/${orden.id}'),
                           ),
                         ),
                     ],

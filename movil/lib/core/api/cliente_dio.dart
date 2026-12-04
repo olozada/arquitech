@@ -217,9 +217,9 @@ class ClienteDio implements ClienteMovil {
         data: FormData.fromMap({
           'archivo': MultipartFile.fromFileSync(rutaArchivo, filename: nombre),
         }),
-        options: _opciones(token).copyWith(
-          validateStatus: (estado) => estado != null && estado < 500,
-        ),
+        options: _opciones(
+          token,
+        ).copyWith(validateStatus: (estado) => estado != null && estado < 500),
       ),
     );
     return respuesta.statusCode ?? 0;

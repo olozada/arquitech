@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Arquitectos.Application.Movil;
 using FluentValidation;
 
@@ -31,10 +30,12 @@ public sealed class ContratoMovilTests
         Assert.Null(resultado.Aprobado);
         Assert.True(respuesta.RequiereNuevoPaquete);
 
-        var nodo = JsonNode.Parse(json)!;
-        var aprobado = nodo["resultados"]![0]!["aprobado"];
-        Assert.NotNull(aprobado);
-        Assert.Equal(JsonValueKind.Null, aprobado!.GetValueKind());
+        using var documento = JsonDocument.Parse(json);
+        var resultadoJson = documento.RootElement.GetProperty("resultados")[0];
+        Assert.True(
+            resultadoJson.TryGetProperty("aprobado", out var aprobadoJson),
+            "La respuesta debe incluir la propiedad aprobado.");
+        Assert.Equal(JsonValueKind.Null, aprobadoJson.ValueKind);
     }
 
     private static string Leer(string relativo) =>
