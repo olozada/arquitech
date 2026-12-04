@@ -54,7 +54,7 @@ void main() {
       clave: 'a' * 64,
       rutaActiva: destino,
       operacionesPendientes: 0,
-      versionEsquema: 3,
+      versionEsquema: 4,
     );
 
     expect(await archivoGz.exists(), isFalse);
@@ -83,7 +83,7 @@ void main() {
         clave: 'a' * 64,
         rutaActiva: destino,
         operacionesPendientes: 0,
-        versionEsquema: 3,
+        versionEsquema: 4,
       ),
       throwsA(
         isA<PaqueteInvalido>().having(
@@ -112,7 +112,7 @@ void main() {
         rutaActiva:
             '${carpeta.path}${Platform.pathSeparator}arquitectos.sqlite',
         operacionesPendientes: 2,
-        versionEsquema: 3,
+        versionEsquema: 4,
       ),
       throwsA(isA<ReemplazoBloqueado>()),
     );
@@ -141,7 +141,7 @@ void main() {
         clave: 'c' * 64,
         rutaActiva: '${carpeta.path}${Platform.pathSeparator}activa.sqlite',
         operacionesPendientes: 0,
-        versionEsquema: 3,
+        versionEsquema: 4,
       ),
       throwsA(
         isA<PaqueteInvalido>().having(
@@ -163,7 +163,7 @@ void main() {
       File('assets/esquema_movil_v4.sql').readAsStringSync(),
     );
     await base.ejecutar(
-      "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '3')",
+      "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '4')",
     );
     final relleno = 'x' * 8000;
     for (var i = 0; i < 2600; i++) {
@@ -186,7 +186,7 @@ void main() {
       clave: 'd' * 64,
       rutaActiva: destino,
       operacionesPendientes: 0,
-      versionEsquema: 3,
+      versionEsquema: 4,
     );
 
     expect(await gzipFile.exists(), isFalse);

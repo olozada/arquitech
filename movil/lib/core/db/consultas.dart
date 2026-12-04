@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../actas/etapa_acta.dart';
 import 'base_local.dart';
 
 part 'consultas_actas.dart';
@@ -42,7 +43,7 @@ class ActaResumen {
     required this.arquitecto,
     required this.revisor,
     required this.contratista,
-    required this.cerrada,
+    required this.etapa,
     required this.totalAprobado,
     required this.cambiosSinSincronizar,
   });
@@ -53,7 +54,8 @@ class ActaResumen {
   final String arquitecto;
   final String revisor;
   final String contratista;
-  final bool cerrada;
+  final EtapaActa etapa;
+  bool get cerrada => etapa == EtapaActa.cerrada;
   final Decimal totalAprobado;
   final bool cambiosSinSincronizar;
 }
@@ -162,7 +164,7 @@ class DetalleActa {
     required this.revisor,
     required this.contratista,
     required this.observacion,
-    required this.cerrada,
+    required this.etapa,
     required this.totalAprobado,
     required this.totalPendiente,
     required this.lineas,
@@ -175,7 +177,8 @@ class DetalleActa {
   final String revisor;
   final String contratista;
   final String? observacion;
-  final bool cerrada;
+  final EtapaActa etapa;
+  bool get cerrada => etapa == EtapaActa.cerrada;
   final Decimal totalAprobado;
   final Decimal totalPendiente;
   final List<LineaDetalle> lineas;
@@ -313,7 +316,7 @@ EXISTS (
     };
 
     final filas = await base.consultar('''
-SELECT a.numero_acta, a.fecha_inicial, a.fecha_final, a.cerrada,
+SELECT a.numero_acta, a.fecha_inicial, a.fecha_final, a.etapa, a.cerrada,
        ar.nombre AS arquitecto, re.nombre AS revisor, co.nombre AS contratista,
        EXISTS(
          SELECT 1 FROM outbox o
@@ -363,7 +366,7 @@ WHERE numero_acta IN ($marcadores)
           arquitecto: _texto(fila['arquitecto']),
           revisor: _texto(fila['revisor']),
           contratista: _texto(fila['contratista']),
-          cerrada: _entero(fila['cerrada']) == 1,
+          etapa: EtapaActa.desde(_entero(fila['etapa'])),
           totalAprobado: totales[_entero(fila['numero_acta'])] ?? Decimal.zero,
           cambiosSinSincronizar:
               _entero(fila['en_cola']) == 1 ||

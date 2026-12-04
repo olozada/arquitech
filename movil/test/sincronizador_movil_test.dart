@@ -299,6 +299,64 @@ void main() {
     await pendientesDb.cerrar();
   });
 
+  test('rechazo por etapa fuera de Borrador queda en Pendientes', () async {
+    final carpeta = await carpetaPrueba('sync-etapa');
+    addTearDown(() => borrarCarpeta(carpeta));
+    final ruta = '${carpeta.path}${Platform.pathSeparator}local.sqlite';
+    final base = await baseConEsquema(ruta);
+    await sembrar(base);
+    final cola = ColaMovil(uuid: const Uuid());
+    await cola.agregarLinea(
+      base: base,
+      numeroActa: 120,
+      tipoUsuarioId: 3,
+      linea: const LineaSincronizacion(
+        construccionId: 7,
+        conceptoId: 1,
+        cantidad: '1.0000',
+        precio: '50.00',
+        descripcion: 'Fuera de borrador',
+      ),
+      creadaEn: DateTime.utc(2026, 11, 13, 12),
+    );
+    final idOp = (await cola.listarPendientes(base)).first.idOperacion;
+    final pendientesDb = PendientesDb(
+      abrir: AbrirFfi(),
+      ruta: () async => '${carpeta.path}${Platform.pathSeparator}p.sqlite',
+    );
+    await pendientesDb.abrirDb(null);
+    final sincronizador = SincronizadorMovil(
+      cliente: _ClienteSincronizar(
+        RespuestaSincronizacion(
+          requiereNuevoPaquete: true,
+          resultados: [
+            ResultadoOperacion(
+              idOperacion: idOp,
+              estado: 'Rechazada',
+              mensaje: Mensajes.noModificarFueraDeBorrador,
+            ),
+          ],
+        ),
+      ),
+      cola: cola,
+      pendientes: pendientesDb,
+      configuracion: const ConfiguracionApp(
+        urlApi: 'http://localhost',
+        versionApp: '1.3.0',
+        buildApp: '4',
+      ),
+    );
+    await sincronizador.subirLote(base: base, token: 't', dispositivoId: 'd');
+    expect(await cola.pendientes(base), 0);
+    expect(await pendientesDb.contar(), 1);
+    expect(
+      (await pendientesDb.listar()).single.mensaje,
+      Mensajes.noModificarFueraDeBorrador,
+    );
+    await base.cerrar();
+    await pendientesDb.cerrar();
+  });
+
   test('Rechazada mueve a operaciones_fallidas', () async {
     final carpeta = await carpetaPrueba('sync-rech');
     addTearDown(() => borrarCarpeta(carpeta));

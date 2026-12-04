@@ -11,7 +11,7 @@ mixin ConsultasActas on ConsultasBase {
   Future<DetalleActa?> detalleActa(int numero) async {
     final actas = await base.consultar(
       '''
-SELECT a.numero_acta, a.fecha_inicial, a.fecha_final, a.observacion, a.cerrada,
+SELECT a.numero_acta, a.fecha_inicial, a.fecha_final, a.observacion, a.etapa, a.cerrada,
        ar.nombre AS arquitecto, re.nombre AS revisor, co.nombre AS contratista
 FROM actas a
 JOIN arquitectos ar ON ar.id = a.arquitecto_id
@@ -83,7 +83,7 @@ ORDER BY c.descripcion, d.local_id
       observacion: observacion == null || observacion.isEmpty
           ? null
           : observacion,
-      cerrada: _entero(acta['cerrada']) == 1,
+      etapa: EtapaActa.desde(_entero(acta['etapa'])),
       totalAprobado: total,
       totalPendiente: pendiente,
       lineas: visibles,

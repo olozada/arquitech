@@ -18,8 +18,8 @@ Future<void> _sembrarGrande(BaseLocal base) async {
         '''
 INSERT INTO actas (
   numero_acta, fecha_inicial, fecha_final, arquitecto_id, revisor_id, contratista_id,
-  cerrada, fecha_registro, row_version
-) VALUES (?, '2026-06-01', '2026-06-30', 1, 1, 1, 0, '2026-06-01T00:00:00Z', 'RV')
+  etapa, cerrada, fecha_registro, row_version
+) VALUES (?, '2026-06-01', '2026-06-30', 1, 1, 1, 1, 0, '2026-06-01T00:00:00Z', 'RV')
 ''',
         [acta],
       );

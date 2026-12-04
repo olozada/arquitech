@@ -64,7 +64,7 @@ class ServidorMovilPrueba {
       peticion.response.headers
         ..set('content-type', 'application/gzip')
         ..set('x-paquete-sha256', _simulador.sha256Paquete)
-        ..set('x-paquete-esquema', '1')
+        ..set('x-paquete-esquema', '4')
         ..set('x-paquete-generado', _simulador.generadoPaquete);
       peticion.response.add(_simulador.bytesGzip());
       await peticion.response.close();
