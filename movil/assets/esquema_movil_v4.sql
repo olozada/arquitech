@@ -13,10 +13,13 @@ CREATE TABLE conceptos (id INTEGER PRIMARY KEY, codigo TEXT, descripcion TEXT NO
 CREATE TABLE unidades_medida (id INTEGER PRIMARY KEY, descripcion TEXT NOT NULL);
 CREATE TABLE insumos (id INTEGER PRIMARY KEY, codigo TEXT, descripcion TEXT NOT NULL, unidad TEXT);
 
--- Ítems del presupuesto aprobado de las obras del usuario, sin precio
+-- Ítems del presupuesto aprobado (no plantilla) de las obras de construcciones, sin precio
 CREATE TABLE items_presupuesto_acta (id INTEGER PRIMARY KEY, construccion_id INTEGER NOT NULL,
   codigo TEXT, descripcion TEXT NOT NULL, unidad TEXT, concepto_id INTEGER, unidad_medida_id INTEGER, precio TEXT);
 CREATE INDEX ix_ipa_construccion ON items_presupuesto_acta(construccion_id);
+
+-- Obras de construcciones con presupuesto aprobado y no plantilla, aunque no tengan ítems
+CREATE TABLE obras_con_presupuesto (construccion_id INTEGER PRIMARY KEY);
 
 CREATE TABLE actas (numero_acta INTEGER PRIMARY KEY, fecha_inicial TEXT NOT NULL, fecha_final TEXT NOT NULL,
   arquitecto_id INTEGER NOT NULL, revisor_id INTEGER NOT NULL, contratista_id INTEGER NOT NULL,

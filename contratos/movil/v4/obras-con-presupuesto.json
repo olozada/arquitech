@@ -1,0 +1,4 @@
+{
+  "tabla": "obras_con_presupuesto",
+  "columnas": ["construccion_id"]
+}

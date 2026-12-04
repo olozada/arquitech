@@ -173,13 +173,9 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Conceptos = await ConceptosAsync(Ids(actas.SelectMany(acta => acta.Detalles.Select(detalle => detalle.ConceptoId))), cancellationToken);
         datos.Unidades = await UnidadesAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.UnidadMedidaId != null).Select(detalle => detalle.UnidadMedidaId!.Value))), cancellationToken);
         datos.Insumos = await InsumosAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.InsumoId != null).Select(detalle => detalle.InsumoId!.Value))), cancellationToken);
-        datos.Items = await ItemsDeUsuarioAsync(
-            _context,
-            usuario.TipoUsuarioId,
-            usuario.ArquitectoId,
-            usuario.ContratistaId,
-            usuario.RevisorId,
-            cancellationToken);
+        var obras = datos.Construcciones.Select(obra => obra.Id).ToArray();
+        datos.Items = await ItemsDeUsuarioAsync(_context, obras, cancellationToken);
+        datos.ObrasConPresupuesto = await ObrasConPresupuestoAsync(_context, obras, cancellationToken);
         datos.Referencias = await ReferenciasAsync(datos, cancellationToken);
         if (usuario.TipoUsuarioId == PerfilesUsuario.Arquitecto)
         {
@@ -406,42 +402,19 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
 
     internal static async Task<List<FilaItemActa>> ItemsDeUsuarioAsync(
         ArquitectosDbContext context,
-        int tipoUsuarioId,
-        int? arquitectoId,
-        int? contratistaId,
-        int? revisorId,
+        IReadOnlyCollection<int> obras,
         CancellationToken cancellationToken)
     {
-        var items = context.Set<PresupuestoItem>().AsNoTracking()
+        if (obras.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Set<PresupuestoItem>().AsNoTracking()
             .Where(item => !item.Capitulo.Presupuesto.EsPlantilla
                 && item.Capitulo.Presupuesto.Estado == EstadoPresupuesto.Aprobado
-                && item.Capitulo.Presupuesto.ConstruccionId != null);
-
-        items = tipoUsuarioId switch
-        {
-            PerfilesUsuario.Arquitecto when arquitectoId is int arquitecto => items.Where(item =>
-                context.ActaDetalles.Any(detalle =>
-                    detalle.Acta.ArquitectoId == arquitecto
-                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)
-                || context.Presupuestos.Any(presupuesto =>
-                    presupuesto.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId
-                    && !presupuesto.EsPlantilla
-                    && presupuesto.Estado == EstadoPresupuesto.Aprobado
-                    && context.ActaDetalles.Any(detalle =>
-                        detalle.Acta.ArquitectoId == arquitecto
-                        && detalle.ConstruccionId == presupuesto.ConstruccionId))),
-            PerfilesUsuario.Contratista when contratistaId is int contratista => items.Where(item =>
-                context.ActaDetalles.Any(detalle =>
-                    detalle.Acta.ContratistaId == contratista
-                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)),
-            PerfilesUsuario.Revisor when revisorId is int revisor => items.Where(item =>
-                context.ActaDetalles.Any(detalle =>
-                    detalle.Acta.RevisorId == revisor
-                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)),
-            _ => items.Where(_ => false)
-        };
-
-        return await items
+                && item.Capitulo.Presupuesto.ConstruccionId != null
+                && obras.Contains(item.Capitulo.Presupuesto.ConstruccionId.Value))
             .OrderBy(item => item.Id)
             .Select(item => new FilaItemActa(
                 item.Id,
@@ -452,6 +425,27 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 item.ConceptoId,
                 item.UnidadMedidaId,
                 null))
+            .ToListAsync(cancellationToken);
+    }
+
+    internal static async Task<List<int>> ObrasConPresupuestoAsync(
+        ArquitectosDbContext context,
+        IReadOnlyCollection<int> obras,
+        CancellationToken cancellationToken)
+    {
+        if (obras.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Presupuestos.AsNoTracking()
+            .Where(presupuesto => !presupuesto.EsPlantilla
+                && presupuesto.Estado == EstadoPresupuesto.Aprobado
+                && presupuesto.ConstruccionId != null
+                && obras.Contains(presupuesto.ConstruccionId.Value))
+            .Select(presupuesto => presupuesto.ConstruccionId!.Value)
+            .Distinct()
+            .OrderBy(id => id)
             .ToListAsync(cancellationToken);
     }
 
@@ -550,6 +544,10 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         await InsertarAsync(conexion, transaccion, "INSERT INTO revisores (id, nombre) VALUES ($p0, $p1)", Filas(datos.Revisores), cancellationToken);
         await InsertarAsync(conexion, transaccion, "INSERT INTO contratistas (id, nombre) VALUES ($p0, $p1)", Filas(datos.Contratistas), cancellationToken);
         await InsertarAsync(conexion, transaccion, "INSERT INTO construcciones (id, descripcion) VALUES ($p0, $p1)", Filas(datos.Construcciones), cancellationToken);
+        await InsertarAsync(conexion, transaccion,
+            "INSERT INTO obras_con_presupuesto (construccion_id) VALUES ($p0)",
+            datos.ObrasConPresupuesto.Select(id => new object?[] { id }).ToList(),
+            cancellationToken);
         await InsertarAsync(conexion, transaccion,
             "INSERT INTO conceptos (id, codigo, descripcion, unidad) VALUES ($p0, $p1, $p2, $p3)",
             datos.Conceptos.Select(item => new object?[] { item.Id, Vacio(item.Codigo), item.Descripcion, Vacio(item.Unidad) }).ToList(),
@@ -696,6 +694,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Filas["revisores"] = datos.Revisores.Count;
         datos.Filas["contratistas"] = datos.Contratistas.Count;
         datos.Filas["construcciones"] = datos.Construcciones.Count;
+        datos.Filas["obras_con_presupuesto"] = datos.ObrasConPresupuesto.Count;
         datos.Filas["conceptos"] = datos.Conceptos.Count;
         datos.Filas["unidades_medida"] = datos.Unidades.Count;
         datos.Filas["insumos"] = datos.Insumos.Count;
@@ -828,6 +827,8 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         public List<FilaIdNombre> Contratistas { get; set; } = [];
 
         public List<FilaIdNombre> Construcciones { get; set; } = [];
+
+        public List<int> ObrasConPresupuesto { get; set; } = [];
 
         public List<FilaConcepto> Conceptos { get; set; } = [];
 

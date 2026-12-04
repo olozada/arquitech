@@ -2,6 +2,7 @@ using System.Text.Json;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Presupuestos;
+using Arquitectos.Infrastructure.Movil;
 using FluentValidation;
 
 namespace Arquitectos.Tests;
@@ -124,6 +125,21 @@ public sealed class ContratoMovilTests
         Assert.Equal(0m, viejo.MaterialRecibido);
         Assert.Empty(viejo.RecibidoSinItem);
         Assert.Equal(8m, viejo.Ejecutado);
+    }
+
+    [Fact]
+    public void El_esquema_v4_declara_obras_con_presupuesto()
+    {
+        var json = Leer("movil/v4/obras-con-presupuesto.json");
+        using var documento = JsonDocument.Parse(json);
+        var tabla = documento.RootElement.GetProperty("tabla").GetString();
+        var columna = Assert.Single(documento.RootElement.GetProperty("columnas").EnumerateArray()).GetString();
+        var esquema = EsquemaPaqueteMovil.Leer();
+
+        Assert.Equal("obras_con_presupuesto", tabla);
+        Assert.Equal("construccion_id", columna);
+        Assert.Contains("CREATE TABLE obras_con_presupuesto (construccion_id INTEGER PRIMARY KEY);", esquema, StringComparison.Ordinal);
+        Assert.Contains("version_esquema", esquema, StringComparison.Ordinal);
     }
 
     private static string Leer(string relativo) =>

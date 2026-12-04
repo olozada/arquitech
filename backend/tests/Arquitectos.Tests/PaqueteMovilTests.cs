@@ -146,9 +146,9 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
             Assert.DoesNotContain("Concepto libre inactivo", await TextosAsync(propio, "SELECT descripcion FROM conceptos"));
             Assert.Contains("Concepto activo", await TextosAsync(propio, "SELECT descripcion FROM conceptos"));
             Assert.DoesNotContain("Arquitecto retirado", await TextosAsync(propio, "SELECT nombre FROM arquitectos"));
-            Assert.Equal(["Item visible"], await TextosAsync(propio, "SELECT descripcion FROM items_presupuesto_acta ORDER BY descripcion"));
-            Assert.Equal(["140.0"], await TextosAsync(propio, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
-            Assert.Equal(["10"], await TextosAsync(propio, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["Item de otra obra", "Item visible"], await TextosAsync(propio, "SELECT descripcion FROM items_presupuesto_acta ORDER BY descripcion"));
+            Assert.Equal(["140.0", "140.0"], await TextosAsync(propio, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["10", "10"], await TextosAsync(propio, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
             Assert.Equal(0L, await EscalarAsync(propio, "SELECT no_presupuestado FROM acta_detalles WHERE descripcion = 'Linea propia'"));
             Assert.Empty(await TextosAsync(propio, "SELECT descripcion FROM items_presupuesto_acta WHERE precio IS NOT NULL"));
             Assert.Equal(0L, await EscalarAsync(propio, "SELECT COUNT(*) FROM outbox"));
@@ -169,9 +169,9 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         {
             Assert.Equal(["Linea propia", "Linea reciente"], await TextosAsync(visita, "SELECT descripcion FROM acta_detalles ORDER BY descripcion"));
             Assert.Equal(0L, await EscalarAsync(visita, "SELECT COUNT(*) FROM presupuestos"));
-            Assert.Equal(["Item visible"], await TextosAsync(visita, "SELECT descripcion FROM items_presupuesto_acta ORDER BY descripcion"));
-            Assert.Equal(["140.0"], await TextosAsync(visita, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
-            Assert.Equal(["10"], await TextosAsync(visita, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["Item de otra obra", "Item visible"], await TextosAsync(visita, "SELECT descripcion FROM items_presupuesto_acta ORDER BY descripcion"));
+            Assert.Equal(["140.0", "140.0"], await TextosAsync(visita, "SELECT r.referencia FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
+            Assert.Equal(["10", "10"], await TextosAsync(visita, "SELECT r.umbral_pct FROM referencias_precio r JOIN items_presupuesto_acta i ON i.id = r.presupuesto_item_id ORDER BY i.descripcion"));
         }
 
         await using (var visita = await AbrirAsync(revisor.Sqlite))
@@ -230,18 +230,57 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         contexto.Presupuestos.Add(PresupuestoDe(obra3.Id, "Sin acta", false, EstadoPresupuesto.Aprobado, concepto.Id, unidad.Id, "Sin acta"));
         await contexto.SaveChangesAsync();
 
+        var obras = await contexto.Construcciones.AsNoTracking().Where(obra => obra.Activo).Select(obra => obra.Id).ToListAsync();
         contador.Consultas = 0;
-        var filas = await GeneradorPaqueteMovil.ItemsDeUsuarioAsync(
-            contexto,
-            PerfilesUsuario.Arquitecto,
-            arquitecto.Id,
-            null,
-            null,
-            CancellationToken.None);
+        var filas = await GeneradorPaqueteMovil.ItemsDeUsuarioAsync(contexto, obras, CancellationToken.None);
 
         Assert.Equal(1, contador.Consultas);
-        Assert.Equal(["Visible"], filas.Select(fila => fila.Descripcion).ToArray());
+        Assert.Equal(["Ajeno", "Sin acta", "Visible"], filas.Select(fila => fila.Descripcion).OrderBy(texto => texto).ToArray());
+        Assert.DoesNotContain(filas, fila => fila.Descripcion == "De plantilla");
         Assert.All(filas, fila => Assert.Null(fila.Precio));
+    }
+
+    [Fact]
+    public async Task Contratista_ObraNuevaSinLineas_RecibeSusItems()
+    {
+        var paquete = await DescargarAsync("con.paquete", Guid.NewGuid());
+        await using var sqlite = await AbrirAsync(paquete.Sqlite);
+        Assert.DoesNotContain("Linea ajena", await TextosAsync(sqlite, "SELECT descripcion FROM acta_detalles"));
+        Assert.Contains("Item de otra obra", await TextosAsync(sqlite, "SELECT descripcion FROM items_presupuesto_acta"));
+        Assert.Empty(await TextosAsync(sqlite, "SELECT descripcion FROM items_presupuesto_acta WHERE precio IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task ObrasConPresupuesto_CoincidenConConstrucciones()
+    {
+        var vacia = new Construccion { Descripcion = "Obra con presupuesto vacio", Activo = true };
+        var libre = new Construccion { Descripcion = "Obra sin presupuesto", Activo = true };
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            contexto.AddRange(vacia, libre);
+            await contexto.SaveChangesAsync();
+            contexto.Presupuestos.Add(new Presupuesto
+            {
+                ConstruccionId = vacia.Id,
+                Nombre = "Sin ítems",
+                Estado = EstadoPresupuesto.Aprobado,
+                Fecha = new DateOnly(2026, 3, 1)
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var paquete = await DescargarAsync("con.paquete", Guid.NewGuid());
+        await using var sqlite = await AbrirAsync(paquete.Sqlite);
+        var construcciones = await EnterosAsync(sqlite, "SELECT id FROM construcciones ORDER BY id");
+        var marcadas = await EnterosAsync(sqlite, "SELECT construccion_id FROM obras_con_presupuesto ORDER BY construccion_id");
+        var conItems = await EnterosAsync(sqlite, "SELECT DISTINCT construccion_id FROM items_presupuesto_acta ORDER BY construccion_id");
+
+        Assert.All(marcadas, id => Assert.Contains(id, construcciones));
+        Assert.Contains(vacia.Id, marcadas);
+        Assert.DoesNotContain(vacia.Id, conItems);
+        Assert.DoesNotContain(libre.Id, marcadas);
+        Assert.Contains(libre.Id, construcciones);
     }
 
     private sealed class ContarConsultas : DbCommandInterceptor
@@ -693,6 +732,7 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         "insumos",
         "items_presupuesto_acta",
         "meta",
+        "obras_con_presupuesto",
         "orden_compra_detalles",
         "ordenes_compra",
         "outbox",
