@@ -27,7 +27,7 @@ El insumo reemplaza al material. `TipoInsumo.Material` es 1. El precio de lista 
 
 Un concepto describe la actividad (excavación, pañete, suministro). No se mezcla con el insumo.
 
-`ActaDetalle.InsumoId` puede ser nulo: es una línea de mano de obra u otra actividad sin material. `Subtotal` es `Cantidad * Precio`. Una línea rechazada conserva la fila y su subtotal de tablero queda en cero.
+`ActaDetalle.InsumoId` puede ser nulo: es una línea de mano de obra u otra actividad sin material. `Subtotal` es `Cantidad * Precio`. `Aprobado` nace en null (pendiente de revisión); `true` es aprobada y `false` es rechazada. Solo `Aprobado == true` suma en tablero, seguimiento e informes. `ActaDto.Total` es esa suma; `ActaDto.TotalPendiente` suma los subtotales con `Aprobado` null. El revisor deja `RevisadaPorId` y `RevisadaEn`. Una línea rechazada conserva la fila y su subtotal de tablero queda en cero. El tablero expone el KPI `K11` «Por revisar».
 
 `EstadoPresupuesto`: Borrador 1, Aprobado 2, Cerrado 3.
 

@@ -172,10 +172,20 @@ WHERE local_id = ?
     if (fila.tipo == 'AgregarLinea' && resultado.lineaId != null) {
       await base.ejecutar(
         '''
-UPDATE acta_detalles SET id = ?, id_cliente = ?, row_version = ?, estado_local = 'sincronizado'
+UPDATE acta_detalles SET id = ?, id_cliente = ?, row_version = ?, aprobado = ?, estado_local = 'sincronizado'
 WHERE local_id = ?
 ''',
-        [resultado.lineaId, resultado.idCliente, resultado.rowVersion, localId],
+        [
+          resultado.lineaId,
+          resultado.idCliente,
+          resultado.rowVersion,
+          resultado.aprobado == null
+              ? null
+              : resultado.aprobado!
+              ? 1
+              : 0,
+          localId,
+        ],
       );
       return;
     }
@@ -215,7 +225,11 @@ WHERE local_id = ?
         linea['subtotal'],
         linea['descripcion'],
         linea['tipoUsuarioId'],
-        (linea['aprobado'] == true) ? 1 : 0,
+        linea['aprobado'] == null
+            ? null
+            : linea['aprobado'] == true
+            ? 1
+            : 0,
         linea['rowVersion'],
         localId,
       ],

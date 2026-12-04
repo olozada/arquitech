@@ -1,0 +1,95 @@
+# Mejora 10 – Nota crédito para facturas rechazadas
+
+> Documento para **Cursor**. Extiende el paso 4–5 de `docs/MODULO_COMPRAS.md`.
+> Objetivo: que una factura rechazada no quede abierta para siempre: se cierra cuando llega la nota crédito del proveedor (o una factura de reemplazo).
+
+| Severidad | Falla | Archivos |
+| --- | --- | --- |
+| Media | `RechazarAsync` deja la factura `Rechazada` "pidiendo nota crédito", pero la nota crédito no existe en el modelo | `Domain/Entidades/Facturas.cs`, `Compras.cs`, `Infrastructure/Facturas/FacturaServicio.cs`, `Compras/FacturaElectronicaServicio.cs`, `FacturasController`, `TomaFacturas` |
+
+## 0. Resumen funcional
+
+```
+Factura ConDiferencias ──rechazar──► Rechazada (pendiente de soporte)
+                                         │
+             ┌───────────────────────────┼───────────────────────────┐
+     nota crédito total          nota crédito parcial          factura de reemplazo
+             │                           │                           │
+   Rechazada · Anulada          vuelve a cruce con valores     Rechazada · Reemplazada
+                                neto (factura − nota)          (la nueva entra al cruce)
+```
+
+## 1. Dominio
+
+```csharp
+public enum SoporteRechazo : byte { Pendiente = 1, NotaCreditoTotal = 2, NotaCreditoParcial = 3, Reemplazada = 4 }
+
+// Factura
+public SoporteRechazo? SoporteRechazo { get; set; }      // solo si Estado == Rechazada
+public int? ReemplazadaPorFacturaId { get; set; }
+
+public class NotaCredito
+{
+    public int Id { get; set; }
+    public int FacturaId { get; set; }
+    public string Numero { get; set; } = "";
+    public DateOnly Fecha { get; set; }
+    public string? Cufe { get; set; }                        // único si viene
+    public OrigenFactura Origen { get; set; }
+    public decimal Subtotal { get; set; }
+    public decimal Iva { get; set; }
+    public decimal Total { get; set; }
+    public DateTime FechaRegistro { get; set; }
+    public int UsuarioRegistroId { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+    public Factura Factura { get; set; } = null!;
+    public ICollection<NotaCreditoDetalle> Detalles { get; set; } = [];
+}
+
+public class NotaCreditoDetalle
+{
+    public int Id { get; set; }
+    public int NotaCreditoId { get; set; }
+    public int FacturaDetalleId { get; set; }
+    public decimal Cantidad { get; set; }                  // ≥ 0
+    public decimal Valor { get; set; }                     // ≥ 0, ajuste de precio
+}
+```
+
+## 2. Reglas
+
+- Al rechazar: `SoporteRechazo = Pendiente`.
+- Registrar nota crédito: solo sobre facturas `Rechazada` (o `Aprobada`, si el proveedor la envía después). `(ProveedorId, Numero)` único; `Cufe` único.
+- **Total:** Σ nota = total de la factura (tolerancia de redondeo de parámetros) → `SoporteRechazo = NotaCreditoTotal`; las cantidades facturadas vuelven a quedar "por facturar" en los saldos de la OC.
+- **Parcial:** se vuelve a ejecutar el cruce con `Cantidad − nota.Cantidad` y `Precio − nota.Valor/Cantidad` por línea. Si concilia → `Conciliada`; si no → `ConDiferencias`.
+- **Reemplazo:** se elige otra factura del mismo proveedor y las mismas OC → `Reemplazada`, `ReemplazadaPorFacturaId`.
+- Electrónica: si `vw_FacturasElectronicas` trae notas crédito (verificar el contrato C4 y si existe un campo de tipo de documento), proponerlas en `GET /api/facturas-electronicas/pendientes` ligadas por `CufeReferencia`. Si la vista no lo trae, dejar solo la vía digitada y anotarlo en `docs/CONTRATOS.md`.
+- Saldos de OC (`/api/ordenes-compra/{id}/saldos`): "facturado" descuenta notas crédito.
+
+## 3. API
+
+| Método | Ruta | Política |
+| --- | --- | --- |
+| POST | `/api/facturas/{id}/notas-credito` | `SoloAdministrador` |
+| GET | `/api/facturas/{id}/notas-credito` | `SoloAdministrador` |
+| POST | `/api/facturas/{id}/reemplazar` `{ facturaNuevaId }` | `SoloAdministrador` |
+| GET | `/api/facturas?soporteRechazo=1` | filtro nuevo en el listado |
+
+## 4. Frontend
+
+Detalle de factura rechazada: bloque "Soporte del rechazo" con botones Registrar nota crédito / Marcar reemplazo. Listado: filtro "Rechazadas sin soporte".
+
+## 5. Migración
+
+`NotasCredito`: tablas, columnas nuevas en `Facturas`, índices únicos. Facturas rechazadas existentes → `SoporteRechazo = Pendiente`.
+
+## 6. Pruebas
+
+`FacturaServicioTests`: rechazar marca pendiente; nota total cierra y libera saldo de OC; nota parcial re-cruza a Conciliada y a ConDiferencias; reemplazo; número y CUFE duplicados → conflicto. `CruceFacturaTests`: cruce con valores netos.
+
+## Criterios de aceptación
+
+- [ ] Ninguna factura rechazada queda sin estado de soporte.
+- [ ] Los saldos de OC reflejan las notas crédito.
+- [ ] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte.
+- [ ] `verificar` en verde.

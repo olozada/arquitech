@@ -59,7 +59,7 @@ public sealed class ActaDetalleConfiguracion : IEntityTypeConfiguration<ActaDeta
         builder.Property(d => d.Cantidad).HasPrecision(18, 4);
         builder.Property(d => d.Precio).HasPrecision(18, 2);
         builder.Property(d => d.Descripcion).HasMaxLength(500).IsRequired();
-        builder.Property(d => d.Aprobado).HasDefaultValue(true);
+        builder.Property(d => d.RevisadaEn).HasColumnType("datetime2");
         builder.Property(d => d.RowVersion).IsRowVersion();
         builder.HasIndex(d => d.IdCliente)
             .IsUnique()
@@ -101,5 +101,9 @@ public sealed class ActaDetalleConfiguracion : IEntityTypeConfiguration<ActaDeta
             .WithMany()
             .HasForeignKey(d => d.PresupuestoItemId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(d => d.RevisadaPor)
+            .WithMany()
+            .HasForeignKey(d => d.RevisadaPorId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

@@ -11,7 +11,7 @@ internal static class LineaActaMapeo
         {
             Descripcion = (linea.Descripcion ?? "").Trim(),
             TipoUsuarioId = tipoUsuarioId,
-            Aprobado = true,
+            Aprobado = null,
             IdCliente = idCliente
         };
         Copiar(detalle, linea);

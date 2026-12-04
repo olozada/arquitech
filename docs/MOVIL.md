@@ -11,7 +11,7 @@ movil/lib/
   sincronizacion/   Cola (outbox), sincronizador, workmanager (Android)
   funciones/        Pantallas: auth, actas, presupuestos, pendientes, cuenta, recepciones
 assets/
-  esquema_movil_v2.sql       Copia del generador de paquete en el backend
+  esquema_movil_v3.sql       Copia del generador de paquete en el backend
   esquema_pendientes_v2.sql  Operaciones fallidas y fotos de soporte pendientes
 ```
 
@@ -23,7 +23,7 @@ Detalle de reglas y API: `MODULO_MOVIL_FLUTTER.md` en la raíz del repo (no vers
 
 ## Esquema local
 
-Versión `user_version = 2` (`meta.version_esquema = 2`). Tablas principales: `actas`, `acta_detalles`, `outbox` (`entidad` `acta` o `recepcion`; `numero_acta` opcional), `presupuestos` (solo arquitecto), `ordenes_compra`, `orden_compra_detalles` (`recibido_conforme` del servidor y `recibido_local` de lo aún no enviado), `recepciones`, `recepcion_detalles` y catálogos de apoyo. Para el Almacenista las tablas de actas y presupuestos van vacías; para los demás perfiles, las de compras. El backend valida que `movil/assets/esquema_movil_v2.sql` coincida con su recurso embebido. Un cliente con esquema 1 recibe la pantalla de actualización.
+Versión `user_version = 3` (`meta.version_esquema = 3`). `acta_detalles.aprobado` es `INTEGER NULL`: null es pendiente, 1 aprobada y 0 rechazada. La versión mínima de app es `1.2.0` (`Movil:VersionMinimaApp`). Tablas principales: `actas`, `acta_detalles`, `outbox` (`entidad` `acta` o `recepcion`; `numero_acta` opcional), `presupuestos` (solo arquitecto), `ordenes_compra`, `orden_compra_detalles` (`recibido_conforme` del servidor y `recibido_local` de lo aún no enviado), `recepciones`, `recepcion_detalles` y catálogos de apoyo. Para el Almacenista las tablas de actas y presupuestos van vacías; para los demás perfiles, las de compras. El backend valida que `movil/assets/esquema_movil_v3.sql` coincida con su recurso embebido. Un cliente anterior a `1.2.0` recibe la pantalla de actualización.
 
 La foto del soporte es opcional. Se copia a `adjuntos/<id_cliente>.<ext>` (misma carpeta excluida de respaldo que la base) y queda en `adjuntos_pendientes`, que sobrevive al reemplazo del paquete. Cuando la recepción ya fue aplicada, el sincronizador hace `POST /api/movil/v1/recepciones/{idCliente}/adjunto`. Un 200 borra el archivo; un 404 espera a la siguiente sincronización; otros errores suman intentos. A los 5 intentos la foto aparece en Pendientes para reintentar o descartarla. Los adjuntos pendientes no impiden descargar el paquete nuevo.
 

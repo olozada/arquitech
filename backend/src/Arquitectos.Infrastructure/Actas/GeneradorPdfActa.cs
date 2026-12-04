@@ -99,9 +99,10 @@ public static class GeneradorPdfActa
             texto = string.IsNullOrWhiteSpace(texto) ? linea.Insumo : $"{texto}\n{linea.Insumo}";
         }
 
-        if (!linea.Aprobado)
+        if (linea.Aprobado != true)
         {
-            texto = string.IsNullOrWhiteSpace(texto) ? "(rechazado)" : $"{texto}\n(rechazado)";
+            var marca = linea.Aprobado == false ? "(rechazado)" : "(pendiente)";
+            texto = string.IsNullOrWhiteSpace(texto) ? marca : $"{texto}\n{marca}";
         }
 
         return texto;
@@ -113,7 +114,7 @@ public static class GeneradorPdfActa
         return string.IsNullOrWhiteSpace(unidad) ? texto : $"{texto}\n{unidad}";
     }
 
-    private static decimal LineaTotal(LineaActaDto linea) => linea.Aprobado ? linea.Subtotal : 0;
+    private static decimal LineaTotal(LineaActaDto linea) => linea.Aprobado == true ? linea.Subtotal : 0;
 
     private static void Firma(RowDescriptor fila, string rol, string nombre)
     {

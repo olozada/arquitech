@@ -61,7 +61,12 @@ public class ActaDetalle
 
     public int TipoUsuarioId { get; set; }
 
-    public bool Aprobado { get; set; } = true;
+    /// <summary>null = pendiente de revisión; true = aprobada; false = rechazada.</summary>
+    public bool? Aprobado { get; set; }
+
+    public int? RevisadaPorId { get; set; }
+
+    public DateTime? RevisadaEn { get; set; }
 
     public int? PresupuestoItemId { get; set; }
 
@@ -82,4 +87,6 @@ public class ActaDetalle
     public Insumo? Insumo { get; set; }
 
     public PresupuestoItem? PresupuestoItem { get; set; }
+
+    public Usuario? RevisadaPor { get; set; }
 }

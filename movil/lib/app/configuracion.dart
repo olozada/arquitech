@@ -16,7 +16,7 @@ class ConfiguracionApp {
     required this.urlApi,
     required this.versionApp,
     this.buildApp = '',
-    this.versionEsquema = 2,
+    this.versionEsquema = 3,
     this.maxOperacionesLote = 500,
     this.esRelease = false,
   });

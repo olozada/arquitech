@@ -217,7 +217,7 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         new()
         {
             ["dispositivoId"] = _dispositivo,
-            ["versionEsquema"] = 2,
+            ["versionEsquema"] = 3,
             ["operaciones"] = operaciones
         };
 

@@ -409,7 +409,7 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
     {
         if (aplicado.Estado == EstadoActa.Ok && aplicado.Valor is LineaAplicadaDto linea)
         {
-            return new ResultadoLineaMovil(operacion.IdOperacion, "Aplicada", linea.Id, linea.IdCliente ?? operacion.IdCliente, linea.RowVersion, null, null);
+            return new ResultadoLineaMovil(operacion.IdOperacion, "Aplicada", linea.Id, linea.IdCliente ?? operacion.IdCliente, linea.RowVersion, null, null, Aprobado: linea.Aprobado);
         }
 
         if (aplicado.Estado == EstadoActa.Conflicto)
@@ -516,8 +516,7 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             Cantidad = linea.Cantidad,
             Precio = linea.Precio,
             Descripcion = linea.Descripcion,
-            TipoUsuarioId = tipoUsuarioId,
-            Aprobado = true
+            TipoUsuarioId = tipoUsuarioId
         };
 
     private static ResultadoLineaMovil Rechazar(OperacionMovilSolicitud operacion, string mensaje) =>

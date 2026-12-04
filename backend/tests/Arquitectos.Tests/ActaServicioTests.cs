@@ -50,6 +50,19 @@ public sealed class ActaServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task LineaNueva_QuedaPendiente()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var creada = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var acta = await _servicio.ObtenerAsync(creada.Valor!.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoActa.Ok, creada.Estado);
+        Assert.Null(Assert.Single(acta.Valor!.Detalles).Aprobado);
+        Assert.Equal(0m, acta.Valor.Total);
+        Assert.Equal(200m, acta.Valor.TotalPendiente);
+    }
+
+    [Fact]
     public async Task El_total_es_la_suma_de_cantidad_por_precio()
     {
         var catalogos = await SembrarCatalogosAsync();
@@ -78,9 +91,11 @@ public sealed class ActaServicioTests : IDisposable
         var acta = await _servicio.ObtenerAsync(creada.Valor!.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
 
         Assert.Equal(EstadoActa.Ok, creada.Estado);
-        Assert.Equal(250m, consulta.Valor!.TotalGeneral);
-        Assert.Equal(250m, consulta.Valor.Items.Single().Total);
-        Assert.Equal(250m, acta.Valor!.Total);
+        Assert.Equal(0m, consulta.Valor!.TotalGeneral);
+        Assert.Equal(0m, consulta.Valor.Items.Single().Total);
+        Assert.Equal(0m, acta.Valor!.Total);
+        Assert.Equal(250m, acta.Valor.TotalPendiente);
+        Assert.All(acta.Valor.Detalles, detalle => Assert.Null(detalle.Aprobado));
         Assert.Equal(200m, acta.Valor.Detalles[0].Subtotal);
         Assert.Equal(50m, acta.Valor.Detalles[1].Subtotal);
         Assert.Equal(SemillaInicial.UsuarioAdminId, acta.Valor.UsuarioRegistroId);
@@ -170,7 +185,8 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal(creada.Valor.NumeroActa, actualizada.Valor!.NumeroActa);
         Assert.Equal(original.Valor.FechaRegistro, actualizada.Valor.FechaRegistro);
         Assert.Equal(2, actualizada.Valor.Detalles.Count);
-        Assert.Equal(400m, actualizada.Valor.Total);
+        Assert.Equal(0m, actualizada.Valor.Total);
+        Assert.Equal(400m, actualizada.Valor.TotalPendiente);
         Assert.Contains(actualizada.Valor.Detalles, detalle => detalle.Id == linea.Id && detalle.Cantidad == 3);
         Assert.Contains(actualizada.Valor.Detalles, detalle => detalle.Descripcion == "Piso");
     }
@@ -326,6 +342,7 @@ public sealed class ActaServicioTests : IDisposable
         solicitud.Detalles[0].Id = primera.Id;
         solicitud.Detalles[0].Aprobado = false;
         solicitud.Detalles[1].Id = segunda.Id;
+        solicitud.Detalles[1].Aprobado = true;
         solicitud.Detalles.Add(new LineaActaSolicitud
         {
             ConstruccionId = catalogos.ConstruccionId,
@@ -437,6 +454,15 @@ public sealed class ActaServicioTests : IDisposable
         segunda.Detalles[0].Cantidad = 3;
         segunda.Detalles[0].Descripcion = "Muro dos";
         var creadaOtra = await _servicio.CrearAsync(segunda, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var revisadas = await _context.ActaDetalles
+            .Where(detalle => detalle.NumeroActa == creada.Valor!.NumeroActa || detalle.NumeroActa == creadaOtra.Valor!.NumeroActa)
+            .ToListAsync();
+        foreach (var detalle in revisadas)
+        {
+            detalle.Aprobado = true;
+        }
+
+        await _context.SaveChangesAsync();
         var otraObra = new Construccion { Descripcion = "Obra ajena", Propietario = "Otro" };
         _context.Add(otraObra);
         await _context.SaveChangesAsync();
@@ -473,9 +499,9 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal(creadaOtra.Valor!.NumeroActa, detallado.Items[0].NumeroActa);
         Assert.Equal(creada.Valor!.NumeroActa, detallado.Items[1].NumeroActa);
         Assert.Equal("Rechazado", detallado.Items[2].Descripcion);
-        Assert.Contains(detallado.Items, item => item.NumeroActa == creada.Valor!.NumeroActa && item.Cantidad == 2 && item.Aprobado);
+        Assert.Contains(detallado.Items, item => item.NumeroActa == creada.Valor!.NumeroActa && item.Cantidad == 2 && item.Aprobado == true);
         Assert.Contains(detallado.Items, item => item.NumeroActa == creadaOtra.Valor!.NumeroActa && item.Descripcion == "Muro dos");
-        Assert.Contains(detallado.Items, item => item.Descripcion == "Rechazado" && !item.Aprobado && item.Subtotal == 0);
+        Assert.Contains(detallado.Items, item => item.Descripcion == "Rechazado" && item.Aprobado == false && item.Subtotal == 0);
         Assert.Equal(500m, detallado.Total);
         var encabezado = detallado.Encabezado ?? [];
         Assert.Contains("Construcción: Obra prueba", encabezado);
@@ -485,8 +511,8 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal(new[] { 10m, 3m, 2m }, porCantidad.Items.Select(item => item.Cantidad));
         Assert.Equal(2, agrupado.Items.Count);
         Assert.All(agrupado.Items, item => Assert.Null(item.NumeroActa));
-        var aprobado = Assert.Single(agrupado.Items, item => item.Aprobado);
-        var rechazado = Assert.Single(agrupado.Items, item => !item.Aprobado);
+        var aprobado = Assert.Single(agrupado.Items, item => item.Aprobado == true);
+        var rechazado = Assert.Single(agrupado.Items, item => item.Aprobado == false);
         Assert.Equal(5m, aprobado.Cantidad);
         Assert.Equal(500m, aprobado.Subtotal);
         Assert.Equal(10m, rechazado.Cantidad);
@@ -579,8 +605,12 @@ public sealed class ActaServicioTests : IDisposable
 
         var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         Assert.Equal(EstadoActa.Ok, creada.Estado);
-        var rechazada = await _context.ActaDetalles.SingleAsync(detalle => detalle.Descripcion == "Rechazado");
-        rechazada.Aprobado = false;
+        var lineas = await _context.ActaDetalles.Where(detalle => detalle.NumeroActa == creada.Valor!.NumeroActa).ToListAsync();
+        foreach (var detalle in lineas)
+        {
+            detalle.Aprobado = detalle.Descripcion != "Rechazado";
+        }
+
         await _context.SaveChangesAsync();
 
         var informe = await _servicio.ConsultarMaterialesAsync(
@@ -597,8 +627,8 @@ public sealed class ActaServicioTests : IDisposable
 
         Assert.Equal(EstadoActa.Ok, informe.Estado);
         Assert.Equal(2, informe.Valor!.Items.Count);
-        var aprobado = Assert.Single(informe.Valor.Items, item => item.Aprobado);
-        var rechazadoInforme = Assert.Single(informe.Valor.Items, item => !item.Aprobado);
+        var aprobado = Assert.Single(informe.Valor.Items, item => item.Aprobado == true);
+        var rechazadoInforme = Assert.Single(informe.Valor.Items, item => item.Aprobado == false);
         Assert.Equal("MAT-001", aprobado.Codigo);
         Assert.Equal("Cemento gris 50 kg", aprobado.Material);
         Assert.Equal(5m, aprobado.Cantidad);
@@ -627,9 +657,9 @@ public sealed class ActaServicioTests : IDisposable
         Assert.False(detallado.Valor!.Agrupado);
         Assert.Equal(3, detallado.Valor.Items.Count);
         Assert.All(detallado.Valor.Items, item => Assert.Equal(creada.Valor!.NumeroActa, item.NumeroActa));
-        Assert.Contains(detallado.Valor.Items, item => item.Aprobado && item.Cantidad == 2 && item.Precio == 100 && item.Subtotal == 200);
-        Assert.Contains(detallado.Valor.Items, item => item.Aprobado && item.Cantidad == 3 && item.Precio == 200 && item.Subtotal == 600);
-        Assert.Contains(detallado.Valor.Items, item => !item.Aprobado && item.Cantidad == 10 && item.Subtotal == 0);
+        Assert.Contains(detallado.Valor.Items, item => item.Aprobado == true && item.Cantidad == 2 && item.Precio == 100 && item.Subtotal == 200);
+        Assert.Contains(detallado.Valor.Items, item => item.Aprobado == true && item.Cantidad == 3 && item.Precio == 200 && item.Subtotal == 600);
+        Assert.Contains(detallado.Valor.Items, item => item.Aprobado == false && item.Cantidad == 10 && item.Subtotal == 0);
         Assert.Equal(800m, detallado.Valor.Total);
 
         var conceptos = await _servicio.ConsultarConceptosAsync(

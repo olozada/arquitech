@@ -100,10 +100,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Aprobado")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
+                    b.Property<bool?>("Aprobado")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("Cantidad")
                         .HasPrecision(18, 4)
@@ -136,6 +134,12 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PresupuestoItemId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("RevisadaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("RevisadaPorId")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -161,6 +165,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasFilter("[IdCliente] IS NOT NULL");
 
                     b.HasIndex("InsumoId");
+
+                    b.HasIndex("RevisadaPorId");
 
                     b.HasIndex("TipoUsuarioId");
 
@@ -5178,6 +5184,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PresupuestoItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Arquitectos.Domain.Entidades.Usuario", "RevisadaPor")
+                        .WithMany()
+                        .HasForeignKey("RevisadaPorId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Arquitectos.Domain.Entidades.TipoUsuario", "TipoUsuario")
                         .WithMany()
                         .HasForeignKey("TipoUsuarioId")
@@ -5198,6 +5209,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Insumo");
 
                     b.Navigation("PresupuestoItem");
+
+                    b.Navigation("RevisadaPor");
 
                     b.Navigation("TipoUsuario");
 

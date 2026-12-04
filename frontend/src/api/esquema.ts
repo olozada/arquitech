@@ -7021,6 +7021,8 @@ export interface components {
             detalles: components["schemas"]["LineaActaDto"][];
             cerrada: boolean;
             rowVersion: string;
+            /** Format: double */
+            totalPendiente: number;
         };
         ActaResumenDto: {
             /** Format: int32 */
@@ -7702,7 +7704,7 @@ export interface components {
             precio: number;
             /** Format: double */
             subtotal: number;
-            aprobado: boolean;
+            aprobado?: boolean | null;
             /** Format: double */
             totalActa?: number | null;
         };
@@ -7716,7 +7718,7 @@ export interface components {
             precio: number;
             /** Format: double */
             subtotal: number;
-            aprobado: boolean;
+            aprobado?: boolean | null;
             /** Format: int32 */
             numeroActa?: number | null;
             construccion: string;
@@ -7851,7 +7853,7 @@ export interface components {
             /** Format: int32 */
             tipoUsuarioId: number;
             tipoUsuario: string;
-            aprobado: boolean;
+            aprobado?: boolean | null;
             /** Format: int32 */
             presupuestoItemId?: number | null;
             itemPresupuesto?: string | null;
@@ -7874,7 +7876,7 @@ export interface components {
             descripcion: string;
             /** Format: int32 */
             tipoUsuarioId: number;
-            aprobado: boolean;
+            aprobado?: boolean | null;
             /** Format: int32 */
             presupuestoItemId?: number | null;
         };

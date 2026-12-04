@@ -13,6 +13,7 @@ import { useCatalogo } from './useCatalogo'
 import { borradorVacio, descartarBorradorActa, leerBorrador, marcaDeActaNueva, useBorradorActa, type LineaBorrador } from './useBorradorActa'
 import type { ActaCreada } from '../api/actas'
 import { avisar, construirLinea, lineaDesdeServidor, validarEncabezado, type ActaGuardada } from './lineaFormulario'
+import { totalesRevision } from './estadoRevision'
 
 export function useTomaActa() {
   const { sesion } = useSesion()
@@ -88,9 +89,11 @@ export function useTomaActa() {
     detalles,
   })
 
-  const hayRechazo = detalles.some((item) => !item.aprobado)
-  const todosRechazados = detalles.length > 0 && detalles.every((item) => !item.aprobado)
-  const total = detalles.reduce((suma, item) => suma + (item.aprobado ? item.cantidad * item.precio : 0), 0)
+  const hayRechazo = detalles.some((item) => item.aprobado === false)
+  const todosRechazados = detalles.length > 0 && detalles.every((item) => item.aprobado === false)
+  const totales = totalesRevision(detalles)
+  const total = totales.aprobado
+  const pendiente = totales.pendiente
 
   function abrirNuevaLinea() {
     setLineaClave(null)
@@ -380,6 +383,7 @@ export function useTomaActa() {
     detalles,
     sesion,
     total,
+    pendiente,
     todosRechazados,
     hayRechazo,
     revisarLinea,

@@ -1,5 +1,7 @@
-import { Button, Table } from 'react-bootstrap'
+import { useState } from 'react'
+import { Button, Form, Table } from 'react-bootstrap'
 import { dinero } from './formato'
+import { textoRevision } from './estadoRevision'
 import { perfilDeNuevoItem } from '../auth/perfiles'
 import type { LineaBorrador } from './useBorradorActa'
 
@@ -10,6 +12,7 @@ export function TablaItemsActa({
   administrador,
   tipoUsuario,
   total,
+  pendiente,
   todosRechazados,
   hayRechazo,
   alRevisar,
@@ -21,14 +24,26 @@ export function TablaItemsActa({
   administrador: boolean
   tipoUsuario: string | undefined
   total: number
+  pendiente: number
   todosRechazados: boolean
   hayRechazo: boolean
   alRevisar: (clave: string, aprobado: boolean) => void
   alAbrir: (item: LineaBorrador) => void
 }) {
+  const [soloPendientes, setSoloPendientes] = useState(false)
+  const visibles = revisor && soloPendientes ? detalles.filter((item) => item.aprobado == null) : detalles
   return (
     <div className="catalogo-panel">
-      {detalles.length === 0 ? (
+      {revisor && (
+        <Form.Check
+          id="acta-solo-pendientes"
+          className="mb-2"
+          label="Solo pendientes"
+          checked={soloPendientes}
+          onChange={(evento) => setSoloPendientes(evento.target.checked)}
+        />
+      )}
+      {visibles.length === 0 ? (
         <p>No hay ítems.</p>
       ) : (
         <div className="table-responsive">
@@ -49,16 +64,16 @@ export function TablaItemsActa({
               </tr>
             </thead>
             <tbody>
-              {detalles.map((item) => (
+              {visibles.map((item) => (
                 <tr key={item.clave}>
                   {!cerrada && (
                     <td>
                       {revisor ? (
                         <div className="d-flex gap-1">
-                          <Button type="button" size="sm" variant={item.aprobado ? 'success' : 'outline-success'} onClick={() => alRevisar(item.clave, true)}>
+                          <Button type="button" size="sm" variant={item.aprobado === true ? 'success' : 'outline-success'} onClick={() => alRevisar(item.clave, true)}>
                             Aprobar
                           </Button>
-                          <Button type="button" size="sm" variant={!item.aprobado ? 'danger' : 'outline-danger'} onClick={() => alRevisar(item.clave, false)}>
+                          <Button type="button" size="sm" variant={item.aprobado === false ? 'danger' : 'outline-danger'} onClick={() => alRevisar(item.clave, false)}>
                             Rechazar
                           </Button>
                         </div>
@@ -72,7 +87,7 @@ export function TablaItemsActa({
                     </td>
                   )}
                   <td>{item.tipoUsuario}</td>
-                  <td>{item.aprobado ? 'Aprobado' : 'Rechazado'}</td>
+                  <td>{textoRevision(item.aprobado)}</td>
                   <td>{item.construccion}</td>
                   <td>{item.concepto}</td>
                   <td>{item.insumo ?? ''}</td>
@@ -80,14 +95,14 @@ export function TablaItemsActa({
                   <td>{item.cantidad}</td>
                   <td>{dinero(item.precio, 2)}</td>
                   <td>{item.descripcion}</td>
-                  <td>{dinero(item.aprobado ? item.cantidad * item.precio : 0, 2)}</td>
+                  <td>{dinero(item.aprobado === false ? 0 : item.cantidad * item.precio, 2)}</td>
                 </tr>
               ))}
             </tbody>
           </Table>
         </div>
       )}
-      <p className="total-acta">Total: {dinero(total, 2)}</p>
+      <p className="total-acta">Aprobado {dinero(total, 2)} · Pendiente {dinero(pendiente, 2)}</p>
       {todosRechazados && <p>Todos los ítems están rechazados. El valor del acta es 0.</p>}
       {hayRechazo && !todosRechazados && <p>Los ítems rechazados suman 0.</p>}
     </div>

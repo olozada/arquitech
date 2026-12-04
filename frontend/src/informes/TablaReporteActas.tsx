@@ -107,7 +107,7 @@ export function TablaItems({
                     <td>{item.unidad}</td>
                     <td className="reporte-num">{item.cantidad}</td>
                     <td className="reporte-num">{dinero(item.precio)}</td>
-                    <td>{item.aprobado ? 'Aprobado' : 'Rechazado'}</td>
+                    <td>{item.aprobado === true ? 'Aprobada' : item.aprobado === false ? 'Rechazada' : 'Pendiente'}</td>
                     <td className="reporte-num">{dinero(item.subtotal)}</td>
                   </tr>
                   {cierraActa && (

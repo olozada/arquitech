@@ -135,7 +135,12 @@ public static class GeneradorPdfInformeItems
     private static string TextoConcepto(ItemInformeDto item)
     {
         var texto = string.IsNullOrWhiteSpace(item.Material) ? item.Concepto : $"{item.Concepto} ({item.Material})";
-        return item.Aprobado ? texto : $"{texto} (rechazado)";
+        return item.Aprobado switch
+        {
+            true => texto,
+            false => $"{texto} (rechazado)",
+            _ => $"{texto} (pendiente)"
+        };
     }
 
     private static string TextoCantidad(ItemInformeDto item)

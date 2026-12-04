@@ -17,7 +17,7 @@ export type LineaBorrador = {
   cantidad: number
   precio: number
   descripcion: string
-  aprobado: boolean
+  aprobado: boolean | null
   presupuestoItemId: number | null
 }
 
@@ -73,7 +73,7 @@ export function leerBorrador(): Borrador {
           id: typeof item.id === 'number' ? item.id : null,
           tipoUsuarioId: typeof item.tipoUsuarioId === 'number' ? item.tipoUsuarioId : perfilArquitecto,
           tipoUsuario: typeof item.tipoUsuario === 'string' ? item.tipoUsuario : 'Arquitecto',
-          aprobado: item.aprobado !== false,
+          aprobado: item.aprobado === true ? true : item.aprobado === false ? false : null,
           presupuestoItemId: typeof item.presupuestoItemId === 'number' ? item.presupuestoItemId : null,
         }))
       : []

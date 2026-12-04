@@ -27,6 +27,7 @@ const sentido: Record<string, boolean> = {
   K8: false,
   K9: true,
   K10: false,
+  K11: false,
 }
 
 export function Dashboard() {

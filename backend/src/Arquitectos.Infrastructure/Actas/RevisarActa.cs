@@ -36,7 +36,7 @@ public sealed partial class ActaServicio : IActaServicio
         }
 
         var cambios = solicitud.Detalles
-            .Where(linea => actuales[linea.Id!.Value].Aprobado != linea.Aprobado)
+            .Where(linea => linea.Aprobado is bool && actuales[linea.Id!.Value].Aprobado != linea.Aprobado)
             .ToList();
         if (cambios.Count == 0)
         {
@@ -51,7 +51,7 @@ public sealed partial class ActaServicio : IActaServicio
                 acta.NumeroActa,
                 detalle.Id,
                 Convert.ToBase64String(detalle.RowVersion),
-                linea.Aprobado,
+                linea.Aprobado!.Value,
                 actor,
                 cancellationToken);
             if (resultado.Estado != EstadoActa.Ok)
@@ -66,8 +66,11 @@ public sealed partial class ActaServicio : IActaServicio
         return ResultadoActa<ActaDto>.Ok((await CargarAsync(acta.NumeroActa, cancellationToken))!);
     }
 
-    private static decimal TotalActa(IEnumerable<(decimal Subtotal, bool Aprobado)> lineas) =>
-        lineas.Sum(linea => linea.Aprobado ? linea.Subtotal : 0);
+    private static decimal TotalActa(IEnumerable<(decimal Subtotal, bool? Aprobado)> lineas) =>
+        lineas.Sum(linea => linea.Aprobado == true ? linea.Subtotal : 0);
+
+    private static decimal TotalPendiente(IEnumerable<(decimal Subtotal, bool? Aprobado)> lineas) =>
+        lineas.Sum(linea => linea.Aprobado is null ? linea.Subtotal : 0);
 
 
 }

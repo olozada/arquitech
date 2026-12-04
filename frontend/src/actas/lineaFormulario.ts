@@ -87,7 +87,7 @@ export function construirLinea(
       cantidad: redondear(cantidad, 4),
       precio: redondear(precio, 2),
       descripcion,
-      aprobado: true,
+      aprobado: null,
       presupuestoItemId: Number(formulario.presupuestoItemId) > 0 ? Number(formulario.presupuestoItemId) : null,
     },
   }
@@ -156,7 +156,7 @@ export function lineaDesdeServidor(item: ActaGuardada['detalles'][number]): Line
     cantidad: item.cantidad,
     precio: item.precio,
     descripcion: item.descripcion,
-    aprobado: item.aprobado !== false,
+    aprobado: item.aprobado === true ? true : item.aprobado === false ? false : null,
     presupuestoItemId: item.presupuestoItemId ?? null,
   }
 }

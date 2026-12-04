@@ -162,7 +162,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
         var obras = items.Select(item => item.ConstruccionId).Distinct().ToList();
         var acumulado = await EjecucionAsync(filtro, ids, null, hasta, cancellationToken);
         var delPeriodo = await _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.Acta.FechaFinal >= desde && detalle.Acta.FechaFinal <= hasta)
+            .Where(detalle => detalle.Aprobado == true && detalle.Acta.FechaFinal >= desde && detalle.Acta.FechaFinal <= hasta)
             .Where(detalle => detalle.PresupuestoItemId != null && ids.Contains(detalle.PresupuestoItemId.Value))
             .Select(detalle => new
             {
@@ -187,7 +187,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
             return new LineaContraPresupuesto(null, item.ConstruccionId, item.Construccion, item.Codigo, eje.Cantidad == 0 ? 0 : eje.Valor / eje.Cantidad, item.Unitario, eje.Cantidad, item.Cantidad, eje.Cantidad);
         }).ToList();
         var sueltos = await _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.PresupuestoItemId == null && obras.Contains(detalle.ConstruccionId))
+            .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId == null && obras.Contains(detalle.ConstruccionId))
             .Where(detalle => detalle.Acta.FechaFinal >= desde && detalle.Acta.FechaFinal <= hasta)
             .Select(detalle => new LineaContraPresupuesto(
                 detalle.NumeroActa,
@@ -252,7 +252,7 @@ public sealed partial class DashboardServicio : IDashboardServicio
         }
 
         var consulta = _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Aprobado && detalle.PresupuestoItemId != null && items.Contains(detalle.PresupuestoItemId.Value))
+            .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId != null && items.Contains(detalle.PresupuestoItemId.Value))
             .Where(detalle => detalle.Acta.FechaFinal <= hasta);
         if (desde is DateOnly inicio)
         {

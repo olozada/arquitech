@@ -12,6 +12,18 @@ import '../../sincronizacion/modelos.dart';
 import '../../core/decimal/dinero.dart';
 import '../../core/errores/mensajes.dart';
 
+List<LineaDetalle> _lineasVisibles(List<LineaDetalle> lineas, bool revisor) {
+  if (!revisor) {
+    return lineas;
+  }
+  final ordenadas = List<LineaDetalle>.of(lineas);
+  ordenadas.sort((izquierda, derecha) {
+    int peso(bool? estado) => estado == null ? 0 : 1;
+    return peso(izquierda.aprobado).compareTo(peso(derecha.aprobado));
+  });
+  return ordenadas;
+}
+
 class DetalleActaPantalla extends ConsumerStatefulWidget {
   const DetalleActaPantalla({required this.numero, super.key});
 
@@ -218,7 +230,7 @@ class DetalleActaLayout extends StatelessWidget {
                   ),
                 ),
               ),
-            for (final linea in acta.lineas)
+            for (final linea in _lineasVisibles(acta.lineas, esRevisor))
               _Linea(
                 linea: linea,
                 actaCerrada: acta.cerrada,
@@ -314,6 +326,16 @@ class _EncabezadoActa extends StatelessWidget {
                         Expanded(child: Text('Total aprobado:', style: total)),
                         const SizedBox(width: 12),
                         Text(dinero(acta.totalAprobado), style: total),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  MergeSemantics(
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('Pendiente:', style: total)),
+                        const SizedBox(width: 12),
+                        Text(dinero(acta.totalPendiente), style: total),
                       ],
                     ),
                   ),
@@ -475,7 +497,7 @@ class _Linea extends StatelessWidget {
                     Text('Aprobar', style: tema.textTheme.bodyLarge),
                     const SizedBox(width: 8),
                     Switch(
-                      value: linea.aprobado,
+                      value: linea.aprobado == true,
                       onChanged: edicionBloqueada
                           ? null
                           : (valor) async {

@@ -106,7 +106,7 @@ public sealed record LineaServidorMovil(
     string Subtotal,
     string Descripcion,
     int TipoUsuarioId,
-    bool Aprobado,
+    bool? Aprobado,
     string RowVersion);
 
 public sealed record ResultadoLineaMovil(
@@ -117,7 +117,8 @@ public sealed record ResultadoLineaMovil(
     string? RowVersion,
     string? Mensaje,
     LineaServidorMovil? LineaServidor,
-    int? RecepcionId = null);
+    int? RecepcionId = null,
+    bool? Aprobado = null);
 
 public sealed record SincronizacionMovilRespuesta(
     IReadOnlyList<ResultadoLineaMovil> Resultados,
