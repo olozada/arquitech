@@ -3,7 +3,8 @@ import { abrirPdf } from '../api/archivos'
 import { mensajeError } from '../api/cliente'
 import { numero, redondear } from '../actas/formato'
 import type { Acta } from '../api/actas'
-import type { LineaFormulario } from '../actas/lineaActa'
+import type { ItemPresupuestoActa, LineaFormulario } from '../actas/lineaActa'
+import { errorItemPresupuesto, obraTieneItems, valoresPresupuesto } from '../actas/itemPresupuesto'
 import type { LineaBorrador } from '../actas/useBorradorActa'
 import { perfilArquitecto } from '../auth/perfiles'
 import type { RegistroCatalogo } from '../catalogos/definiciones'
@@ -39,6 +40,7 @@ export function construirLinea(
   conceptos: RegistroCatalogo[] | undefined,
   unidades: RegistroCatalogo[] | undefined,
   insumos: RegistroCatalogo[] | undefined,
+  itemsPresupuesto?: ItemPresupuestoActa[],
 ): { ok: true; linea: Omit<LineaBorrador, 'clave'> } | { ok: false; error: string } {
   const construccion = buscar(construcciones, Number(formulario.construccionId))
   const concepto = buscar(conceptos, Number(formulario.conceptoId))
@@ -70,6 +72,12 @@ export function construirLinea(
     return { ok: false, error: `Debe indicar ${enumerar(faltantes)}.` }
   }
 
+  const marca = valoresPresupuesto(formulario)
+  const errorPresupuesto = errorItemPresupuesto(obraTieneItems(itemsPresupuesto), formulario)
+  if (errorPresupuesto) {
+    return { ok: false, error: errorPresupuesto }
+  }
+
   return {
     ok: true,
     linea: {
@@ -88,9 +96,11 @@ export function construirLinea(
       precio: redondear(precio, 2),
       descripcion,
       aprobado: null,
-      presupuestoItemId: Number(formulario.presupuestoItemId) > 0 ? Number(formulario.presupuestoItemId) : null,
+      presupuestoItemId: marca.presupuestoItemId,
       justificacionPrecio: formulario.justificacionPrecio.trim() || null,
       superaReferencia: false,
+      noPresupuestado: marca.noPresupuestado,
+      motivoNoPresupuestado: marca.motivoNoPresupuestado,
     },
   }
 }
@@ -162,6 +172,8 @@ export function lineaDesdeServidor(item: ActaGuardada['detalles'][number]): Line
     presupuestoItemId: item.presupuestoItemId ?? null,
     justificacionPrecio: item.justificacionPrecio ?? null,
     superaReferencia: item.superaReferencia === true,
+    noPresupuestado: item.noPresupuestado === true,
+    motivoNoPresupuestado: item.motivoNoPresupuestado ?? null,
   }
 }
 

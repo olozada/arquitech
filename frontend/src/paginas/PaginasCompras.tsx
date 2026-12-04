@@ -8,6 +8,8 @@ import { dinero, fecha } from '../actas/formato'
 import { useCatalogo } from '../actas/useCatalogo'
 import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
+import type { ItemPresupuestoActa } from '../api/actas'
+import { errorItemPresupuesto, lineasConErrorEmision, obraTieneItems } from '../actas/itemPresupuesto'
 import { columnasRecepcion, exigeMotivoPrecio, textoCruce } from '../compras/reglas'
 
 type OrdenResumen = {
@@ -31,6 +33,9 @@ type LineaOrden = {
   motivoPrecio: string | null
   subtotal: number | null
   precioListaCambio: boolean
+  presupuestoItemId: number | null
+  noPresupuestado: boolean
+  motivoNoPresupuestado: string | null
 }
 
 type Orden = {
@@ -56,6 +61,9 @@ type LineaBorrador = {
   precioLista: number | null
   precioPactado: number
   motivoPrecio: string
+  presupuestoItemId: string
+  noPresupuestado: boolean
+  motivoNoPresupuestado: string
 }
 
 export function ListadoOrdenesCompra() {
@@ -125,6 +133,10 @@ export function EditorOrdenCompra() {
   const [cantidad, setCantidad] = useState('1')
   const [precio, setPrecio] = useState('0')
   const [motivo, setMotivo] = useState('')
+  const [itemId, setItemId] = useState('')
+  const [noPresupuestado, setNoPresupuestado] = useState(false)
+  const [motivoNoPresupuestado, setMotivoNoPresupuestado] = useState('')
+  const [erroresLinea, setErroresLinea] = useState<Record<string, string>>({})
   const [precioLista, setPrecioLista] = useState<number | null>(null)
   const [rowVersion, setRowVersion] = useState<string | null>(null)
   const [estado, setEstado] = useState('Borrador')
@@ -132,6 +144,11 @@ export function EditorOrdenCompra() {
     queryKey: ['orden-compra', ordenId],
     enabled: editando,
     queryFn: async () => (await cliente.get<Orden>(`/api/ordenes-compra/${ordenId}`)).data,
+  })
+  const itemsPresupuesto = useQuery({
+    queryKey: ['presupuesto-items-acta', obraId],
+    enabled: obraId > 0,
+    queryFn: async () => (await cliente.get<ItemPresupuestoActa[]>(`/api/presupuestos/items-acta?construccionId=${obraId}`)).data,
   })
   const materiales = useQuery({
     queryKey: ['materiales-oc', proveedorId],
@@ -155,6 +172,9 @@ export function EditorOrdenCompra() {
       precioLista: linea.precioLista,
       precioPactado: linea.precioPactado ?? 0,
       motivoPrecio: linea.motivoPrecio ?? '',
+      presupuestoItemId: linea.presupuestoItemId ? String(linea.presupuestoItemId) : '',
+      noPresupuestado: linea.noPresupuestado,
+      motivoNoPresupuestado: linea.motivoNoPresupuestado ?? '',
     })))
   }, [orden.data])
   const bloqueada = editando && estado !== 'Borrador'
@@ -175,7 +195,13 @@ export function EditorOrdenCompra() {
       precioLista,
       precioPactado: precioNumero,
       motivoPrecio: motivo,
+      presupuestoItemId: noPresupuestado ? '' : itemId,
+      noPresupuestado,
+      motivoNoPresupuestado: noPresupuestado ? motivoNoPresupuestado : '',
     }])
+    setItemId('')
+    setNoPresupuestado(false)
+    setMotivoNoPresupuestado('')
   }
 
   async function guardar() {
@@ -191,6 +217,9 @@ export function EditorOrdenCompra() {
         precioPactado: linea.precioPactado,
         motivoPrecio: linea.motivoPrecio || null,
         descripcion: linea.descripcion,
+        presupuestoItemId: Number(linea.presupuestoItemId) > 0 ? Number(linea.presupuestoItemId) : null,
+        noPresupuestado: Number(linea.presupuestoItemId) > 0 ? false : linea.noPresupuestado,
+        motivoNoPresupuestado: Number(linea.presupuestoItemId) > 0 || !linea.noPresupuestado ? null : linea.motivoNoPresupuestado.trim() || null,
       })),
     }
     try {
@@ -204,11 +233,31 @@ export function EditorOrdenCompra() {
   }
 
   async function accion(ruta: string, motivoAccion?: string) {
+    if (ruta === 'emitir') {
+      const tieneItems = obraTieneItems(itemsPresupuesto.data)
+      const locales = Object.fromEntries(
+        lineas.flatMap((linea) => {
+          const error = errorItemPresupuesto(tieneItems, linea)
+          return error ? [[linea.clave, error]] : []
+        }),
+      )
+      if (Object.keys(locales).length > 0) {
+        setErroresLinea(locales)
+        await Swal.fire({ icon: 'warning', title: 'No se pudo emitir', text: Object.values(locales)[0] })
+        return
+      }
+    }
+
     try {
       await cliente.post(`/api/ordenes-compra/${ordenId}/${ruta}`, motivoAccion == null ? {} : { motivo: motivoAccion })
+      setErroresLinea({})
       await orden.refetch()
     } catch (error) {
-      await Swal.fire({ icon: 'error', title: 'No se pudo completar', text: mensajeError(error) })
+      const texto = mensajeError(error)
+      if (ruta === 'emitir') {
+        setErroresLinea(Object.fromEntries(lineasConErrorEmision(texto, lineas).map((clave) => [clave, texto])))
+      }
+      await Swal.fire({ icon: 'error', title: 'No se pudo completar', text: texto })
     }
   }
 
@@ -226,7 +275,13 @@ export function EditorOrdenCompra() {
         </Col>
         <Col md={4}>
           <Form.Label>Obra</Form.Label>
-          <Form.Select disabled={bloqueada} value={obraId} onChange={(evento) => setObraId(Number(evento.target.value))}>
+          <Form.Select disabled={bloqueada} value={obraId} onChange={(evento) => {
+            setObraId(Number(evento.target.value))
+            setItemId('')
+            setNoPresupuestado(false)
+            setMotivoNoPresupuestado('')
+            setErroresLinea({})
+          }}>
             <option value={0}>Seleccione</option>
             {(obras.data ?? []).map((item) => <option key={item.id} value={item.id}>{String(item.descripcion)}</option>)}
           </Form.Select>
@@ -254,6 +309,30 @@ export function EditorOrdenCompra() {
           <Col md={2}><Form.Control value={precio} onChange={(evento) => setPrecio(evento.target.value)} placeholder="Precio pactado" /></Col>
           <Col md={3}><Form.Control value={motivo} onChange={(evento) => setMotivo(evento.target.value)} placeholder="Motivo si difiere" /></Col>
           <Col md={1}><Button type="button" onClick={agregar}>+</Button></Col>
+          {obraTieneItems(itemsPresupuesto.data) && (
+            <>
+              <Col md={4}>
+                <Form.Select value={noPresupuestado ? '' : itemId} disabled={noPresupuestado} onChange={(evento) => setItemId(evento.target.value)}>
+                  <option value="">Ítem de presupuesto</option>
+                  {(itemsPresupuesto.data ?? []).map((item) => (
+                    <option key={item.id} value={item.id}>{item.codigo} · {item.descripcion}</option>
+                  ))}
+                </Form.Select>
+              </Col>
+              <Col md={3}>
+                <Form.Check id="oc-no-presupuestado" className="mt-2" label="No presupuestado" checked={noPresupuestado} onChange={(evento) => {
+                  setNoPresupuestado(evento.target.checked)
+                  if (evento.target.checked) setItemId('')
+                  else setMotivoNoPresupuestado('')
+                }} />
+              </Col>
+              {noPresupuestado && (
+                <Col md={5}>
+                  <Form.Control value={motivoNoPresupuestado} maxLength={300} placeholder="Motivo (10 a 300)" onChange={(evento) => setMotivoNoPresupuestado(evento.target.value)} />
+                </Col>
+              )}
+            </>
+          )}
         </Row>
       )}
       {lineas.some((linea) => linea.precioLista != null && orden.data?.detalles.some((detalle) => detalle.insumoId === linea.insumoId && detalle.precioListaCambio)) && (
@@ -263,8 +342,12 @@ export function EditorOrdenCompra() {
         <thead><tr><th>Descripción</th><th>Cantidad</th><th>Lista</th><th>Pactado</th><th>Motivo</th></tr></thead>
         <tbody>
           {lineas.map((linea) => (
-            <tr key={linea.clave}>
-              <td>{linea.descripcion}</td>
+            <tr key={linea.clave} className={erroresLinea[linea.clave] ? 'table-warning' : undefined}>
+              <td>
+                {linea.descripcion}
+                {linea.noPresupuestado && <span className="badge text-bg-warning ms-1" title={linea.motivoNoPresupuestado}>No presupuestado</span>}
+                {erroresLinea[linea.clave] && <div className="text-danger">{erroresLinea[linea.clave]}</div>}
+              </td>
               <td>{linea.cantidad}</td>
               <td>{linea.precioLista ?? '—'}</td>
               <td>{linea.precioPactado}</td>

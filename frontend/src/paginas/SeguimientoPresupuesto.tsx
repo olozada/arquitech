@@ -8,6 +8,7 @@ import type { Seguimiento } from '../api/presupuesto'
 import { dinero as formatoDinero } from '../actas/formato'
 import { BloqueRecibidoSinItem, EtiquetaMaterialRecibido } from '../presupuesto/MaterialRecibidoVista'
 import { mostrarRecibidoSinItem, textoMaterialNoSuma, tituloColumnaMaterialRecibido, totalesSeguimiento } from '../presupuesto/materialRecibido'
+import { textoMotivo } from '../actas/itemPresupuesto'
 import { textoAvisoLineasSinReasignar, tituloEjecutadoRetirado, type LineaSinReasignarVisible } from './seguimientoTotales'
 
 function dinero(valor: number) {
@@ -91,14 +92,14 @@ export function SeguimientoPresupuesto() {
       {datos.noPresupuestados.length > 0 && (
         <>
           <h2 className="h5 mt-4">Ejecutado no presupuestado</h2>
-          <Tabla filas={datos.noPresupuestados} />
+          <Tabla filas={datos.noPresupuestados} mostrarMotivo />
         </>
       )}
     </section>
   )
 }
 
-function Tabla({ filas }: { filas: Seguimiento['items'] }) {
+function Tabla({ filas, mostrarMotivo = false }: { filas: Seguimiento['items']; mostrarMotivo?: boolean }) {
   return (
     <div className="catalogo-panel">
       <Table responsive size="sm" className="mb-0">
@@ -123,6 +124,7 @@ function Tabla({ filas }: { filas: Seguimiento['items'] }) {
             <tr key={`${fila.itemId ?? fila.codigo}-${fila.descripcion}`}>
               <td>
                 {fila.codigo} {fila.descripcion}
+                {mostrarMotivo && textoMotivo(fila.motivoNoPresupuestado) && <div>{textoMotivo(fila.motivoNoPresupuestado)}</div>}
                 <div className="progress mt-1" style={{ height: '0.4rem' }}>
                   <div className="progress-bar" style={{ width: `${Math.min(100, fila.avanceFisico * 100)}%`, background: '#1abb9c' }} />
                 </div>

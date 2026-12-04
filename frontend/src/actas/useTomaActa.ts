@@ -119,12 +119,14 @@ export function useTomaActa() {
       descripcion: item.descripcion,
       presupuestoItemId: item.presupuestoItemId ? String(item.presupuestoItemId) : '',
       justificacionPrecio: item.justificacionPrecio ?? '',
+      noPresupuestado: item.noPresupuestado,
+      motivoNoPresupuestado: item.motivoNoPresupuestado ?? '',
     })
     setModalAbierto(true)
   }
 
   function guardarLinea(superaReferencia = false) {
-    const resultadoLinea = construirLinea(linea, construcciones.data, conceptos.data, unidades.data, insumos.data)
+    const resultadoLinea = construirLinea(linea, construcciones.data, conceptos.data, unidades.data, insumos.data, itemsPresupuesto.data)
     if (!resultadoLinea.ok) {
       void avisar(resultadoLinea.error)
       return
@@ -411,6 +413,8 @@ export function useTomaActa() {
         aprobado: item.aprobado,
         presupuestoItemId: item.presupuestoItemId,
         justificacionPrecio: item.justificacionPrecio,
+        noPresupuestado: item.noPresupuestado,
+        motivoNoPresupuestado: item.motivoNoPresupuestado,
       })),
     }
   }
