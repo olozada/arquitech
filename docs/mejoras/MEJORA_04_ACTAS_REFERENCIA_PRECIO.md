@@ -72,6 +72,7 @@ En `ValidadorLineaActa`, si `Referencia` existe y `Precio > Referencia × (1 + U
 
 - El promedio reciente y el histórico de A1 usan solo líneas con `Aprobado == true`. Una pendiente o rechazada no mueve la referencia ni la alerta.
 - `ParaPaqueteAsync` no consulta por línea. Carga una vez los mínimos de lista, los precios de presupuesto de los ítems pedidos y el histórico de los conceptos en la ventana, y calcula en memoria. `MinimoListaAsync` consulta solo el insumo del endpoint.
+- La web compara el umbral con enteros (`BigInt`) para no depender de la coma flotante. El precio va a centavos y la referencia a micro-unidades.
 
 ## Criterios de aceptación
 

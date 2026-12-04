@@ -48,14 +48,21 @@ export function porcentajeSobre(precio: number, referencia: number) {
   return redondear1(((precio - referencia) / referencia) * 100)
 }
 
+const diezMil = 10n ** 4n
+const unMillon = 10n ** 6n
+
 export function superaUmbral(precio: number, referencia: number | null | undefined, umbralPct: number) {
   if (referencia == null || referencia <= 0) {
     return false
   }
 
-  // Precio a 2 decimales; el tope no se redondea. Misma comparación que el servidor y el móvil.
+  // centavos > referencia × (100 + umbral). Referencia en micro-unidades (×10^6) y umbral en diezmilésimas (×10^4).
+  // ×100 en ambos lados deja la misma unidad: centavos × 10^4 × 10^6 × 100 > micro × 100 × (100 × 10^4 + umbral × 10^4).
   const centavos = Math.round(precio * 100)
-  return centavos * 100 > referencia * 100 * (100 + umbralPct)
+  const referenciaMicro = Math.round(referencia * 1e6)
+  const umbralEscalado = Math.round(umbralPct * 1e4)
+  return BigInt(centavos) * diezMil * unMillon * 100n
+    > BigInt(referenciaMicro) * 100n * (100n * diezMil + BigInt(umbralEscalado))
 }
 
 export function origenReferencia(referencia: Pick<ReferenciaPrecio, 'precioPresupuesto' | 'precioPromedioReciente' | 'precioMinimoLista'>): OrigenReferencia | null {

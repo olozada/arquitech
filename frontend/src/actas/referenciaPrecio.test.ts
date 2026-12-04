@@ -36,6 +36,31 @@ describe('referencia de precio', () => {
     expect(superaUmbral(1100.36, 1000.333, 10)).toBe(false)
   })
 
+  it('un precio igual al tope no supera y un centavo arriba sí', () => {
+    expect(superaUmbral(1100.11, 1000.1, 10)).toBe(false)
+    expect(superaUmbral(1100, 1000, 10)).toBe(false)
+    expect(superaUmbral(110.0, 100, 10)).toBe(false)
+    expect(superaUmbral(1100.12, 1000.1, 10)).toBe(true)
+  })
+
+  it('respeta un umbral con decimales', () => {
+    expect(superaUmbral(105.26, 100, 5.25)).toBe(true)
+    expect(superaUmbral(105.25, 100, 5.25)).toBe(false)
+  })
+
+  it('el precio igual al tope redondeado hacia abajo no supera', () => {
+    const umbrales = [0, 5, 10, 12.5]
+    for (let centavos = 1; centavos <= 1_000_000; centavos++) {
+      const referencia = centavos / 100
+      for (const umbral of umbrales) {
+        const precio = topeHaciaAbajo(centavos, umbral)
+        if (superaUmbral(precio, referencia, umbral)) {
+          expect.fail(`referencia ${referencia}, umbral ${umbral}, precio ${precio}`)
+        }
+      }
+    }
+  })
+
   it('elige el origen por el primer campo no nulo', () => {
     expect(origenReferencia(completa)).toBe('presupuesto')
     expect(origenReferencia({ ...completa, precioPresupuesto: null })).toBe('promedio')
@@ -74,3 +99,8 @@ describe('referencia de precio', () => {
     expect(textoAlerta(null)).toBe('Sin justificación')
   })
 })
+
+function topeHaciaAbajo(referenciaCentavos: number, umbralPct: number) {
+  const umbralDecimas = Math.round(umbralPct * 10)
+  return Math.floor((referenciaCentavos * (1000 + umbralDecimas)) / 1000) / 100
+}
