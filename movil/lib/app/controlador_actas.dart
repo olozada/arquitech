@@ -2,13 +2,13 @@ part of 'controlador.dart';
 
 mixin ControladorActas on ControladorBase implements DetalleActaAcciones {
   @override
-  bool puedeAgregarLinea(bool actaCerrada) {
-    return !actaCerrada && usuario != null && !esRevisor();
+  bool puedeAgregarLinea(EtapaActa etapa) {
+    return etapa.permiteEditarLineas && usuario != null && !esRevisor();
   }
 
   @override
-  bool puedeEditarLinea(LineaDetalle linea, bool actaCerrada) {
-    if (actaCerrada || usuario == null) {
+  bool puedeEditarLinea(LineaDetalle linea, EtapaActa etapa) {
+    if (!etapa.permiteEditarLineas || usuario == null) {
       return false;
     }
     final perfil = usuario!.tipoUsuarioId;
@@ -99,7 +99,7 @@ mixin ControladorActas on ControladorBase implements DetalleActaAcciones {
       return;
     }
     final detalle = await detalleActa(numeroActa);
-    if (detalle == null || detalle.cerrada) {
+    if (detalle == null || !detalle.etapa.permiteRevisarLineas) {
       return;
     }
     for (final linea in detalle.lineas) {

@@ -32,6 +32,8 @@ void main() {
 
       final todas = await consultas.listarActas(const FiltroActas());
       expect(todas.map((acta) => acta.numero), [120, 80]);
+      expect(todas.first.etapa.texto, 'Borrador');
+      expect(todas.last.etapa.texto, 'Cerrada');
       expect(todas.first.totalAprobado, Decimal.parse('1500.00'));
       expect(todas.first.arquitecto, 'Ana Arquitecta');
 
@@ -52,6 +54,7 @@ void main() {
       ]);
       expect(detalle.totalAprobado, Decimal.parse('1500.00'));
       expect(detalle.observacion, 'Obra norte');
+      expect(detalle.etapa.texto, 'Borrador');
 
       await base.ejecutar(
         "INSERT INTO outbox (id_operacion, secuencia, tipo, numero_acta, payload_json, creada_en, estado) "

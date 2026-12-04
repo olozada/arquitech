@@ -124,7 +124,7 @@ Future<BaseLocal> baseConEsquema(String ruta) async {
 
 Future<void> sembrar(BaseLocal base) async {
   await base.ejecutar(
-    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '3')",
+    "INSERT INTO meta (clave, valor) VALUES ('version_esquema', '4')",
   );
   await base.ejecutar(
     "INSERT INTO tipos_usuario (id, nombre) VALUES (2, 'Arquitecto'), (3, 'Contratista')",
@@ -153,17 +153,17 @@ Future<void> sembrar(BaseLocal base) async {
   await base.ejecutar('''
 INSERT INTO actas (
   numero_acta, fecha_inicial, fecha_final, arquitecto_id, revisor_id, contratista_id,
-  observacion, cerrada, fecha_registro, row_version
+  observacion, etapa, cerrada, fecha_registro, row_version
 ) VALUES (
-  120, '2026-11-01', '2026-11-30', 1, 1, 1, 'Obra norte', 0, '2026-11-01T00:00:00Z', 'AAAA'
+  120, '2026-11-01', '2026-11-30', 1, 1, 1, 'Obra norte', 1, 0, '2026-11-01T00:00:00Z', 'AAAA'
 )
 ''');
   await base.ejecutar('''
 INSERT INTO actas (
   numero_acta, fecha_inicial, fecha_final, arquitecto_id, revisor_id, contratista_id,
-  cerrada, fecha_registro, row_version
+  etapa, cerrada, fecha_registro, row_version
 ) VALUES (
-  80, '2026-01-01', '2026-01-31', 1, 1, 1, 1, '2026-01-01T00:00:00Z', 'BBBB'
+  80, '2026-01-01', '2026-01-31', 1, 1, 1, 4, 1, '2026-01-01T00:00:00Z', 'BBBB'
 )
 ''');
   await base.ejecutar('''
@@ -216,7 +216,7 @@ class ClienteFalso implements ClienteMovil {
     return PaqueteDescargado(
       archivoGz: archivo,
       sha256: paquete.sha256,
-      esquema: 3,
+      esquema: 4,
       generadoEn: '2026-11-13T15:00:00Z',
     );
   }
@@ -320,9 +320,9 @@ Dependencias dependenciasPrueba({
   required ClienteMovil cliente,
   ConfiguracionApp configuracion = const ConfiguracionApp(
     urlApi: 'http://localhost:5190',
-    versionApp: '1.2.0',
-    buildApp: '3',
-    versionEsquema: 3,
+    versionApp: '1.3.0',
+    buildApp: '4',
+    versionEsquema: 4,
   ),
   AlmacenSeguro? almacen,
   Set<String> comunes = const {},

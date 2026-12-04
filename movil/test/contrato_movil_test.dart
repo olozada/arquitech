@@ -7,12 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 File _contrato(String nombre) {
   final raiz = Directory.current.parent;
   return File(
-    '${raiz.path}${Platform.pathSeparator}contratos${Platform.pathSeparator}movil${Platform.pathSeparator}v3${Platform.pathSeparator}$nombre',
+    '${raiz.path}${Platform.pathSeparator}contratos${Platform.pathSeparator}movil${Platform.pathSeparator}v4${Platform.pathSeparator}$nombre',
   );
 }
 
 void main() {
-  test('respuesta agregar línea v3 declara aprobado nulo', () {
+  test('respuesta agregar línea v4 declara aprobado nulo', () {
     final mapa = jsonDecode(
       _contrato('sincronizar-respuesta-agregar-linea-aplicada.json')
           .readAsStringSync(),
@@ -27,11 +27,11 @@ void main() {
     expect(operacion.aprobado, isNull);
   });
 
-  test('solicitud agregar línea v3 se interpreta sin aprobado', () {
+  test('solicitud agregar línea v4 se interpreta sin aprobado', () {
     final mapa = jsonDecode(
       _contrato('sincronizar-solicitud-agregar-linea.json').readAsStringSync(),
     ) as Map<String, Object?>;
-    expect(mapa['versionEsquema'], 3);
+    expect(mapa['versionEsquema'], 4);
     final operaciones = mapa['operaciones'] as List;
     final operacion = Map<String, Object?>.from(operaciones.single as Map);
     expect(operacion['tipo'], 'AgregarLinea');
@@ -50,7 +50,7 @@ void main() {
     expect(salida.aSolicitud().containsKey('aprobado'), isFalse);
   });
 
-  test('respuesta editar línea v3 declara aprobado nulo', () {
+  test('respuesta editar línea v4 declara aprobado nulo', () {
     final mapa = jsonDecode(
       _contrato('sincronizar-respuesta-editar-linea-aplicada.json')
           .readAsStringSync(),
@@ -63,7 +63,7 @@ void main() {
     expect(ResultadoOperacion.desdeJson(resultado).aprobado, isNull);
   });
 
-  test('solicitud editar línea v3 se interpreta con lineaId', () {
+  test('solicitud editar línea v4 se interpreta con lineaId', () {
     final mapa = jsonDecode(
       _contrato('sincronizar-solicitud-editar-linea.json').readAsStringSync(),
     ) as Map<String, Object?>;

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/aplicacion.dart';
 import '../../app/tema.dart';
+import '../../core/actas/etapa_acta.dart';
 import '../../core/db/consultas.dart';
 import 'detalle_acta_acciones.dart';
 import 'estado_acta.dart';
@@ -143,8 +144,8 @@ class DetalleActaLayout extends StatelessWidget {
     }
 
     final puedeAgregar =
-        acciones.puedeAgregarLinea(acta.cerrada) && !edicionBloqueada;
-    final esRevisor = acciones.esRevisor() && !acta.cerrada;
+        acciones.puedeAgregarLinea(acta.etapa) && !edicionBloqueada;
+    final esRevisor = acciones.esRevisor() && acta.etapa.permiteRevisarLineas;
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -233,7 +234,7 @@ class DetalleActaLayout extends StatelessWidget {
             for (final linea in _lineasVisibles(acta.lineas, esRevisor))
               _Linea(
                 linea: linea,
-                actaCerrada: acta.cerrada,
+                etapa: acta.etapa,
                 acciones: acciones,
                 edicionBloqueada: edicionBloqueada,
                 numeroActa: numero,
@@ -292,7 +293,7 @@ class _EncabezadoActa extends StatelessWidget {
             const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: EtiquetaEstadoActa(cerrada: acta.cerrada),
+              child: EtiquetaEstadoActa(etapa: acta.etapa),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -312,10 +313,10 @@ class _EncabezadoActa extends StatelessWidget {
                   _Dato(etiqueta: 'Contratista:', valor: acta.contratista),
                   if (acta.observacion != null)
                     _Dato(etiqueta: 'Observación:', valor: acta.observacion!),
-                  if (acta.cerrada) ...[
+                  if (!acta.etapa.permiteEditarLineas) ...[
                     const SizedBox(height: 12),
                     Text(
-                      Mensajes.cerrada,
+                      Mensajes.enRevision,
                       style: TextStyle(color: esquema.error),
                     ),
                   ],
@@ -379,7 +380,7 @@ class _Dato extends StatelessWidget {
 class _Linea extends StatelessWidget {
   const _Linea({
     required this.linea,
-    required this.actaCerrada,
+    required this.etapa,
     required this.acciones,
     required this.edicionBloqueada,
     required this.numeroActa,
@@ -387,7 +388,7 @@ class _Linea extends StatelessWidget {
   });
 
   final LineaDetalle linea;
-  final bool actaCerrada;
+  final EtapaActa etapa;
   final DetalleActaAcciones acciones;
   final bool edicionBloqueada;
   final int numeroActa;
@@ -417,8 +418,8 @@ class _Linea extends StatelessWidget {
     final sinSincronizar = linea.estadoLocal != 'sincronizado';
     final sinDescripcion = linea.descripcion.trim().isEmpty;
     final puedeEditar =
-        acciones.puedeEditarLinea(linea, actaCerrada) && !edicionBloqueada;
-    final esRevisor = acciones.esRevisor() && !actaCerrada;
+        acciones.puedeEditarLinea(linea, etapa) && !edicionBloqueada;
+    final esRevisor = acciones.esRevisor() && etapa.permiteRevisarLineas;
 
     final tarjeta = Card(
       child: Padding(

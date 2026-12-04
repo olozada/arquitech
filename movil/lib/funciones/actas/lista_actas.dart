@@ -504,7 +504,7 @@ class _TarjetaActa extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        EtiquetaEstadoActa(cerrada: acta.cerrada),
+                        EtiquetaEstadoActa(etapa: acta.etapa),
                       ],
                     ),
                     const SizedBox(height: 6),

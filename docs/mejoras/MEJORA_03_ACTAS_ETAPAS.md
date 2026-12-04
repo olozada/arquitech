@@ -93,6 +93,7 @@ Seguir la skill `nuevo-endpoint`. `ActaDto` agrega `Etapa` y `ComentarioDevoluci
 - [x] El tablero cuenta actas Revisada sin cerrar. Prueba: `DashboardServicioTests.ActasRevisadasSinCerrar_AparecenEnElTablero`.
 - [x] El paquete v4 trae `etapa`. Prueba: `PaqueteMovilTests.Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos` y `ContratoMovilTests.La_solicitud_agregar_linea_v4_declara_el_esquema_nuevo`.
 - [x] Pantallas web: chip y filtro de etapa, botones por perfil, aviso de pendientes, banner de devolución y tarjeta del tablero. Prueba: `frontend/src/actas/etapaActa.test.ts`. Flujo e2e: `recorrido.spec.ts` («el contratista envía, el revisor termina y el administrador cierra»).
+- [x] App móvil: esquema v4, insignia de etapa, sin editar fuera de Borrador, revisor solo en En revisión, rechazo de cola en Pendientes. Pruebas: `detalle_acta_test` (botones según etapa y perfil), `sincronizador_movil_test.rechazo por etapa fuera de Borrador queda en Pendientes`, `contrato_movil_test` (fixtures `contratos/movil/v4`), `importador_test`.
 - [ ] Operaciones móviles de enviar, devolver y terminar. Fuera de esta entrega.
 - [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend` (384 pruebas).
 

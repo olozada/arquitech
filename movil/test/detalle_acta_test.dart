@@ -1,4 +1,5 @@
 import 'package:arquitectos_movil/app/tema.dart';
+import 'package:arquitectos_movil/core/actas/etapa_acta.dart';
 import 'package:arquitectos_movil/core/db/consultas.dart';
 import 'package:arquitectos_movil/core/errores/mensajes.dart';
 import 'package:arquitectos_movil/funciones/actas/detalle_acta.dart';
@@ -22,29 +23,36 @@ final _lineaEjemplo = LineaDetalle(
   estadoLocal: 'sincronizado',
 );
 
-final _detalleCerrada = DetalleActa(
-  numero: 120,
-  fechaInicial: '2026-11-01',
-  fechaFinal: '2026-11-30',
-  arquitecto: 'Ana Arquitecta',
-  revisor: 'Rosa Revisor',
-  contratista: 'Carlos Contratista',
-  observacion: 'Obra norte',
-  cerrada: true,
-  totalAprobado: Decimal.parse('1500'),
-  totalPendiente: Decimal.zero,
-  lineas: [_lineaEjemplo],
-);
+DetalleActa _detalle({
+  EtapaActa etapa = EtapaActa.borrador,
+  List<LineaDetalle>? lineas,
+  Decimal? totalAprobado,
+  Decimal? totalPendiente,
+}) {
+  return DetalleActa(
+    numero: 120,
+    fechaInicial: '2026-11-01',
+    fechaFinal: '2026-11-30',
+    arquitecto: 'Ana Arquitecta',
+    revisor: 'Rosa Revisor',
+    contratista: 'Carlos Contratista',
+    observacion: 'Obra norte',
+    etapa: etapa,
+    totalAprobado: totalAprobado ?? Decimal.parse('1500'),
+    totalPendiente: totalPendiente ?? Decimal.zero,
+    lineas: lineas ?? [_lineaEjemplo],
+  );
+}
 
 class _SinAcciones implements DetalleActaAcciones {
   @override
   bool esRevisor() => false;
 
   @override
-  bool puedeAgregarLinea(bool actaCerrada) => false;
+  bool puedeAgregarLinea(EtapaActa etapa) => false;
 
   @override
-  bool puedeEditarLinea(LineaDetalle linea, bool actaCerrada) => false;
+  bool puedeEditarLinea(LineaDetalle linea, EtapaActa etapa) => false;
 
   @override
   Future<void> aprobarTodasLineas(int numeroActa) async {}
@@ -67,18 +75,67 @@ void main() {
         home: DetalleActaLayout(
           numero: 120,
           acciones: _SinAcciones(),
-          detalle: _detalleCerrada,
+          detalle: _detalle(etapa: EtapaActa.cerrada),
         ),
       ),
     );
 
     expect(find.text('Excavación manual'), findsOneWidget);
     expect(find.text('Cimentación'), findsOneWidget);
-    expect(find.textContaining('cerrada'), findsOneWidget);
+    expect(find.text('Cerrada'), findsOneWidget);
+    expect(find.text(Mensajes.enRevision), findsOneWidget);
     expect(find.text('Agregar línea'), findsNothing);
     expect(find.text('Editar'), findsNothing);
     expect(find.text('Eliminar'), findsNothing);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('fuera de Borrador oculta agregar, editar y eliminar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _ArquitectoEdita(),
+          detalle: _detalle(etapa: EtapaActa.enRevision),
+        ),
+      ),
+    );
+    expect(find.text('En revisión'), findsOneWidget);
+    expect(find.text(Mensajes.enRevision), findsOneWidget);
+    expect(find.text('Agregar línea'), findsNothing);
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Eliminar'), findsNothing);
+  });
+
+  testWidgets('el revisor solo ve Aprobar/Rechazar en En revisión', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _Revisor(),
+          detalle: _detalle(etapa: EtapaActa.borrador),
+        ),
+      ),
+    );
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text('Aprobar todas'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DetalleActaLayout(
+          numero: 120,
+          acciones: _Revisor(),
+          detalle: _detalle(etapa: EtapaActa.enRevision),
+        ),
+      ),
+    );
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.text('Aprobar todas'), findsOneWidget);
+    expect(find.text('Agregar línea'), findsNothing);
   });
 
   testWidgets('línea propia sin descripción y sin sincronizar', (tester) async {
@@ -101,18 +158,9 @@ void main() {
         home: DetalleActaLayout(
           numero: 120,
           acciones: _ArquitectoEdita(),
-          detalle: DetalleActa(
-            numero: 120,
-            fechaInicial: '2026-11-01',
-            fechaFinal: '2026-11-30',
-            arquitecto: 'Ana Arquitecta',
-            revisor: 'Rosa Revisor',
-            contratista: 'Carlos Contratista',
-            observacion: null,
-            cerrada: false,
-            totalAprobado: Decimal.parse('157500'),
-            totalPendiente: Decimal.zero,
+          detalle: _detalle(
             lineas: [nueva],
+            totalAprobado: Decimal.parse('157500'),
           ),
         ),
       ),
@@ -125,6 +173,7 @@ void main() {
     expect(find.text('Agregar línea'), findsOneWidget);
     expect(find.text('Editar'), findsOneWidget);
     expect(find.text('Eliminar'), findsOneWidget);
+    expect(find.text('Borrador'), findsOneWidget);
   });
 
   testWidgets('revisor: el interruptor se anuncia como «Aprobar»', (
@@ -136,19 +185,7 @@ void main() {
         home: DetalleActaLayout(
           numero: 120,
           acciones: _Revisor(),
-          detalle: DetalleActa(
-            numero: 120,
-            fechaInicial: '2026-11-01',
-            fechaFinal: '2026-11-30',
-            arquitecto: 'Ana Arquitecta',
-            revisor: 'Rosa Revisor',
-            contratista: 'Carlos Contratista',
-            observacion: null,
-            cerrada: false,
-            totalAprobado: Decimal.parse('1500'),
-            totalPendiente: Decimal.zero,
-            lineas: [_lineaEjemplo],
-          ),
+          detalle: _detalle(etapa: EtapaActa.enRevision),
         ),
       ),
     );
@@ -191,18 +228,11 @@ void main() {
         home: DetalleActaLayout(
           numero: 88,
           acciones: _Revisor(),
-          detalle: DetalleActa(
-            numero: 88,
-            fechaInicial: '2026-12-01',
-            fechaFinal: '2026-12-31',
-            arquitecto: 'Ana Arquitecta',
-            revisor: 'Rosa Revisor',
-            contratista: 'Carlos Contratista',
-            observacion: null,
-            cerrada: false,
+          detalle: _detalle(
+            etapa: EtapaActa.enRevision,
+            lineas: [pendiente],
             totalAprobado: Decimal.zero,
             totalPendiente: Decimal.parse('200'),
-            lineas: [pendiente],
           ),
         ),
       ),
@@ -250,7 +280,7 @@ void main() {
                 revisor: 'Laura Gómez',
                 contratista: 'Constructora Alfa y Asociados S. A. S.',
                 observacion: 'Obra norte',
-                cerrada: false,
+                etapa: EtapaActa.enRevision,
                 totalAprobado: Decimal.parse('45400000'),
                 totalPendiente: Decimal.zero,
                 lineas: [_lineaEjemplo, rechazada],
@@ -260,9 +290,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('PDF'), findsOneWidget);
-        expect(find.text('ABIERTA'), findsOneWidget);
-        // La segunda línea puede quedar fuera de la pantalla: se baja hasta
-        // ella para que se construya y se mida.
+        expect(find.text('En revisión'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text('Rechazada'),
           200,
@@ -310,24 +338,23 @@ class _Revisor extends _SinAcciones {
   bool esRevisor() => true;
 }
 
-/// Revisor que además puede editar todas las líneas: muestra a la vez el
-/// interruptor y los botones Editar/Eliminar, el caso más cargado.
 class _RevisorEdita extends _SinAcciones {
   @override
   bool esRevisor() => true;
 
   @override
-  bool puedeAgregarLinea(bool actaCerrada) => !actaCerrada;
+  bool puedeAgregarLinea(EtapaActa etapa) => etapa.permiteEditarLineas;
 
   @override
-  bool puedeEditarLinea(LineaDetalle linea, bool actaCerrada) => !actaCerrada;
+  bool puedeEditarLinea(LineaDetalle linea, EtapaActa etapa) =>
+      etapa.permiteEditarLineas;
 }
 
 class _ArquitectoEdita extends _SinAcciones {
   @override
-  bool puedeAgregarLinea(bool actaCerrada) => !actaCerrada;
+  bool puedeAgregarLinea(EtapaActa etapa) => etapa.permiteEditarLineas;
 
   @override
-  bool puedeEditarLinea(LineaDetalle linea, bool actaCerrada) =>
-      !actaCerrada && linea.tipoUsuarioId == 2;
+  bool puedeEditarLinea(LineaDetalle linea, EtapaActa etapa) =>
+      etapa.permiteEditarLineas && linea.tipoUsuarioId == 2;
 }
