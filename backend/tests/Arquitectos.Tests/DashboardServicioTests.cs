@@ -229,6 +229,84 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task A10_RespetaFiltroDeObraYFechas()
+    {
+        var catalogos = await SembrarAsync();
+        var cemento = new Insumo { Descripcion = "Cemento", Tipo = TipoInsumo.Material, FechaPrecio = DateTime.UtcNow };
+        var proveedor = new Proveedor { Nombre = "Ferretería" };
+        var tipoId = await _context.Set<TipoUsuario>().Select(tipo => tipo.Id).FirstAsync();
+        var usuario = new Usuario
+        {
+            NombreUsuario = "admin-tablero",
+            Nombre = "Admin",
+            PasswordHash = "x",
+            TipoUsuarioId = tipoId
+        };
+        _context.AddRange(cemento, proveedor, usuario);
+        await _context.SaveChangesAsync();
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 100m, 2, insumoId: cemento.Id);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 50m, 1, catalogos.OtraConstruccionId, insumoId: cemento.Id);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 20), 500m, 1, insumoId: cemento.Id);
+        await RecepcionAsync(catalogos.ConstruccionId, cemento.Id, proveedor.Id, usuario.Id, 4, 20, new DateOnly(2026, 3, 10));
+        await RecepcionAsync(catalogos.OtraConstruccionId, cemento.Id, proveedor.Id, usuario.Id, 1, 30, new DateOnly(2026, 3, 10));
+        await RecepcionAsync(catalogos.ConstruccionId, cemento.Id, proveedor.Id, usuario.Id, 9, 100, new DateOnly(2026, 1, 15));
+
+        var marzoObra = await _servicio.AlertasAsync(FiltroMarzo() with { ConstruccionId = catalogos.ConstruccionId }, "A10", null, 1, CancellationToken.None);
+        var marzoOtra = await _servicio.AlertasAsync(FiltroMarzo() with { ConstruccionId = catalogos.OtraConstruccionId }, "A10", null, 1, CancellationToken.None);
+        var enero = await _servicio.AlertasAsync(new FiltroDashboard { Desde = new DateOnly(2026, 1, 1), Hasta = new DateOnly(2026, 1, 31) }, "A10", null, 1, CancellationToken.None);
+
+        var deLaObra = Assert.Single(marzoObra.Alertas);
+        Assert.Equal(80m, deLaObra.Impacto);
+        Assert.Contains("Cemento", deLaObra.Detalle);
+        Assert.Equal(30m, Assert.Single(marzoOtra.Alertas).Impacto);
+        var deEnero = Assert.Single(enero.Alertas);
+        Assert.Equal(catalogos.ConstruccionId, deEnero.ConstruccionId);
+        Assert.Equal(500m, deEnero.Impacto);
+    }
+
+    private async Task RecepcionAsync(int obraId, int insumoId, int proveedorId, int usuarioId, decimal cantidad, decimal precio, DateOnly fecha)
+    {
+        _context.OrdenesCompra.Add(new OrdenCompra
+        {
+            Numero = await _context.OrdenesCompra.CountAsync() + 1,
+            ProveedorId = proveedorId,
+            ConstruccionId = obraId,
+            Fecha = fecha,
+            Estado = EstadoOrdenCompra.Recibida,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new OrdenCompraDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = insumoId,
+                    Cantidad = 1,
+                    PrecioPactado = precio,
+                    Descripcion = "Cemento",
+                    Subtotal = precio
+                }
+            ],
+            Recepciones =
+            [
+                new Recepcion
+                {
+                    TipoSoporte = TipoSoporteRecepcion.Remision,
+                    NumeroSoporte = "R-" + obraId + fecha.DayNumber,
+                    FechaSoporte = fecha,
+                    UsuarioId = usuarioId,
+                    FechaRegistro = DateTime.UtcNow,
+                    Detalles = [new RecepcionDetalle { InsumoId = insumoId, CantidadConforme = cantidad }]
+                }
+            ]
+        });
+        await _context.SaveChangesAsync();
+        var detalle = await _context.Set<OrdenCompraDetalle>().OrderByDescending(fila => fila.Id).FirstAsync();
+        var recepcion = await _context.Set<RecepcionDetalle>().OrderByDescending(fila => fila.Id).FirstAsync();
+        recepcion.OrdenCompraDetalleId = detalle.Id;
+        await _context.SaveChangesAsync();
+    }
+
+    [Fact]
     public void Rechaza_un_rango_invertido()
     {
         var validador = new FiltroDashboardValidador();

@@ -82,7 +82,8 @@ public sealed partial class DashboardServicio : IDashboardServicio
             .Concat(ReglasAlertas.DoblesCobros(lineas))
             .Concat(ReglasAlertas.ObrasSinActividad(obras, hoy, _opciones))
             .Concat(ReglasAlertas.ActasTardias(actas, _opciones))
-            .Concat(await AlertasPresupuestoAsync(filtro, desde, hasta, cancellationToken));
+            .Concat(await AlertasPresupuestoAsync(filtro, desde, hasta, cancellationToken))
+            .Concat(await DobleCobroMaterialAsync(filtro, desde, hasta, cancellationToken));
 
         return ReglasAlertas.Ordenar(alertas).Take(_opciones.MaxAlertas).ToList();
     }
@@ -136,6 +137,75 @@ public sealed partial class DashboardServicio : IDashboardServicio
             .ToList();
     }
 
+
+    private async Task<IReadOnlyList<AlertaDto>> DobleCobroMaterialAsync(
+        FiltroDashboard filtro,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken cancellationToken)
+    {
+        var actas = _context.ActaDetalles.AsNoTracking()
+            .Where(detalle => detalle.Aprobado == true
+                && detalle.InsumoId != null
+                && detalle.Insumo!.Tipo == TipoInsumo.Material
+                && detalle.Acta.FechaInicial <= hasta
+                && detalle.Acta.FechaFinal >= desde);
+        actas = FiltrarActa(actas, filtro);
+        var cobros = await actas
+            .Select(detalle => new CobroMaterial(
+                detalle.ConstruccionId,
+                detalle.Construccion.Descripcion,
+                detalle.InsumoId!.Value,
+                detalle.Insumo!.Descripcion,
+                detalle.Subtotal,
+                true,
+                true))
+            .ToListAsync(cancellationToken);
+
+        var compras = _context.Set<RecepcionDetalle>().AsNoTracking()
+            .Where(detalle => detalle.OrdenCompraDetalleId != null
+                && detalle.OrdenCompraDetalle!.Insumo.Tipo == TipoInsumo.Material
+                && detalle.OrdenCompraDetalle.OrdenCompra.Estado != EstadoOrdenCompra.Anulada
+                && detalle.Recepcion.FechaSoporte >= desde
+                && detalle.Recepcion.FechaSoporte <= hasta);
+        if (filtro.ConstruccionId is > 0)
+        {
+            compras = compras.Where(detalle => detalle.OrdenCompraDetalle!.ConstruccionId == filtro.ConstruccionId);
+        }
+
+        var recibidas = await compras
+            .Select(detalle => new RecepcionConforme(
+                detalle.OrdenCompraDetalle!.ConstruccionId,
+                detalle.OrdenCompraDetalle.InsumoId,
+                detalle.CantidadConforme * detalle.OrdenCompraDetalle.PrecioPactado))
+            .ToListAsync(cancellationToken);
+        return ReglasAlertas.DobleCobroMaterial(cobros, recibidas);
+    }
+
+    private static IQueryable<ActaDetalle> FiltrarActa(IQueryable<ActaDetalle> consulta, FiltroDashboard filtro)
+    {
+        if (filtro.ConstruccionId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.ConstruccionId == filtro.ConstruccionId);
+        }
+
+        if (filtro.ContratistaId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.ContratistaId == filtro.ContratistaId);
+        }
+
+        if (filtro.ArquitectoId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.ArquitectoId == filtro.ArquitectoId);
+        }
+
+        if (filtro.RevisorId is > 0)
+        {
+            consulta = consulta.Where(detalle => detalle.Acta.RevisorId == filtro.RevisorId);
+        }
+
+        return AplicarEstado(consulta, filtro);
+    }
 
     private async Task<IReadOnlyList<AlertaDto>> AlertasPresupuestoAsync(
         FiltroDashboard filtro,

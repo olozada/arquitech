@@ -113,7 +113,7 @@ test('la operación de recepción se serializa igual que el contrato', () {
 
 ## C3 – Paquete móvil
 
-**Ya existe:** prueba de que `esquema_movil_v4.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema` valen 4. `actas.etapa` es NOT NULL. `acta_detalles.aprobado` admite NULL. `acta_detalles.justificacion_precio` es opcional. `referencias_precio` trae la referencia calculada por `IReferenciaPrecioServicio` para los perfiles operativos; el paquete del Almacenista deja la tabla vacía.
+**Ya existe:** prueba de que `esquema_movil_v4.sql` embebido y el de `movil/assets/` son iguales; `user_version` y `meta.version_esquema` valen 4. `seguimiento_json` puede traer `materialRecibido` (por ítem y en el total) y `recibidoSinItem`. Son opcionales: un JSON viejo se lee con total 0 y lista vacía. El fixture es `contratos/movil/v4/seguimiento-presupuesto.json`. No cambia el esquema SQLite ni `VersionMinimaApp` (sigue 1.3.0). `movil/lib` todavía no muestra esos campos. `actas.etapa` es NOT NULL. `acta_detalles.aprobado` admite NULL. `acta_detalles.justificacion_precio` es opcional. `referencias_precio` trae la referencia calculada por `IReferenciaPrecioServicio` para los perfiles operativos; el paquete del Almacenista deja la tabla vacía.
 
 **Agregar** a `PaqueteMovilTests`:
 

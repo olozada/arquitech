@@ -75,11 +75,41 @@ public sealed partial class PresupuestoServicio
             porItem[grupo.Key] = (actual.Cantidad + grupo.Sum(linea => linea.Cantidad), actual.Valor + grupo.Sum(linea => linea.Subtotal));
         }
 
+        var recibidoPorItem = new Dictionary<int, decimal>();
+        var sueltosRecepcion = new List<(int? ItemId, string Codigo, string Descripcion, string Unidad, decimal Valor)>();
+        if (presupuesto.ConstruccionId is int obraId)
+        {
+            var filasRecepcion = await _context.Set<RecepcionDetalle>().AsNoTracking()
+                .Where(detalle => detalle.OrdenCompraDetalleId != null
+                    && detalle.OrdenCompraDetalle!.ConstruccionId == obraId
+                    && detalle.OrdenCompraDetalle.OrdenCompra.Estado != EstadoOrdenCompra.Anulada)
+                .Select(detalle => new
+                {
+                    detalle.OrdenCompraDetalle!.PresupuestoItemId,
+                    Valor = detalle.CantidadConforme * detalle.OrdenCompraDetalle.PrecioPactado,
+                    Codigo = detalle.OrdenCompraDetalle.PresupuestoItem != null ? detalle.OrdenCompraDetalle.PresupuestoItem.Codigo : "",
+                    Descripcion = detalle.OrdenCompraDetalle.Descripcion,
+                    Unidad = detalle.OrdenCompraDetalle.PresupuestoItem != null ? detalle.OrdenCompraDetalle.PresupuestoItem.Unidad : ""
+                })
+                .ToListAsync(cancellationToken);
+            foreach (var fila in filasRecepcion)
+            {
+                var destino = DestinoRecibido(fila.PresupuestoItemId, idsActuales, mapa);
+                if (destino is int itemId)
+                {
+                    recibidoPorItem[itemId] = recibidoPorItem.GetValueOrDefault(itemId) + fila.Valor;
+                    continue;
+                }
+
+                sueltosRecepcion.Add((fila.PresupuestoItemId, fila.Codigo, fila.Descripcion, fila.Unidad, fila.Valor));
+            }
+        }
+
         var filas = new List<SeguimientoFilaDto>();
         var capitulos = new List<SeguimientoFilaDto>();
         foreach (var capitulo in presupuesto.Capitulos.OrderBy(item => item.Orden))
         {
-            decimal cantidadPres = 0, cantidadEje = 0, valorPres = 0, valorEje = 0, proyeccion = 0;
+            decimal cantidadPres = 0, cantidadEje = 0, valorPres = 0, valorEje = 0, proyeccion = 0, material = 0;
             foreach (var item in capitulo.Items.OrderBy(fila => fila.Orden))
             {
                 var eje = porItem.GetValueOrDefault(item.Id);
@@ -88,12 +118,14 @@ public sealed partial class PresupuestoServicio
                     item.ValorMaterialUnitario + item.ValorManoObraUnitario,
                     eje.Cantidad,
                     eje.Valor);
-                filas.Add(Fila(item.Id, capitulo.Id, capitulo.Nombre, item.Codigo, item.Descripcion, item.Unidad, seguimiento));
+                var materialItem = recibidoPorItem.GetValueOrDefault(item.Id);
+                filas.Add(Fila(item.Id, capitulo.Id, capitulo.Nombre, item.Codigo, item.Descripcion, item.Unidad, seguimiento, materialItem));
                 cantidadPres += seguimiento.CantidadPresupuestada;
                 cantidadEje += seguimiento.CantidadEjecutada;
                 valorPres += seguimiento.ValorPresupuestado;
                 valorEje += seguimiento.ValorEjecutado;
                 proyeccion += seguimiento.ProyeccionCierre;
+                material += materialItem;
             }
 
             capitulos.Add(new SeguimientoFilaDto(
@@ -112,7 +144,8 @@ public sealed partial class PresupuestoServicio
                 valorPres - valorEje,
                 0,
                 cantidadEje == 0 ? 0 : valorEje / cantidadEje,
-                proyeccion));
+                proyeccion,
+                material));
         }
 
         var sueltos = await _context.ActaDetalles.AsNoTracking()
@@ -163,6 +196,27 @@ public sealed partial class PresupuestoServicio
             0,
             linea.Precio,
             linea.Subtotal)).ToList();
+        var recibidoSinItem = sueltosRecepcion
+            .GroupBy(fila => (fila.ItemId, fila.Codigo, fila.Descripcion, fila.Unidad))
+            .Select(grupo => new SeguimientoFilaDto(
+                grupo.Key.ItemId,
+                null,
+                "Recibido sin ítem",
+                grupo.Key.Codigo,
+                grupo.Key.Descripcion,
+                grupo.Key.Unidad,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                grupo.Sum(fila => fila.Valor)))
+            .ToList();
 
         var meses = ejecutado
             .Select(linea => (linea.FechaFinal.Year, linea.FechaFinal.Month, linea.Subtotal))
@@ -192,7 +246,26 @@ public sealed partial class PresupuestoServicio
             filas,
             noPresupuestados,
             puntos,
-            retirados));
+            retirados)
+        {
+            MaterialRecibido = filas.Sum(fila => fila.MaterialRecibido) + recibidoSinItem.Sum(fila => fila.MaterialRecibido),
+            RecibidoSinItem = recibidoSinItem
+        });
+    }
+
+    private static int? DestinoRecibido(int? origen, IReadOnlyCollection<int> idsActuales, IReadOnlyDictionary<int, int> mapa)
+    {
+        if (origen is not int itemId)
+        {
+            return null;
+        }
+
+        if (idsActuales.Contains(itemId))
+        {
+            return itemId;
+        }
+
+        return mapa.TryGetValue(itemId, out var destino) && idsActuales.Contains(destino) ? destino : null;
     }
 
     public async Task<ResultadoOperacion<IReadOnlyList<LineaSinReasignarDto>>> LineasSinReasignarAsync(int id, int usuarioId, CancellationToken cancellationToken)
@@ -218,7 +291,7 @@ public sealed partial class PresupuestoServicio
     }
 
 
-    private static SeguimientoFilaDto Fila(int id, int capituloId, string capitulo, string codigo, string descripcion, string unidad, SeguimientoCalculado seguimiento) =>
+    private static SeguimientoFilaDto Fila(int id, int capituloId, string capitulo, string codigo, string descripcion, string unidad, SeguimientoCalculado seguimiento, decimal materialRecibido) =>
         new(
             id,
             capituloId,
@@ -235,7 +308,8 @@ public sealed partial class PresupuestoServicio
             seguimiento.Saldo,
             seguimiento.PrecioPresupuestado,
             seguimiento.PrecioActas,
-            seguimiento.ProyeccionCierre);
+            seguimiento.ProyeccionCierre,
+            materialRecibido);
 
     private async Task<Dictionary<int, decimal>> EjecutadoPorItemAsync(IReadOnlyCollection<int> items, CancellationToken cancellationToken)
     {

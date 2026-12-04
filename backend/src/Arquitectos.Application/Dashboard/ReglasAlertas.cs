@@ -1,3 +1,4 @@
+using System.Globalization;
 using Arquitectos.Application.Dashboard;
 
 namespace Arquitectos.Application.Dashboard;
@@ -233,6 +234,41 @@ public static class ReglasAlertas
             linea.ConstruccionId,
             linea.Construccion,
             linea.PrecioActa * linea.CantidadActa)).ToList();
+
+    public static IReadOnlyList<AlertaDto> DobleCobroMaterial(
+        IReadOnlyList<CobroMaterial> actas,
+        IReadOnlyList<RecepcionConforme> compras)
+    {
+        var porActa = actas
+            .Where(linea => linea.Aprobada && linea.EsMaterial)
+            .GroupBy(linea => (linea.ConstruccionId, linea.InsumoId))
+            .ToDictionary(grupo => grupo.Key, grupo => (Nombre: grupo.First().Insumo, Obra: grupo.First().Construccion, Suma: grupo.Sum(linea => linea.Subtotal)));
+        var porCompra = compras
+            .GroupBy(linea => (linea.ConstruccionId, linea.InsumoId))
+            .ToDictionary(grupo => grupo.Key, grupo => grupo.Sum(linea => linea.Valor));
+        var alertas = new List<AlertaDto>();
+        foreach (var (clave, acta) in porActa)
+        {
+            if (acta.Suma == 0 || !porCompra.TryGetValue(clave, out var recibido) || recibido == 0)
+            {
+                continue;
+            }
+
+            alertas.Add(new AlertaDto(
+                "A10",
+                "Media",
+                $"Posible doble cobro de material: {acta.Nombre}",
+                $"El material {acta.Nombre} en {acta.Obra} se cobró en actas (${Dinero(acta.Suma)}) y también se recibió por compras (${Dinero(recibido)}). Revise si se pagó dos veces.",
+                null,
+                clave.ConstruccionId,
+                acta.Obra,
+                Math.Min(acta.Suma, recibido)));
+        }
+
+        return alertas;
+    }
+
+    private static string Dinero(decimal valor) => valor.ToString("0.##", CultureInfo.InvariantCulture);
 
     public static IReadOnlyList<AlertaDto> Ordenar(IEnumerable<AlertaDto> alertas) =>
         alertas

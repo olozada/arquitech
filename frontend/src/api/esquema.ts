@@ -8913,6 +8913,9 @@ export interface components {
             noPresupuestados: components["schemas"]["SeguimientoFilaDto"][];
             acumuladoMensual: components["schemas"]["PuntoEjecucionDto"][];
             retirados: components["schemas"]["SeguimientoFilaDto"][];
+            /** Format: double */
+            materialRecibido: number;
+            recibidoSinItem: components["schemas"]["SeguimientoFilaDto"][];
         };
         SeguimientoFilaDto: {
             /** Format: int32 */
@@ -8943,6 +8946,8 @@ export interface components {
             precioActas: number;
             /** Format: double */
             proyeccionCierre: number;
+            /** Format: double */
+            materialRecibido: number;
         };
         SeriePrecioPricing: {
             enterprise?: string | null;

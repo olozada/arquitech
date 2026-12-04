@@ -152,3 +152,51 @@ public sealed class ReglasAlertasTests
             precio,
             precio * cantidad);
 }
+
+public sealed class ReglasAlertasMaterialTests
+{
+    [Fact]
+    public void A10_ActaYCompraDelMismoInsumoYObra_Alerta()
+    {
+        var alerta = Assert.Single(ReglasAlertas.DobleCobroMaterial(
+            [Cobro(1, 7, 200m)],
+            [new RecepcionConforme(1, 7, 80m)]));
+
+        Assert.Equal("A10", alerta.Tipo);
+        Assert.Equal("Media", alerta.Severidad);
+        Assert.Equal(80m, alerta.Impacto);
+        Assert.Equal(
+            "El material Cemento en Obra uno se cobró en actas ($200) y también se recibió por compras ($80). Revise si se pagó dos veces.",
+            alerta.Detalle);
+    }
+
+    [Fact]
+    public void A10_SoloActa_NoAlerta()
+    {
+        Assert.Empty(ReglasAlertas.DobleCobroMaterial([Cobro(1, 7, 200m)], []));
+    }
+
+    [Fact]
+    public void A10_SoloCompra_NoAlerta()
+    {
+        Assert.Empty(ReglasAlertas.DobleCobroMaterial([], [new RecepcionConforme(1, 7, 80m)]));
+    }
+
+    [Fact]
+    public void A10_LineaRechazada_NoCuenta()
+    {
+        var rechazada = Cobro(1, 7, 200m) with { Aprobada = false };
+        var otraObra = Cobro(2, 7, 50m);
+        var manoObra = Cobro(1, 8, 90m) with { EsMaterial = false };
+
+        Assert.Empty(ReglasAlertas.DobleCobroMaterial(
+            [rechazada, manoObra],
+            [new RecepcionConforme(1, 7, 80m), new RecepcionConforme(1, 8, 90m)]));
+        Assert.Empty(ReglasAlertas.DobleCobroMaterial(
+            [otraObra],
+            [new RecepcionConforme(1, 7, 80m)]));
+    }
+
+    private static CobroMaterial Cobro(int obraId, int insumoId, decimal subtotal) =>
+        new(obraId, obraId == 1 ? "Obra uno" : "Obra dos", insumoId, insumoId == 7 ? "Cemento" : "Oficial", subtotal, true, true);
+}

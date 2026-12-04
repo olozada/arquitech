@@ -1,62 +1,92 @@
-# Mejora 06 – Regla única de costo de materiales
+# Mejora 06 – Costo de obra por actas, con compras informativas
 
-> Documento para **Cursor**. **No implementar hasta que la sección "Decisiones abiertas" tenga respuesta.** Requiere la Mejora 01 (solo líneas aprobadas cuentan).
-> Leer `Infrastructure/Presupuestos/SeguimientoPresupuesto.cs`, `Infrastructure/Dashboard/MetricasDashboard.cs`, `docs/MODULO_COMPRAS.md §8`.
-> Objetivo: que el costo real de una obra salga de una sola regla, sin contar el material dos veces ni dejarlo por fuera.
+> Documento para **Cursor**. Requiere MEJORA_01 (solo líneas aprobadas cuentan) y MEJORA_08 (seguimiento con cadena de versiones y retirados).
+> Leer `Infrastructure/Presupuestos/SeguimientoPresupuesto.cs`, `Infrastructure/Dashboard/AlertasDashboard.cs`, `Application/Dashboard/ReglasAlertas.cs`, `docs/MODULO_COMPRAS.md §8`.
+> Objetivo: dejar escrita y aplicada una sola regla de costo de obra, y mostrar al lado lo que se recibió por compras para detectar material cobrado dos veces.
+
+## Decisiones (resueltas el 2026-12-04 por Oscar Lozada)
+
+1. **Regla de costo: opción B con compras informativas.** El **ejecutado** de la obra sale **solo de las actas** (líneas con `Aprobado == true`), como hoy. Las compras **no suman** al ejecutado ni a la proyección.
+2. **El contratista a veces suministra el material** y lo cobra en el acta. Por eso una línea de acta con `InsumoId` de tipo Material es válida y no es error por sí sola.
+3. **Las compras se muestran valorizadas a la recepción:** `RecepcionDetalle.CantidadConforme × OrdenCompraDetalle.PrecioPactado` (incluye las recepciones de ajuste, que pueden ser negativas). No se usa la factura.
 
 ## Hoy
 
-| Fuente de costo | Dónde vive | ¿Liga presupuesto? | ¿Entra al seguimiento? |
-| --- | --- | --- | --- |
-| Línea de acta (`ActaDetalle`) con o sin `InsumoId` | Actas | `PresupuestoItemId` opcional | **Sí** (`SeguimientoPresupuesto` ~35, ~82, ~158) |
-| Línea de factura Conciliada/Aprobada (`FacturaDetalle`) | Compras | Indirecto: `OrdenCompraDetalleId → OrdenCompraDetalle.PresupuestoItemId` | **No** |
+| Fuente | Dónde | ¿Entra al seguimiento? |
+| --- | --- | --- |
+| Líneas de acta aprobadas | `ActaDetalles` | Sí: ejecutado, avance, proyección |
+| Recepciones de OC | `Recepciones` / `RecepcionDetalles` → `OrdenCompraDetalles` (`PresupuestoItemId` opcional, `InsumoId`, `ConstruccionId`) | No |
 
-`PresupuestoItem` ya separa `ValorMaterialUnitario` y `ValorManoObraUnitario`, pero el seguimiento compara la suma de ambos contra lo ejecutado en actas.
+Con esta mejora el ejecutado **no cambia**; se agrega información al lado.
 
-Consecuencias:
-- Si el material se compra por OC **y** el contratista lo cobra en el acta (concepto de suministro con insumo), se cuenta dos veces en el tablero.
-- Si el material solo se compra por OC, el seguimiento muestra la obra **más barata** de lo que va.
+## Debe ser
 
-## Propuesta (opción A, recomendada)
+### 1. Seguimiento del presupuesto
 
-**Material = compras; mano de obra y actividades = actas.**
+`SeguimientoFilaDto` agrega `MaterialRecibido` (decimal, default 0), y `SeguimientoDto` agrega:
 
-1. Seguimiento por ítem con dos columnas de ejecutado:
-   - **Material ejecutado** = Σ `FacturaDetalle.Subtotal` de facturas `Conciliada | Aprobada` cuya línea de OC tiene ese `PresupuestoItemId`. Se compara con `Cantidad × ValorMaterialUnitario`.
-   - **Mano de obra ejecutada** = Σ subtotal de líneas de acta aprobadas del ítem. Se compara con `Cantidad × ValorManoObraUnitario`.
-   - Avance físico: sigue saliendo de la cantidad en actas.
-   - La proyección al cierre se calcula por separado para material y mano de obra y se suma.
-2. Compras sin `PresupuestoItemId` en una obra con presupuesto aprobado → "Material no presupuestado" (nueva alerta **A9**, misma forma que A8).
-3. Doble cobro: nueva alerta **A10** cuando en la misma obra y periodo hay línea de acta aprobada con `InsumoId` de tipo Material **y** factura conciliada del mismo insumo. Impacto = el menor de los dos valores.
-4. Tablero: el KPI de costo total = mano de obra (actas) + material (compras conciliadas/aprobadas). Mostrar el desglose.
+```csharp
+decimal MaterialRecibido,                              // total informativo de la obra
+IReadOnlyList<SeguimientoFilaDto> RecibidoSinItem      // recepciones de OC de la obra sin PresupuestoItemId (o con ítem fuera de la versión y sin destino en la cadena)
+```
+
+- `MaterialRecibido` por ítem = Σ `CantidadConforme × PrecioPactado` de las recepciones cuyo `OrdenCompraDetalle.PresupuestoItemId` sea el ítem, **siguiendo la cadena de versiones** con `ReasignacionLineasPresupuesto.MapaHaciaAsync` (igual que las líneas de acta en MEJORA_08).
+- Solo recepciones de OC no anuladas (`EstadoOrdenCompra` distinto de `Anulada`) de la obra del presupuesto.
+- **No** se suma a `ValorEjecutado`, `AvanceFinanciero`, `Saldo`, `ProyeccionCierre`, `Ejecutado` ni `Proyeccion`. Por capítulo se suma igual que las demás columnas.
+- Sin N+1: una consulta para las recepciones de la obra.
+
+### 2. Alerta A10 – posible doble cobro de material
+
+Nueva regla en `ReglasAlertas` (pura, en memoria), consultas en `AlertasDashboard`:
+
+- Se dispara por **obra + insumo** cuando, dentro del rango del tablero, hay:
+  - líneas de acta **aprobadas** con ese `InsumoId` (insumo de tipo `Material`), **y**
+  - recepciones conformes de OC de la misma obra con ese `InsumoId`.
+- Severidad Media. Impacto = el menor de: Σ subtotal de las líneas de acta y Σ recibido valorizado.
+- Mensaje: "El material {insumo} en {obra} se cobró en actas (${acta}) y también se recibió por compras (${compras}). Revise si se pagó dos veces."
+- Es un **aviso**, no un error: el contratista a veces suministra material (decisión 2). El revisor o el administrador decide.
+- Comparte `MaxAlertas` y el orden por severidad e impacto con las demás.
+- Las alertas de compras llevan precios: solo para el administrador (el tablero ya es `SoloAdministrador`; dejar prueba).
+
+Numeración: A9 queda libre (no se usa en esta opción). A11–A15 son de MEJORA_11.
+
+### 3. Paquete móvil
+
+El arquitecto recibe el seguimiento en `seguimiento_json`. Agregar `materialRecibido` por ítem y el total como campos **opcionales** del JSON; no cambia el esquema SQLite ni `VersionMinimaApp`. Actualizar `docs/CONTRATOS.md` y los fixtures de `contratos/movil/v4` con `/cambio-contrato-movil`.
+
+### 4. Documentación
+
+`docs/ARQUITECTURA.md`, sección nueva **"Costo de obra"**: el ejecutado sale solo de actas aprobadas; las compras se muestran a la recepción, valorizadas al precio pactado, como dato informativo; A10 avisa posible doble cobro.
 
 ## Archivos
 
 | Archivo | Cambio |
 | --- | --- |
-| `Infrastructure/Presupuestos/SeguimientoPresupuesto.cs` | Columnas material / mano de obra; consulta de facturas por `PresupuestoItemId` de la OC |
-| `Application/Presupuestos/ContratosPresupuesto.cs` | DTO de seguimiento con los campos nuevos (C1) |
-| `Infrastructure/Dashboard/MetricasDashboard.cs`, `AlertasDashboard.cs`, `Application/Dashboard/ReglasAlertas.cs` | KPI de costo combinado, A9, A10 |
-| `frontend/src/presupuesto` (seguimiento) y `src/dashboard` | Columnas y alertas nuevas |
-| `docs/ARQUITECTURA.md` | Sección "Costo de obra" con la regla elegida |
+| `Application/Presupuestos/ContratosPresupuesto.cs` | `MaterialRecibido` en fila y total; `RecibidoSinItem` |
+| `Infrastructure/Presupuestos/SeguimientoPresupuesto.cs` | Consulta de recepciones y reparto por ítem con la cadena de versiones |
+| `Application/Dashboard/ReglasAlertas.cs`, `Infrastructure/Dashboard/AlertasDashboard.cs` | A10 |
+| `Infrastructure/Movil/GeneradorPaqueteMovil.cs` | Campos opcionales en `seguimiento_json` |
+| `frontend/src/paginas/SeguimientoPresupuesto.tsx`, `src/presupuesto`, `src/dashboard` | Columna, bloque y alerta |
+| `movil/lib/funciones/presupuestos` | Columna informativa en el seguimiento del arquitecto |
 
-Sin migración si se elige A (los campos ya existen).
+Sin migración.
 
 ## Pruebas
 
-- `SeguimientoPresupuestoTests.Material_SaleDeFacturasConciliadas`, `..._FacturaRechazadaNoCuenta`, `..._ManoObra_SaleDeActasAprobadas`.
-- `ReglasAlertasTests.A9_CompraSinItem`, `A10_DobleCobroMaterial`.
-- `DashboardServicioTests.CostoTotal_SumaAmbasFuentes`.
-
-## Decisiones abiertas (bloqueantes)
-
-1. ¿Opción **A** (material por compras, MO por actas), **B** (todo por actas; compras solo controla al proveedor) o **C** (todo lo que tenga ítem de presupuesto, venga de donde venga, con A10 como control)?
-2. ¿Hay obras donde el **contratista** suministra el material y lo cobra en el acta? Si sí, la opción A necesita una marca por concepto: "suministro del contratista" cuenta en actas.
-3. ¿El costo de material se reconoce con la **factura** (propuesto) o con la **recepción** conforme valorizada al precio pactado?
+- `SeguimientoPresupuestoTests.MaterialRecibido_NoSumaAlEjecutado` (el ejecutado y la proyección quedan iguales con y sin recepciones).
+- `SeguimientoPresupuestoTests.MaterialRecibido_PorItem_SigueLaCadenaDeVersiones`.
+- `SeguimientoPresupuestoTests.RecepcionDeAjusteNegativa_Resta` y `..._OcAnulada_NoCuenta`.
+- `SeguimientoPresupuestoTests.RecibidoSinItem_SeListaAparte`.
+- `ReglasAlertasTests.A10_ActaYCompraDelMismoInsumoYObra_Alerta`, `A10_SoloActa_NoAlerta`, `A10_SoloCompra_NoAlerta`, `A10_LineaRechazada_NoCuenta`.
+- `DashboardServicioTests.A10_RespetaFiltroDeObraYFechas`.
+- `PaqueteMovilTests`: `seguimiento_json` trae `materialRecibido`.
+- Web (vitest) y móvil (flutter test): la columna se muestra y no cambia el total ejecutado.
 
 ## Criterios de aceptación
 
-- [ ] La regla elegida está escrita en `docs/ARQUITECTURA.md`.
-- [ ] Ningún peso se cuenta dos veces en el tablero (prueba A10).
-- [ ] El seguimiento muestra material y mano de obra por separado.
+- [x] La regla "costo de obra = actas aprobadas; compras informativas a la recepción" está escrita en `docs/ARQUITECTURA.md`.
+- [x] El ejecutado, el avance y la proyección no cambian por las compras. `SeguimientoPresupuestoTests.MaterialRecibido_NoSumaAlEjecutado`.
+- [x] El seguimiento muestra el material recibido por ítem y lo recibido sin ítem. `MaterialRecibido_PorItem_SigueLaCadenaDeVersiones`, `RecepcionDeAjusteNegativa_Resta`, `RecepcionDeAjusteNegativa_OcAnulada_NoCuenta`, `RecibidoSinItem_SeListaAparte`.
+- [x] A10 avisa el posible doble cobro sin bloquear nada. `ReglasAlertasTests` (`A10_ActaYCompraDelMismoInsumoYObra_Alerta`, `A10_SoloActa_NoAlerta`, `A10_SoloCompra_NoAlerta`, `A10_LineaRechazada_NoCuenta`) y `DashboardServicioTests.A10_RespetaFiltroDeObraYFechas`. El tablero sigue siendo solo del administrador (`PoliticasAutorizacionTests`).
+- [ ] Web y móvil muestran la columna informativa. Fuera de este cambio. El paquete ya trae `materialRecibido` (`PaqueteMovilTests`, fixture `contratos/movil/v4/seguimiento-presupuesto.json`).
 - [ ] `verificar` en verde.

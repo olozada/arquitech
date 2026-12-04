@@ -385,6 +385,223 @@ public class SeguimientoPresupuestoTests
         Assert.Equal(0m, seguimiento.Valor.Items.Single(item => item.Codigo == "1.01").ValorEjecutado);
     }
 
+    [Fact]
+    public async Task MaterialRecibido_NoSumaAlEjecutado()
+    {
+        await using var contexto = await ContextoAsync();
+        var (servicio, obraId, unidadId) = await PresupuestoAprobadoAsync(contexto);
+        var item = await contexto.Set<PresupuestoItem>().Include(fila => fila.Capitulo).SingleAsync();
+        await LineaAprobadaAsync(contexto, obraId, item.ConceptoId!.Value, item.Id, 80);
+        var antes = (await servicio.SeguimientoAsync(item.Capitulo.PresupuestoId, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+        await RecepcionAsync(contexto, obraId, item.Id, 5, 10, EstadoOrdenCompra.Emitida);
+
+        var despues = (await servicio.SeguimientoAsync(item.Capitulo.PresupuestoId, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+
+        Assert.Equal(antes.Ejecutado, despues.Ejecutado);
+        Assert.Equal(antes.Proyeccion, despues.Proyeccion);
+        Assert.Equal(antes.Items.Single().AvanceFinanciero, despues.Items.Single().AvanceFinanciero);
+        Assert.Equal(antes.Items.Single().Saldo, despues.Items.Single().Saldo);
+        Assert.Equal(80m, despues.Ejecutado);
+        Assert.Equal(50m, despues.MaterialRecibido);
+        Assert.Equal(50m, despues.Items.Single().MaterialRecibido);
+        Assert.Equal(50m, despues.Capitulos.Single().MaterialRecibido);
+    }
+
+    [Fact]
+    public async Task MaterialRecibido_PorItem_SigueLaCadenaDeVersiones()
+    {
+        await using var contexto = await ContextoAsync();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra cadena" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var creado = await servicio.CrearAsync(Presupuesto(obra.Id, unidad.Id, "V1"), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var itemV1 = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == creado.Valor.Id);
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await RecepcionAsync(contexto, obra.Id, itemV1.Id, 3, 10, EstadoOrdenCompra.Recibida);
+
+        var seguimiento = (await servicio.SeguimientoAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+
+        Assert.Equal(30m, seguimiento.Items.Single(item => item.Codigo == "1.01").MaterialRecibido);
+        Assert.Equal(0m, seguimiento.Ejecutado);
+        Assert.Empty(seguimiento.RecibidoSinItem);
+    }
+
+    [Fact]
+    public async Task RecepcionDeAjusteNegativa_Resta()
+    {
+        await using var contexto = await ContextoAsync();
+        var (servicio, obraId, _) = await PresupuestoAprobadoAsync(contexto);
+        var item = await contexto.Set<PresupuestoItem>().Include(fila => fila.Capitulo).SingleAsync();
+        await RecepcionAsync(contexto, obraId, item.Id, 10, 100, EstadoOrdenCompra.Recibida);
+        await RecepcionAsync(contexto, obraId, item.Id, -2, 100, EstadoOrdenCompra.Recibida);
+
+        var seguimiento = (await servicio.SeguimientoAsync(item.Capitulo.PresupuestoId, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+
+        Assert.Equal(800m, seguimiento.Items.Single().MaterialRecibido);
+        Assert.Equal(0m, seguimiento.Ejecutado);
+        Assert.Equal(0m, seguimiento.Items.Single().ValorEjecutado);
+    }
+
+    [Fact]
+    public async Task RecepcionDeAjusteNegativa_OcAnulada_NoCuenta()
+    {
+        await using var contexto = await ContextoAsync();
+        var (servicio, obraId, _) = await PresupuestoAprobadoAsync(contexto);
+        var item = await contexto.Set<PresupuestoItem>().Include(fila => fila.Capitulo).SingleAsync();
+        await RecepcionAsync(contexto, obraId, item.Id, 4, 25, EstadoOrdenCompra.Anulada);
+        await RecepcionAsync(contexto, obraId, item.Id, 1, 10, EstadoOrdenCompra.Emitida);
+
+        var seguimiento = (await servicio.SeguimientoAsync(item.Capitulo.PresupuestoId, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+
+        Assert.Equal(10m, seguimiento.MaterialRecibido);
+    }
+
+    [Fact]
+    public async Task RecibidoSinItem_SeListaAparte()
+    {
+        await using var contexto = await ContextoAsync();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra suelta" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var solicitud = Presupuesto(obra.Id, unidad.Id, "V1");
+        solicitud.Capitulos[0].Items.Add(new ItemPresupuestoSolicitud
+        {
+            Codigo = "1.02",
+            Descripcion = "Retirado",
+            Unidad = "m2",
+            UnidadMedidaId = unidad.Id,
+            Cantidad = 2,
+            ValorMaterialUnitario = 10
+        });
+        var creado = await servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var retirado = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == creado.Valor.Id && item.Codigo == "1.02");
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var quitar = await contexto.Set<PresupuestoItem>().SingleAsync(item => item.Capitulo.PresupuestoId == copia.Valor!.Id && item.Codigo == "1.02");
+        contexto.Remove(quitar);
+        await contexto.SaveChangesAsync();
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await RecepcionAsync(contexto, obra.Id, null, 2, 15, EstadoOrdenCompra.Emitida, "Suelto");
+        await RecepcionAsync(contexto, obra.Id, retirado.Id, 1, 40, EstadoOrdenCompra.Emitida, "Sin destino");
+
+        var seguimiento = (await servicio.SeguimientoAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!;
+
+        Assert.Equal(0m, seguimiento.Items.Single(fila => fila.Codigo == "1.01").MaterialRecibido);
+        Assert.Equal(70m, seguimiento.MaterialRecibido);
+        Assert.Equal(2, seguimiento.RecibidoSinItem.Count);
+        Assert.Contains(seguimiento.RecibidoSinItem, fila => fila.Descripcion == "Suelto" && fila.MaterialRecibido == 30m && fila.ValorEjecutado == 0);
+        Assert.Contains(seguimiento.RecibidoSinItem, fila => fila.ItemId == retirado.Id && fila.MaterialRecibido == 40m);
+    }
+
+    private static async Task<ArquitectosDbContext> ContextoAsync()
+    {
+        var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        return contexto;
+    }
+
+    private static async Task<(PresupuestoServicio Servicio, int ObraId, int UnidadId)> PresupuestoAprobadoAsync(ArquitectosDbContext contexto)
+    {
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra materiales" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var creado = await servicio.CrearAsync(Presupuesto(obra.Id, unidad.Id, "Base"), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        return (servicio, obra.Id, unidad.Id);
+    }
+
+    private static async Task RecepcionAsync(
+        ArquitectosDbContext contexto,
+        int obraId,
+        int? itemId,
+        decimal cantidadConforme,
+        decimal precio,
+        EstadoOrdenCompra estado,
+        string descripcion = "Cemento")
+    {
+        if (!await contexto.Usuarios.AnyAsync())
+        {
+            var tipoId = await contexto.Set<TipoUsuario>().Select(tipo => (int?)tipo.Id).FirstOrDefaultAsync()
+                ?? SemillaInicial.TipoAdministradorId;
+            if (!await contexto.Set<TipoUsuario>().AnyAsync())
+            {
+                contexto.Add(new TipoUsuario { Id = tipoId, Nombre = "Administrador" });
+            }
+
+            contexto.Add(new Usuario
+            {
+                NombreUsuario = "admin-recepcion",
+                Nombre = "Admin",
+                PasswordHash = "x",
+                TipoUsuarioId = tipoId
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var proveedor = new Proveedor { Nombre = "Proveedor " + descripcion + cantidadConforme };
+        var insumo = new Insumo { Descripcion = descripcion, Tipo = TipoInsumo.Material, FechaPrecio = DateTime.UtcNow };
+        contexto.AddRange(proveedor, insumo);
+        await contexto.SaveChangesAsync();
+        var usuarioId = await contexto.Usuarios.Select(usuario => usuario.Id).FirstAsync();
+        contexto.OrdenesCompra.Add(new OrdenCompra
+        {
+            Numero = await contexto.OrdenesCompra.CountAsync() + 1,
+            ProveedorId = proveedor.Id,
+            ConstruccionId = obraId,
+            Fecha = new DateOnly(2026, 5, 2),
+            Estado = estado,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new OrdenCompraDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = insumo.Id,
+                    Cantidad = 1,
+                    PrecioPactado = precio,
+                    Descripcion = descripcion,
+                    Subtotal = precio,
+                    PresupuestoItemId = itemId
+                }
+            ],
+            Recepciones =
+            [
+                new Recepcion
+                {
+                    TipoSoporte = TipoSoporteRecepcion.Remision,
+                    NumeroSoporte = "R-" + descripcion + cantidadConforme,
+                    FechaSoporte = new DateOnly(2026, 5, 3),
+                    UsuarioId = usuarioId,
+                    FechaRegistro = DateTime.UtcNow,
+                    Detalles =
+                    [
+                        new RecepcionDetalle
+                        {
+                            InsumoId = insumo.Id,
+                            CantidadConforme = cantidadConforme
+                        }
+                    ]
+                }
+            ]
+        });
+        await contexto.SaveChangesAsync();
+        var detalle = await contexto.Set<OrdenCompraDetalle>().OrderByDescending(fila => fila.Id).FirstAsync();
+        var recepcion = await contexto.Set<RecepcionDetalle>().OrderByDescending(fila => fila.Id).FirstAsync();
+        recepcion.OrdenCompraDetalleId = detalle.Id;
+        await contexto.SaveChangesAsync();
+    }
+
     private static async Task LineaAprobadaAsync(ArquitectosDbContext contexto, int obraId, int conceptoId, int itemId, decimal precio)
     {
         if (!await contexto.Arquitectos.AnyAsync())

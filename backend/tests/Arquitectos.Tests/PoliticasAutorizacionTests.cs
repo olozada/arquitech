@@ -43,6 +43,8 @@ public sealed class PoliticasAutorizacionTests
         Assert.False((await autorizacion.AuthorizeAsync(arquitecto, Politicas.RevisionActas)).Succeeded);
         Assert.True((await autorizacion.AuthorizeAsync(administrador, Politicas.Tablero)).Succeeded);
         Assert.False((await autorizacion.AuthorizeAsync(contratista, Politicas.Tablero)).Succeeded);
+        Assert.False((await autorizacion.AuthorizeAsync(arquitecto, Politicas.Tablero)).Succeeded);
+        Assert.False((await autorizacion.AuthorizeAsync(revisor, Politicas.Tablero)).Succeeded);
 
         var referencia = new ReferenciaPrecioDto(140m, 90m, 100m, 140m, 10m);
         var delContratista = referencia.ParaPerfil(PerfilesUsuario.Contratista);

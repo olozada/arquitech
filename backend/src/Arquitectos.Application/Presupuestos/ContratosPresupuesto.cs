@@ -446,7 +446,8 @@ public sealed record SeguimientoFilaDto(
     decimal Saldo,
     decimal PrecioPresupuestado,
     decimal PrecioActas,
-    decimal ProyeccionCierre);
+    decimal ProyeccionCierre,
+    decimal MaterialRecibido = 0);
 
 public sealed record PuntoEjecucionDto(int Anio, int Mes, decimal Ejecutado, decimal Acumulado);
 
@@ -472,7 +473,14 @@ public sealed record SeguimientoDto(
     IReadOnlyList<SeguimientoFilaDto> Items,
     IReadOnlyList<SeguimientoFilaDto> NoPresupuestados,
     IReadOnlyList<PuntoEjecucionDto> AcumuladoMensual,
-    IReadOnlyList<SeguimientoFilaDto> Retirados);
+    IReadOnlyList<SeguimientoFilaDto> Retirados)
+{
+    /// <summary>Total informativo de lo recibido por compras en la obra. No entra al ejecutado.</summary>
+    public decimal MaterialRecibido { get; init; }
+
+    /// <summary>Recepciones de la obra sin ítem de esta versión, o con un ítem que no tiene destino en la cadena.</summary>
+    public IReadOnlyList<SeguimientoFilaDto> RecibidoSinItem { get; init; } = [];
+}
 
 public sealed record ItemActaDto(
     int Id,

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Movil;
+using Arquitectos.Application.Presupuestos;
 using FluentValidation;
 
 namespace Arquitectos.Tests;
@@ -99,6 +100,24 @@ public sealed class ContratoMovilTests
         using var documento = JsonDocument.Parse(json);
         var resultadoJson = documento.RootElement.GetProperty("resultados")[0];
         Assert.Equal(JsonValueKind.Null, resultadoJson.GetProperty("aprobado").ValueKind);
+    }
+
+    [Fact]
+    public void El_seguimiento_v4_trae_material_recibido_opcional()
+    {
+        var json = Leer("movil/v4/seguimiento-presupuesto.json");
+        var seguimiento = JsonSerializer.Deserialize<SeguimientoDto>(json, JsonPruebasApi.Movil)!;
+        Assert.Equal(70m, seguimiento.MaterialRecibido);
+        Assert.Equal(40m, Assert.Single(seguimiento.Items).MaterialRecibido);
+        Assert.Equal(30m, Assert.Single(seguimiento.RecibidoSinItem).MaterialRecibido);
+        Assert.Equal(0m, seguimiento.Ejecutado);
+
+        var viejo = JsonSerializer.Deserialize<SeguimientoDto>(
+            """{"presupuestoId":1,"construccion":"Obra","resumen":{"subtotal":0,"totalMaterial":0,"totalManoObra":0,"imprevistos":0,"incremento":0,"administracion":0,"utilidad":0,"ivaUtilidad":0,"total":0},"ejecutado":8,"proyeccion":8,"noPresupuestado":0,"capitulos":[],"items":[],"noPresupuestados":[],"acumuladoMensual":[],"retirados":[]}""",
+            JsonPruebasApi.Movil)!;
+        Assert.Equal(0m, viejo.MaterialRecibido);
+        Assert.Empty(viejo.RecibidoSinItem);
+        Assert.Equal(8m, viejo.Ejecutado);
     }
 
     private static string Leer(string relativo) =>

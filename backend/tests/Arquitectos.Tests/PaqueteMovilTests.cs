@@ -154,6 +154,8 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
             var local = (string)(await EscalarTextoAsync(propio, "SELECT local_id FROM acta_detalles WHERE descripcion = 'Linea propia'"))!;
             Assert.Equal(local, await EscalarTextoAsync(propio, "SELECT id_cliente FROM acta_detalles WHERE descripcion = 'Linea propia'"));
             await IgualQueLaWebAsync(propio, _presupuestoPropioId, _arquitectoId);
+            var seguimientoJson = await EscalarTextoAsync(propio, "SELECT seguimiento_json FROM presupuestos WHERE id = " + _presupuestoPropioId);
+            Assert.Contains("\"materialRecibido\"", seguimientoJson);
         }
 
         await using (var otro = await AbrirAsync(ajeno.Sqlite))

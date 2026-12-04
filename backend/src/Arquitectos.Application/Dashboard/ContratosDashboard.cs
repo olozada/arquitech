@@ -87,6 +87,17 @@ public sealed record LineaContraPresupuesto(
     decimal CantidadPresupuesto,
     decimal CantidadEjecutada);
 
+public sealed record CobroMaterial(
+    int ConstruccionId,
+    string Construccion,
+    int InsumoId,
+    string Insumo,
+    decimal Subtotal,
+    bool Aprobada,
+    bool EsMaterial);
+
+public sealed record RecepcionConforme(int ConstruccionId, int InsumoId, decimal Valor);
+
 public sealed record ActaRegistro(
     int NumeroActa,
     DateOnly FechaFinal,

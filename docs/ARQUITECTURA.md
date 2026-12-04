@@ -18,7 +18,7 @@ Aplicación de actas de obra, presupuestos y tablero. El estado de los documento
 - **Catálogos.** Arquitectos, revisores, contratistas, proveedores, construcciones, conceptos, unidades e insumos.
 - **Actas.** Cabecera, líneas, etapas, revisión, cierre y PDF. Cada línea puede ligar un insumo. La cabecera lleva `RowVersion` para rechazar un guardado con una versión vieja.
 - **Presupuesto.** Capítulos, ítems, APU, plantilla, importación de Excel, aprobación y seguimiento contra las actas.
-- **Tablero.** KPIs (incluido `K12`, actas revisadas sin cerrar), rankings y alertas A1–A6 sobre las actas del rango pedido.
+- **Tablero.** KPIs (incluido `K12`, actas revisadas sin cerrar), rankings y alertas A1–A8 y A10 sobre las actas y las compras del rango pedido.
 - **Usuarios.** Login, sesión en cookie, cambio obligatorio de contraseña y auditoría de cambios.
 
 ## Modelo vigente
@@ -59,9 +59,13 @@ Un divisor de grupo o un divisor general en 0 se toma como 1. El precio unitario
 
 El presupuesto parte del subtotal directo. Imprevistos, incremento, administración y utilidad son ese subtotal por su fracción (0,10 es 10 %). El IVA se aplica solo sobre la utilidad. El total suma esas partes. Si hay área, el valor por m² es el total dividido por el área.
 
+## Costo de obra
+
+El ejecutado de la obra sale solo de las líneas de acta con `Aprobado == true`. Las compras no suman a `ValorEjecutado`, `AvanceFinanciero`, `Saldo`, `ProyeccionCierre`, `Ejecutado` ni `Proyeccion`. El seguimiento muestra al lado `MaterialRecibido`: la suma de `RecepcionDetalle.CantidadConforme × OrdenCompraDetalle.PrecioPactado` de las órdenes no anuladas de la obra, siguiendo la cadena de versiones con `ReasignacionLineasPresupuesto.MapaHaciaAsync`. Un ajuste de recepción resta. Lo que no tiene ítem, o cuyo ítem no tiene destino en la versión, queda en `RecibidoSinItem`. El total `SeguimientoDto.MaterialRecibido` es informativo. La alerta A10 (severidad Media, solo administrador porque el tablero es `Politicas.Tablero`) avisa un posible doble cobro cuando, en el rango, hay líneas de acta aprobadas de un insumo `Material` y recepciones conformes del mismo insumo en la misma obra. El impacto es el menor de los dos valores. No bloquea el guardado: el contratista a veces suministra el material y lo cobra en el acta.
+
 ## Tablero
 
-El rango por defecto de los últimos 12 meses empieza el día 1 del mismo mes del año anterior. Las alertas comparan el precio de la línea con el promedio de las líneas aprobadas de los 180 días previos (A1, al menos 3 observaciones), con el menor precio de lista del insumo (A2) y con el precio presupuestado del ítem (`ValorMaterialUnitario + ValorManoObraUnitario`, A6). También detectan dos cobros del mismo contratista, obra y concepto que se cruzan en fechas (A3, `ReglasAlertas.Traslapa`), obras activas sin acta en 30 días (A4) y actas registradas más de 15 días después del fin del periodo (A5). Esos números salen de `IReferenciaPrecioServicio`, el mismo que usa `GET /api/actas/referencia-precio`. La referencia elegida es el primer valor positivo de presupuesto, promedio reciente y mínimo de lista. Si la referencia es el presupuesto, el umbral es `UmbralDesvioPresupuestoPct`; si no, `UmbralDesvioPrecioPct`. Los umbrales están en la sección `Dashboard` de la configuración. La lista publicada se corta en `MaxAlertas` (100).
+El rango por defecto de los últimos 12 meses empieza el día 1 del mismo mes del año anterior. Las alertas comparan el precio de la línea con el promedio de las líneas aprobadas de los 180 días previos (A1, al menos 3 observaciones), con el menor precio de lista del insumo (A2) y con el precio presupuestado del ítem (`ValorMaterialUnitario + ValorManoObraUnitario`, A6). También detectan dos cobros del mismo contratista, obra y concepto que se cruzan en fechas (A3, `ReglasAlertas.Traslapa`), obras activas sin acta en 30 días (A4) y actas registradas más de 15 días después del fin del periodo (A5). Esos números salen de `IReferenciaPrecioServicio`, el mismo que usa `GET /api/actas/referencia-precio`. La referencia elegida es el primer valor positivo de presupuesto, promedio reciente y mínimo de lista. Si la referencia es el presupuesto, el umbral es `UmbralDesvioPresupuestoPct`; si no, `UmbralDesvioPrecioPct`. Los umbrales están en la sección `Dashboard` de la configuración. La lista publicada se corta en `MaxAlertas` (100). A10 entra en esa misma lista: avisa material cobrado en actas y también recibido por compras.
 
 ## Versiones que se dejan quietas
 

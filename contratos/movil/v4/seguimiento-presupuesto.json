@@ -1,0 +1,66 @@
+{
+  "presupuestoId": 4,
+  "construccion": "Obra prueba",
+  "resumen": {
+    "subtotal": 100,
+    "totalMaterial": 40,
+    "totalManoObra": 60,
+    "imprevistos": 0,
+    "incremento": 0,
+    "administracion": 0,
+    "utilidad": 0,
+    "ivaUtilidad": 0,
+    "total": 100,
+    "valorPorM2": 10
+  },
+  "ejecutado": 0,
+  "proyeccion": 100,
+  "noPresupuestado": 0,
+  "capitulos": [],
+  "items": [
+    {
+      "itemId": 9,
+      "capituloId": 2,
+      "capitulo": "Capítulo",
+      "codigo": "1.01",
+      "descripcion": "Muro",
+      "unidad": "m2",
+      "cantidadPresupuestada": 4,
+      "cantidadEjecutada": 0,
+      "avanceFisico": 0,
+      "valorPresupuestado": 100,
+      "valorEjecutado": 0,
+      "avanceFinanciero": 0,
+      "saldo": 100,
+      "precioPresupuestado": 25,
+      "precioActas": 0,
+      "proyeccionCierre": 100,
+      "materialRecibido": 40
+    }
+  ],
+  "noPresupuestados": [],
+  "acumuladoMensual": [],
+  "retirados": [],
+  "materialRecibido": 70,
+  "recibidoSinItem": [
+    {
+      "itemId": null,
+      "capituloId": null,
+      "capitulo": "Recibido sin ítem",
+      "codigo": "",
+      "descripcion": "Suelto",
+      "unidad": "",
+      "cantidadPresupuestada": 0,
+      "cantidadEjecutada": 0,
+      "avanceFisico": 0,
+      "valorPresupuestado": 0,
+      "valorEjecutado": 0,
+      "avanceFinanciero": 0,
+      "saldo": 0,
+      "precioPresupuestado": 0,
+      "precioActas": 0,
+      "proyeccionCierre": 0,
+      "materialRecibido": 30
+    }
+  ]
+}
