@@ -50,7 +50,14 @@ public sealed partial class ActaServicio : IActaServicio
         await _context.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
 
-        return ResultadoActa<ActaCreadaDto>.Ok(new ActaCreadaDto(acta.NumeroActa));
+        var advertencias = await _traslapes.BuscarAsync(
+            acta.NumeroActa,
+            acta.ContratistaId,
+            acta.FechaInicial,
+            acta.FechaFinal,
+            solicitud.Detalles.Select(linea => (linea.ConstruccionId, linea.ConceptoId)),
+            cancellationToken);
+        return ResultadoActa<ActaCreadaDto>.Ok(new ActaCreadaDto(acta.NumeroActa) { Advertencias = advertencias });
     }
 
 

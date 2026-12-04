@@ -347,7 +347,16 @@ public sealed partial class ActaServicio : IActaServicio
             Convert.ToBase64String(acta.RowVersion ?? []),
             TotalPendiente(detalles.Select(detalle => (detalle.Subtotal, detalle.Aprobado))),
             acta.Etapa,
-            acta.ComentarioDevolucion);
+            acta.ComentarioDevolucion)
+        {
+            Advertencias = await _traslapes.BuscarAsync(
+                acta.NumeroActa,
+                acta.ContratistaId,
+                acta.FechaInicial,
+                acta.FechaFinal,
+                ordenados.Where(detalle => detalle.Aprobado != false).Select(detalle => (detalle.ConstruccionId, detalle.ConceptoId)),
+                cancellationToken)
+        };
     }
 
 

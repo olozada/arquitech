@@ -9,7 +9,15 @@
       "mensaje": null,
       "lineaServidor": null,
       "recepcionId": null,
-      "aprobado": null
+      "aprobado": null,
+      "advertencias": [
+        {
+          "codigo": "A3",
+          "mensaje": "El contratista ya cobró Concepto prueba en Obra prueba en el acta 8 (01/11/2026 a 09/11/2026).",
+          "numeroActaRelacionada": 8,
+          "lineaRelacionadaId": 40
+        }
+      ]
     }
   ],
   "requiereNuevoPaquete": true

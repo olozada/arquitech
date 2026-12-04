@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Arquitectos.Application.Actas;
 using Arquitectos.Domain.Entidades;
 
 namespace Arquitectos.Application.Movil;
@@ -121,7 +122,8 @@ public sealed record ResultadoLineaMovil(
     string? Mensaje,
     LineaServidorMovil? LineaServidor,
     int? RecepcionId = null,
-    bool? Aprobado = null);
+    bool? Aprobado = null,
+    IReadOnlyList<AdvertenciaActaDto>? Advertencias = null);
 
 public sealed record SincronizacionMovilRespuesta(
     IReadOnlyList<ResultadoLineaMovil> Resultados,

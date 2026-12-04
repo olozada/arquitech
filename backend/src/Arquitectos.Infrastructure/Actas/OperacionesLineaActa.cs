@@ -17,15 +17,18 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
     private readonly ArquitectosDbContext _context;
     private readonly IAuditoria _auditoria;
     private readonly IReferenciaPrecioServicio _referencias;
+    private readonly IDetectorTraslape _traslapes;
 
     public OperacionesLineaActa(
         ArquitectosDbContext context,
         IAuditoria auditoria,
-        IReferenciaPrecioServicio? referencias = null)
+        IReferenciaPrecioServicio? referencias = null,
+        IDetectorTraslape? traslapes = null)
     {
         _context = context;
         _auditoria = auditoria;
         _referencias = referencias ?? new ReferenciaPrecioServicio(context, Options.Create(new OpcionesDashboard()));
+        _traslapes = traslapes ?? new DetectorTraslape(context);
     }
 
     public Task<ResultadoActa<LineaAplicadaDto>> AgregarAsync(
@@ -64,7 +67,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             Marcar(acta);
             await _context.SaveChangesAsync(cancellationToken);
             await _context.Entry(detalle).ReloadAsync(cancellationToken);
-            return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle));
+            return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle, await AvisosAsync(acta, detalle, cancellationToken)));
         });
 
     public Task<ResultadoActa<LineaAplicadaDto>> EditarAsync(
@@ -104,7 +107,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             Marcar(acta);
             await _context.SaveChangesAsync(cancellationToken);
             await _context.Entry(detalle).ReloadAsync(cancellationToken);
-            return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle));
+            return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle, await AvisosAsync(acta, detalle, cancellationToken)));
         });
 
     public Task<ResultadoActa<LineaAplicadaDto>> EliminarAsync(
@@ -278,13 +281,28 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
 
     private static void Marcar(Acta acta) => acta.ModificadaEn = DateTime.UtcNow;
 
-    private static LineaAplicadaDto Aplicada(ActaDetalle detalle) =>
+    private async Task<IReadOnlyList<AdvertenciaActaDto>> AvisosAsync(
+        Acta acta,
+        ActaDetalle detalle,
+        CancellationToken cancellationToken) =>
+        await _traslapes.BuscarAsync(
+            acta.NumeroActa,
+            acta.ContratistaId,
+            acta.FechaInicial,
+            acta.FechaFinal,
+            [(detalle.ConstruccionId, detalle.ConceptoId)],
+            cancellationToken);
+
+    private static LineaAplicadaDto Aplicada(ActaDetalle detalle, IReadOnlyList<AdvertenciaActaDto>? advertencias = null) =>
         new(
             detalle.Id,
             detalle.IdCliente,
             Convert.ToBase64String(detalle.RowVersion ?? []),
             detalle.Subtotal,
-            detalle.Aprobado);
+            detalle.Aprobado)
+        {
+            Advertencias = advertencias ?? []
+        };
 
     private static object ValorAuditoria(bool? aprobado) => aprobado is null ? "Pendiente" : aprobado;
 

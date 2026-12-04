@@ -91,9 +91,7 @@ public static class ReglasAlertas
                     continue;
                 }
 
-                var seCruzan = primera.FechaInicial <= segunda.FechaFinal
-                    && segunda.FechaInicial <= primera.FechaFinal;
-                if (!seCruzan)
+                if (!Traslapa(primera.FechaInicial, primera.FechaFinal, segunda.FechaInicial, segunda.FechaFinal))
                 {
                     continue;
                 }
@@ -112,6 +110,9 @@ public static class ReglasAlertas
 
         return alertas;
     }
+
+    public static bool Traslapa(DateOnly inicioA, DateOnly finA, DateOnly inicioB, DateOnly finB) =>
+        inicioA <= finB && inicioB <= finA;
 
     public static IReadOnlyList<AlertaDto> ObrasSinActividad(
         IReadOnlyList<ObraActividad> obras,

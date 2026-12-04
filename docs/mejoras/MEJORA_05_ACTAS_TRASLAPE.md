@@ -41,8 +41,20 @@ Mensaje: `"El contratista ya cobró {concepto} en {obra} en el acta {n} ({desde}
 - `ActaServicioTests.AgregarLinea_Traslapada_DevuelveAdvertencia` y `..._LineaRechazadaNoCuenta`.
 - Frontend: render del aviso.
 
+## Diferencias
+
+- `IDetectorTraslape` no cuenta líneas con `Aprobado == false`. A3 del tablero sigue viendo esas líneas y les deja el subtotal en cero, para no cambiar el resultado de la alerta. La condición de fechas es una sola: `ReglasAlertas.Traslapa`.
+- La respuesta de `AgregarLinea` y `EditarLinea` trae `advertencias` opcional. No cambia el esquema SQLite ni `VersionMinimaApp`. `movil/lib` no lee el campo; un cliente actual ignora la propiedad.
+- La pantalla web queda fuera de este cambio.
+
 ## Criterios de aceptación
 
-- [ ] Guardar una línea que traslapa devuelve la advertencia y se guarda igual.
-- [ ] La regla es la misma de A3 (una sola implementación).
-- [ ] `verificar` en verde.
+- [x] Guardar una línea que traslapa devuelve la advertencia y la línea se guarda igual. `ActaServicioTests.AgregarLinea_Traslapada_DevuelveAdvertencia`. Crear el acta también devuelve `Advertencias` (`ObtenerActa_IncluyeAdvertencias`).
+- [x] Una línea rechazada no cuenta. `ActaServicioTests.AgregarLinea_Traslapada_LineaRechazadaNoCuenta`.
+- [x] Otro concepto no advierte. `ActaServicioTests.AgregarLinea_OtroConcepto_NoAdvierte`.
+- [x] La misma acta no advierte. `ActaServicioTests.AgregarLinea_MismaActa_NoAdvierte`.
+- [x] `GET` del acta incluye las advertencias de sus líneas. `ActaServicioTests.ObtenerActa_IncluyeAdvertencias`.
+- [x] Varias combinaciones salen de una sola consulta. `ActaServicioTests.Buscar_ConVariasCombinaciones_HaceUnaSolaConsulta`.
+- [x] La regla de fechas es `ReglasAlertas.Traslapa`, la misma que usa A3. `ReglasAlertasTests.A3_alerta_cuando_los_periodos_se_tocan_un_dia` y `A3_no_alerta_si_los_periodos_no_se_cruzan`.
+- [ ] El aviso amarillo en la pantalla. Fuera de este cambio.
+- [x] `verificar -Backend` en verde.

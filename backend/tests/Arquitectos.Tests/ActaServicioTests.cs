@@ -1116,6 +1116,149 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Equal("López", Assert.Single(consulta.Valor!.Items).Arquitecto);
     }
 
+    [Fact]
+    public async Task AgregarLinea_Traslapada_DevuelveAdvertencia()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var primera = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var segunda = await _servicio.CrearAsync(Vacia(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var resultado = await AgregarLineaAsync(catalogos, segunda.Valor!.NumeroActa, catalogos.ConceptoId, "arq.traslape");
+
+        Assert.Equal(EstadoActa.Ok, resultado.Estado);
+        var aviso = Assert.Single(resultado.Valor!.Advertencias);
+        Assert.Equal("A3", aviso.Codigo);
+        Assert.Equal(primera.Valor!.NumeroActa, aviso.NumeroActaRelacionada);
+        Assert.Contains("Concepto prueba", aviso.Mensaje);
+        Assert.Contains("Obra prueba", aviso.Mensaje);
+        Assert.Contains("01/11/2026 a 09/11/2026", aviso.Mensaje);
+        Assert.Equal(1, await _context.ActaDetalles.CountAsync(detalle => detalle.NumeroActa == segunda.Valor.NumeroActa));
+    }
+
+    [Fact]
+    public async Task AgregarLinea_Traslapada_LineaRechazadaNoCuenta()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var primera = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var linea = await _context.ActaDetalles.SingleAsync(detalle => detalle.NumeroActa == primera.Valor!.NumeroActa);
+        linea.Aprobado = false;
+        await _context.SaveChangesAsync();
+        var segunda = await _servicio.CrearAsync(Vacia(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var resultado = await AgregarLineaAsync(catalogos, segunda.Valor!.NumeroActa, catalogos.ConceptoId, "arq.rechazo");
+
+        Assert.Equal(EstadoActa.Ok, resultado.Estado);
+        Assert.Empty(resultado.Valor!.Advertencias);
+        Assert.Equal(1, await _context.ActaDetalles.CountAsync(detalle => detalle.NumeroActa == segunda.Valor.NumeroActa));
+    }
+
+    [Fact]
+    public async Task AgregarLinea_OtroConcepto_NoAdvierte()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var otro = new Concepto { Descripcion = "Otro concepto", Unidad = "m2" };
+        _context.Conceptos.Add(otro);
+        await _context.SaveChangesAsync();
+        var segunda = await _servicio.CrearAsync(Vacia(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var resultado = await AgregarLineaAsync(catalogos, segunda.Valor!.NumeroActa, otro.Id, "arq.otro");
+
+        Assert.Equal(EstadoActa.Ok, resultado.Estado);
+        Assert.Empty(resultado.Valor!.Advertencias);
+    }
+
+    [Fact]
+    public async Task AgregarLinea_MismaActa_NoAdvierte()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var creada = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var resultado = await AgregarLineaAsync(catalogos, creada.Valor!.NumeroActa, catalogos.ConceptoId, "arq.misma");
+
+        Assert.Equal(EstadoActa.Ok, resultado.Estado);
+        Assert.Empty(resultado.Valor!.Advertencias);
+        Assert.Equal(2, await _context.ActaDetalles.CountAsync(detalle => detalle.NumeroActa == creada.Valor.NumeroActa));
+    }
+
+    [Fact]
+    public async Task ObtenerActa_IncluyeAdvertencias()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var primera = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var segunda = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(primera.Valor!.NumeroActa, Assert.Single(segunda.Valor!.Advertencias).NumeroActaRelacionada);
+
+        var acta = await _servicio.ObtenerAsync(segunda.Valor.NumeroActa, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var aviso = Assert.Single(acta.Valor!.Advertencias);
+        Assert.Equal("A3", aviso.Codigo);
+        Assert.Contains($"acta {primera.Valor.NumeroActa}", aviso.Mensaje);
+    }
+
+    [Fact]
+    public async Task Buscar_ConVariasCombinaciones_HaceUnaSolaConsulta()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var segundo = new Concepto { Descripcion = "Segundo", Unidad = "m2" };
+        var tercero = new Concepto { Descripcion = "Tercero", Unidad = "m2" };
+        _context.Conceptos.AddRange(segundo, tercero);
+        await _context.SaveChangesAsync();
+        var solicitud = Solicitud(catalogos);
+        solicitud.Detalles.Add(Linea(catalogos, segundo.Id));
+        solicitud.Detalles.Add(Linea(catalogos, tercero.Id));
+        var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        _captura.Consultas.Clear();
+        var avisos = await new DetectorTraslape(_context).BuscarAsync(
+            creada.Valor!.NumeroActa + 1,
+            catalogos.ContratistaId,
+            solicitud.FechaInicial,
+            solicitud.FechaFinal,
+            [
+                (catalogos.ConstruccionId, catalogos.ConceptoId),
+                (catalogos.ConstruccionId, segundo.Id),
+                (catalogos.ConstruccionId, tercero.Id)
+            ],
+            CancellationToken.None);
+
+        Assert.Equal(3, avisos.Count);
+        Assert.Single(_captura.Consultas);
+    }
+
+    private async Task<ResultadoActa<LineaAplicadaDto>> AgregarLineaAsync(
+        CatalogosActa catalogos,
+        int numeroActa,
+        int conceptoId,
+        string usuario)
+    {
+        var usuarioId = await UsuarioDeActaAsync(usuario, SemillaInicial.TipoArquitectoId, catalogos.ArquitectoId);
+        var operaciones = new OperacionesLineaActa(_context, SinAuditoria.Instancia);
+        return await operaciones.AgregarAsync(
+            numeroActa,
+            Guid.NewGuid(),
+            Linea(catalogos, conceptoId),
+            new ActorActa(usuarioId, SemillaInicial.TipoArquitectoId, catalogos.ArquitectoId, null, null),
+            CancellationToken.None);
+    }
+
+    private static CrearActaSolicitud Vacia(CatalogosActa catalogos)
+    {
+        var solicitud = Solicitud(catalogos);
+        solicitud.Detalles = [];
+        return solicitud;
+    }
+
+    private static LineaActaSolicitud Linea(CatalogosActa catalogos, int conceptoId) => new()
+    {
+        ConstruccionId = catalogos.ConstruccionId,
+        ConceptoId = conceptoId,
+        UnidadMedidaId = catalogos.UnidadMedidaId,
+        Cantidad = 1,
+        Precio = 10,
+        Descripcion = "Traslape"
+    };
+
     private async Task<ConsultaActasDto> Consultar(
         CrearActaSolicitud solicitud,
         int? arquitectoId,

@@ -87,6 +87,7 @@ public static class DependencyInjection
             sp => new DescripcionUnidadServicio<Concepto>(sp.GetRequiredService<ArquitectosDbContext>(), "un concepto"));
         services.AddScoped<ICatalogoServicio<UnidadMedida, UnidadMedidaDto, UnidadMedidaSolicitud>, UnidadMedidaServicio>();
         services.AddScoped<IProveedorMaterialServicio, ProveedorMaterialServicio>();
+        services.AddScoped<IDetectorTraslape, DetectorTraslape>();
         services.AddScoped<IOperacionesLineaActa, OperacionesLineaActa>();
         services.AddScoped<IActaServicio, ActaServicio>();
         services.AddScoped<IFacturaServicio, FacturaServicio>();

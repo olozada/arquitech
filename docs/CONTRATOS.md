@@ -104,7 +104,7 @@ test('la operación de recepción se serializa igual que el contrato', () {
 
 | Cambio | Qué hacer |
 | --- | --- |
-| Campo nuevo opcional en solicitud o respuesta | Agregar al fixture y a ambos modelos. Sin cambio de versión. |
+| Campo nuevo opcional en solicitud o respuesta | Agregar al fixture y a ambos modelos. Sin cambio de versión. La respuesta de `AgregarLinea` y `EditarLinea` puede traer `advertencias` (`codigo` `A3`, `mensaje`, `numeroActaRelacionada`, `lineaRelacionadaId`). Los fixtures v4 lo incluyen. El esquema sigue en v4 y `VersionMinimaApp` en 1.3.0. `movil/lib` todavía no lee el campo: ignora propiedades desconocidas. |
 | `EditarLinea` de una línea ya revisada | La respuesta trae `aprobado: null` (mismo esquema v3). El cliente actualiza el badge con ese valor. |
 | Tipo de operación nuevo | Fixture nuevo. Servidor rechaza con mensaje claro si no lo conoce. |
 | Campo obligatorio nuevo, renombre, cambio de tipo, cambio de esquema del paquete | `contratos/movil/vN+1/`, `VersionEsquema` + 1, versión mínima de app (`OpcionesMovil`) a la versión nueva, `pubspec.yaml` `version`. El esquema vigente sigue en v4 (`VersionEsquema` 4, `VersionMinimaApp` 1.3.0) porque v4 no se ha publicado: `actas.etapa` (1 Borrador, 2 EnRevision, 3 Revisada, 4 Cerrada), `cerrada` vale 1 solo cuando `etapa` es 4, `acta_detalles.justificacion_precio` (TEXT, opcional) y la tabla `referencias_precio` (`construccion_id`, `concepto_id`, `insumo_id`, `presupuesto_item_id`, `referencia`, `umbral_pct`). El contratista recibe la referencia y el umbral, sin el desglose. El Almacenista no recibe filas de esa tabla. |

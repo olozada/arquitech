@@ -409,7 +409,16 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
     {
         if (aplicado.Estado == EstadoActa.Ok && aplicado.Valor is LineaAplicadaDto linea)
         {
-            return new ResultadoLineaMovil(operacion.IdOperacion, "Aplicada", linea.Id, linea.IdCliente ?? operacion.IdCliente, linea.RowVersion, null, null, Aprobado: linea.Aprobado);
+            return new ResultadoLineaMovil(
+                operacion.IdOperacion,
+                "Aplicada",
+                linea.Id,
+                linea.IdCliente ?? operacion.IdCliente,
+                linea.RowVersion,
+                null,
+                null,
+                Aprobado: linea.Aprobado,
+                Advertencias: linea.Advertencias);
         }
 
         if (aplicado.Estado == EstadoActa.Conflicto)

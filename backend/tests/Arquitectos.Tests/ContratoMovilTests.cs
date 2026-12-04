@@ -47,6 +47,18 @@ public sealed class ContratoMovilTests
             resultadoJson.TryGetProperty("aprobado", out var aprobadoJson),
             "La respuesta debe incluir la propiedad aprobado.");
         Assert.Equal(JsonValueKind.Null, aprobadoJson.ValueKind);
+        Assert.Null(resultado.Advertencias);
+    }
+
+    [Fact]
+    public void La_respuesta_agregar_linea_v4_trae_advertencias_opcionales()
+    {
+        var json = Leer("movil/v4/sincronizar-respuesta-agregar-linea-aplicada.json");
+        var respuesta = JsonSerializer.Deserialize<SincronizacionMovilRespuesta>(json, JsonPruebasApi.Movil)!;
+        var aviso = Assert.Single(Assert.Single(respuesta.Resultados).Advertencias!);
+        Assert.Equal("A3", aviso.Codigo);
+        Assert.Equal(8, aviso.NumeroActaRelacionada);
+        Assert.Contains("01/11/2026 a 09/11/2026", aviso.Mensaje);
     }
 
     [Fact]

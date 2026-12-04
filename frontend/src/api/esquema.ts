@@ -7322,6 +7322,7 @@ export interface components {
         ActaCreadaDto: {
             /** Format: int32 */
             numeroActa: number;
+            advertencias: components["schemas"]["AdvertenciaActaDto"][];
         };
         ActaDto: {
             /** Format: int32 */
@@ -7353,6 +7354,7 @@ export interface components {
             totalPendiente: number;
             etapa: components["schemas"]["EtapaActa"];
             comentarioDevolucion?: string | null;
+            advertencias: components["schemas"]["AdvertenciaActaDto"][];
         };
         ActaResumenDto: {
             /** Format: int32 */
@@ -7381,6 +7383,14 @@ export interface components {
             perfilId?: number | null;
             activo?: boolean | null;
             construccionIds: number[];
+        };
+        AdvertenciaActaDto: {
+            codigo: string;
+            mensaje: string;
+            /** Format: int32 */
+            numeroActaRelacionada: number;
+            /** Format: int32 */
+            lineaRelacionadaId: number;
         };
         AgregarMaterialSolicitud: {
             /** Format: int32 */

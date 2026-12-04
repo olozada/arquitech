@@ -48,7 +48,12 @@ public sealed class LineaActaSolicitud
     public string? JustificacionPrecio { get; set; }
 }
 
-public sealed record ActaCreadaDto(int NumeroActa);
+public sealed record AdvertenciaActaDto(string Codigo, string Mensaje, int NumeroActaRelacionada, int LineaRelacionadaId);
+
+public sealed record ActaCreadaDto(int NumeroActa)
+{
+    public IReadOnlyList<AdvertenciaActaDto> Advertencias { get; init; } = [];
+}
 
 public sealed record ActaResumenDto(
     int NumeroActa,
@@ -160,7 +165,10 @@ public sealed record ActaDto(
     string RowVersion,
     decimal TotalPendiente = 0,
     EtapaActa Etapa = EtapaActa.Borrador,
-    string? ComentarioDevolucion = null);
+    string? ComentarioDevolucion = null)
+{
+    public IReadOnlyList<AdvertenciaActaDto> Advertencias { get; init; } = [];
+}
 
 public sealed class CierreActaSolicitud
 {

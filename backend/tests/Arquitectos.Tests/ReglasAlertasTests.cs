@@ -70,6 +70,7 @@ public sealed class ReglasAlertasTests
         Assert.Equal("A3", alerta.Tipo);
         Assert.Equal("Alta", alerta.Severidad);
         Assert.Equal(80m, alerta.Impacto);
+        Assert.True(ReglasAlertas.Traslapa(primera.FechaInicial, primera.FechaFinal, segunda.FechaInicial, segunda.FechaFinal));
     }
 
     [Fact]
@@ -79,6 +80,7 @@ public sealed class ReglasAlertasTests
         var segunda = Linea(2, 4, new DateOnly(2026, 3, 20), 80m, 1, inicio: new DateOnly(2026, 3, 11));
 
         Assert.Empty(ReglasAlertas.DoblesCobros([primera, segunda]));
+        Assert.False(ReglasAlertas.Traslapa(primera.FechaInicial, primera.FechaFinal, segunda.FechaInicial, segunda.FechaFinal));
     }
 
     [Fact]
