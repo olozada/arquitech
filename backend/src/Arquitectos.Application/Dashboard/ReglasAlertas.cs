@@ -229,7 +229,9 @@ public static class ReglasAlertas
             "A8",
             "Media",
             $"Ejecutado no presupuestado: acta {linea.NumeroActa}",
-            $"{linea.Construccion}: {linea.Codigo} no está ligado a un ítem del presupuesto.",
+            linea.NoPresupuestado
+                ? $"{linea.Construccion}: {linea.Codigo}. {linea.MotivoNoPresupuestado}"
+                : $"{linea.Construccion}: {linea.Codigo} sin ítem (anterior a la regla).",
             linea.NumeroActa,
             linea.ConstruccionId,
             linea.Construccion,

@@ -50,6 +50,133 @@ public sealed class ValidadorLineaActaTests : IDisposable
         Assert.Null(await ValidadorLineaActa.ValidarAsync(_context, libre, _referencias, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task ConPresupuesto_SinItemNiMarca_Falla()
+    {
+        var (obra, concepto) = await ObraAsync();
+        await PresupuestoAsync(obra, plantilla: false, EstadoPresupuesto.Aprobado);
+        var linea = Linea(obra, concepto, 0, null, 10m, null);
+
+        Assert.Equal(
+            CrearActaValidador.MensajeItemPresupuestoRequerido,
+            await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ConPresupuesto_MarcaSinMotivo_Falla()
+    {
+        var (obra, concepto) = await ObraAsync();
+        await PresupuestoAsync(obra, plantilla: false, EstadoPresupuesto.Aprobado);
+        var linea = Linea(obra, concepto, 0, null, 10m, null);
+        linea.NoPresupuestado = true;
+        linea.MotivoNoPresupuestado = "corto";
+
+        Assert.Equal(
+            CrearActaValidador.MensajeMotivoNoPresupuestado,
+            await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ConPresupuesto_ConMotivo_Pasa()
+    {
+        var (obra, concepto) = await ObraAsync();
+        await PresupuestoAsync(obra, plantilla: false, EstadoPresupuesto.Aprobado);
+        var linea = Linea(obra, concepto, 0, null, 10m, null);
+        linea.NoPresupuestado = true;
+        linea.MotivoNoPresupuestado = "No estaba en el presupuesto";
+
+        Assert.Null(await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SinPresupuesto_SinItem_Pasa()
+    {
+        var (obra, concepto) = await ObraAsync();
+        await PresupuestoAsync(obra, plantilla: true, EstadoPresupuesto.Aprobado);
+        var linea = Linea(obra, concepto, 0, null, 10m, null);
+
+        Assert.Null(await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task EdicionDeLineaVieja_SinItem_ExigeMarcaOItem()
+    {
+        var (obra, concepto) = await ObraAsync();
+        await PresupuestoAsync(obra, plantilla: false, EstadoPresupuesto.Aprobado);
+        var detalle = new ActaDetalle
+        {
+            ConstruccionId = obra,
+            ConceptoId = concepto,
+            Cantidad = 1,
+            Precio = 10,
+            Descripcion = "Línea vieja",
+            TipoUsuarioId = 1,
+            PresupuestoItemId = null,
+            NoPresupuestado = false
+        };
+        var linea = Linea(obra, concepto, 0, null, 10m, null);
+        linea.Id = 8;
+        linea.Descripcion = detalle.Descripcion;
+
+        Assert.Equal(
+            CrearActaValidador.MensajeItemPresupuestoRequerido,
+            await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+
+        linea.NoPresupuestado = true;
+        linea.MotivoNoPresupuestado = "La actividad apareció después del presupuesto";
+        Assert.Null(await ValidadorLineaActa.ValidarAsync(_context, linea, _referencias, CancellationToken.None));
+        Assert.False(LineaActaMapeo.CambiaValor(detalle, linea));
+    }
+
+    [Fact]
+    public void ConItem_LaMarcaSeBorra_YNoReabreLaRevision()
+    {
+        var detalle = new ActaDetalle
+        {
+            ConstruccionId = 1,
+            ConceptoId = 1,
+            Cantidad = 1,
+            Precio = 10,
+            Descripcion = "Línea",
+            NoPresupuestado = true,
+            MotivoNoPresupuestado = "No estaba en el presupuesto"
+        };
+        var linea = new LineaActaSolicitud
+        {
+            ConstruccionId = 1,
+            ConceptoId = 1,
+            Cantidad = 1,
+            Precio = 10,
+            Descripcion = "Línea",
+            PresupuestoItemId = 4,
+            NoPresupuestado = true,
+            MotivoNoPresupuestado = "No estaba en el presupuesto"
+        };
+
+        LineaActaMapeo.Copiar(detalle, linea);
+        Assert.False(detalle.NoPresupuestado);
+        Assert.Null(detalle.MotivoNoPresupuestado);
+        Assert.True(LineaActaMapeo.CambiaValor(new ActaDetalle
+        {
+            ConstruccionId = 1,
+            ConceptoId = 1,
+            Cantidad = 1,
+            Precio = 10,
+            Descripcion = "Línea"
+        }, linea));
+
+        linea.PresupuestoItemId = null;
+        var marcada = new ActaDetalle
+        {
+            ConstruccionId = 1,
+            ConceptoId = 1,
+            Cantidad = 1,
+            Precio = 10,
+            Descripcion = "Línea"
+        };
+        Assert.False(LineaActaMapeo.CambiaValor(marcada, linea));
+    }
+
     public void Dispose()
     {
         _context.Dispose();
@@ -68,4 +195,26 @@ public sealed class ValidadorLineaActaTests : IDisposable
             Descripcion = "Línea",
             JustificacionPrecio = justificacion
         };
+
+    private async Task<(int Obra, int Concepto)> ObraAsync()
+    {
+        var obra = new Construccion { Descripcion = "Obra" };
+        var concepto = new Concepto { Descripcion = "Muro", Unidad = "m2" };
+        _context.AddRange(obra, concepto);
+        await _context.SaveChangesAsync();
+        return (obra.Id, concepto.Id);
+    }
+
+    private async Task PresupuestoAsync(int obra, bool plantilla, EstadoPresupuesto estado)
+    {
+        _context.Presupuestos.Add(new Presupuesto
+        {
+            ConstruccionId = obra,
+            Nombre = plantilla ? "Plantilla" : "Aprobado",
+            EsPlantilla = plantilla,
+            Estado = estado,
+            Fecha = new DateOnly(2026, 3, 1)
+        });
+        await _context.SaveChangesAsync();
+    }
 }

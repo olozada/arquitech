@@ -63,6 +63,7 @@ public sealed class OrdenCompraDetalleConfiguracion : IEntityTypeConfiguration<O
         builder.Property(d => d.PrecioLista).HasPrecision(18, 2);
         builder.Property(d => d.Subtotal).HasPrecision(18, 2);
         builder.Property(d => d.MotivoPrecio).HasMaxLength(300);
+        builder.Property(d => d.MotivoNoPresupuestado).HasMaxLength(300);
         builder.Property(d => d.Descripcion).HasMaxLength(500).IsRequired();
         builder.HasOne(d => d.OrdenCompra).WithMany(o => o.Detalles).HasForeignKey(d => d.OrdenCompraId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(d => d.Construccion).WithMany().HasForeignKey(d => d.ConstruccionId).OnDelete(DeleteBehavior.NoAction);

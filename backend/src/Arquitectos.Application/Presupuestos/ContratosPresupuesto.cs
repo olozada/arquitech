@@ -447,7 +447,8 @@ public sealed record SeguimientoFilaDto(
     decimal PrecioPresupuestado,
     decimal PrecioActas,
     decimal ProyeccionCierre,
-    decimal MaterialRecibido = 0);
+    decimal MaterialRecibido = 0,
+    string? MotivoNoPresupuestado = null);
 
 public sealed record PuntoEjecucionDto(int Anio, int Mes, decimal Ejecutado, decimal Acumulado);
 

@@ -1,3 +1,4 @@
+using Arquitectos.Application.Actas;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Domain.Entidades;
@@ -92,6 +93,40 @@ public sealed class OrdenCompraServicioTests : IDisposable
         Assert.True(pdf.Valor!.Length > 100);
     }
 
+    [Fact]
+    public async Task Emitir_LineaSinItemEnObraConPresupuesto_Falla()
+    {
+        var datos = await SembrarAsync();
+        await PresupuestoAprobadoAsync(datos.ObraId);
+        var creada = await _servicio.CrearAsync(Solicitud(datos, 100), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var emitida = await _servicio.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoCompra.Invalido, emitida.Estado);
+        Assert.Contains("Línea Varilla", emitida.Mensaje);
+        Assert.Contains(CrearActaValidador.MensajeItemPresupuestoRequerido, emitida.Mensaje);
+        Assert.Equal(EstadoOrdenCompra.Borrador, await EstadoAsync(creada.Valor.Id));
+
+        var corta = Solicitud(datos, 100);
+        corta.Detalles[0].NoPresupuestado = true;
+        corta.Detalles[0].MotivoNoPresupuestado = "corto";
+        var conMarca = await _servicio.CrearAsync(corta, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var rechazada = await _servicio.EmitirAsync(conMarca.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Contains(CrearActaValidador.MensajeMotivoNoPresupuestado, rechazada.Mensaje);
+    }
+
+    [Fact]
+    public async Task BorradorSinItem_SeGuarda()
+    {
+        var datos = await SembrarAsync();
+        await PresupuestoAprobadoAsync(datos.ObraId);
+        var creada = await _servicio.CrearAsync(Solicitud(datos, 100), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoCompra.Ok, creada.Estado);
+        Assert.Equal(EstadoOrdenCompra.Borrador, await EstadoAsync(creada.Valor!.Id));
+        Assert.False(creada.Valor.Detalles[0].NoPresupuestado);
+        Assert.Null(creada.Valor.Detalles[0].MotivoNoPresupuestado);
+    }
+
     public void Dispose()
     {
         _context.Dispose();
@@ -130,6 +165,18 @@ public sealed class OrdenCompraServicioTests : IDisposable
         });
         await _context.SaveChangesAsync();
         return new Datos(proveedor.Id, obra.Id, insumo.Id);
+    }
+
+    private async Task PresupuestoAprobadoAsync(int obraId)
+    {
+        _context.Presupuestos.Add(new Presupuesto
+        {
+            ConstruccionId = obraId,
+            Nombre = "Aprobado",
+            Estado = EstadoPresupuesto.Aprobado,
+            Fecha = new DateOnly(2026, 3, 1)
+        });
+        await _context.SaveChangesAsync();
     }
 
     private static OrdenCompraSolicitud Solicitud(Datos datos, decimal precio) =>

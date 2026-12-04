@@ -85,6 +85,10 @@ public class ActaDetalle
 
     public int? PresupuestoItemId { get; set; }
 
+    public bool NoPresupuestado { get; set; }
+
+    public string? MotivoNoPresupuestado { get; set; }
+
     public Guid? IdCliente { get; set; }
 
     public byte[] RowVersion { get; set; } = [];

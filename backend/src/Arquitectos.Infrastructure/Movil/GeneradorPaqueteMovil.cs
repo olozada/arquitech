@@ -173,7 +173,13 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         datos.Conceptos = await ConceptosAsync(Ids(actas.SelectMany(acta => acta.Detalles.Select(detalle => detalle.ConceptoId))), cancellationToken);
         datos.Unidades = await UnidadesAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.UnidadMedidaId != null).Select(detalle => detalle.UnidadMedidaId!.Value))), cancellationToken);
         datos.Insumos = await InsumosAsync(Ids(actas.SelectMany(acta => acta.Detalles.Where(detalle => detalle.InsumoId != null).Select(detalle => detalle.InsumoId!.Value))), cancellationToken);
-        datos.Items = await ItemsActaAsync(cancellationToken);
+        datos.Items = await ItemsDeUsuarioAsync(
+            _context,
+            usuario.TipoUsuarioId,
+            usuario.ArquitectoId,
+            usuario.ContratistaId,
+            usuario.RevisorId,
+            cancellationToken);
         datos.Referencias = await ReferenciasAsync(datos, cancellationToken);
         if (usuario.TipoUsuarioId == PerfilesUsuario.Arquitecto)
         {
@@ -398,22 +404,55 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
             .ToList();
     }
 
-    private async Task<List<FilaItemActa>> ItemsActaAsync(CancellationToken cancellationToken)
+    internal static async Task<List<FilaItemActa>> ItemsDeUsuarioAsync(
+        ArquitectosDbContext context,
+        int tipoUsuarioId,
+        int? arquitectoId,
+        int? contratistaId,
+        int? revisorId,
+        CancellationToken cancellationToken)
     {
-        var obras = await _context.Construcciones.AsNoTracking()
-            .Where(item => item.Activo)
-            .Select(item => item.Id)
-            .ToListAsync(cancellationToken);
-        var items = new List<FilaItemActa>();
-        foreach (var obra in obras)
-        {
-            foreach (var item in await _presupuestos.ItemsParaActaAsync(obra, false, cancellationToken))
-            {
-                items.Add(new FilaItemActa(item.Id, obra, item.Codigo, item.Descripcion, item.Unidad, item.ConceptoId, item.UnidadMedidaId, item.Precio));
-            }
-        }
+        var items = context.Set<PresupuestoItem>().AsNoTracking()
+            .Where(item => !item.Capitulo.Presupuesto.EsPlantilla
+                && item.Capitulo.Presupuesto.Estado == EstadoPresupuesto.Aprobado
+                && item.Capitulo.Presupuesto.ConstruccionId != null);
 
-        return items;
+        items = tipoUsuarioId switch
+        {
+            PerfilesUsuario.Arquitecto when arquitectoId is int arquitecto => items.Where(item =>
+                context.ActaDetalles.Any(detalle =>
+                    detalle.Acta.ArquitectoId == arquitecto
+                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)
+                || context.Presupuestos.Any(presupuesto =>
+                    presupuesto.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId
+                    && !presupuesto.EsPlantilla
+                    && presupuesto.Estado == EstadoPresupuesto.Aprobado
+                    && context.ActaDetalles.Any(detalle =>
+                        detalle.Acta.ArquitectoId == arquitecto
+                        && detalle.ConstruccionId == presupuesto.ConstruccionId))),
+            PerfilesUsuario.Contratista when contratistaId is int contratista => items.Where(item =>
+                context.ActaDetalles.Any(detalle =>
+                    detalle.Acta.ContratistaId == contratista
+                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)),
+            PerfilesUsuario.Revisor when revisorId is int revisor => items.Where(item =>
+                context.ActaDetalles.Any(detalle =>
+                    detalle.Acta.RevisorId == revisor
+                    && detalle.ConstruccionId == item.Capitulo.Presupuesto.ConstruccionId)),
+            _ => items.Where(_ => false)
+        };
+
+        return await items
+            .OrderBy(item => item.Id)
+            .Select(item => new FilaItemActa(
+                item.Id,
+                item.Capitulo.Presupuesto.ConstruccionId!.Value,
+                item.Codigo,
+                item.Descripcion,
+                item.Unidad,
+                item.ConceptoId,
+                item.UnidadMedidaId,
+                null))
+            .ToListAsync(cancellationToken);
     }
 
     private async Task<List<ReferenciaPaqueteFila>> ReferenciasAsync(DatosPaquete datos, CancellationToken cancellationToken)
@@ -548,8 +587,9 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
             """
             INSERT INTO acta_detalles (
               local_id, id, id_cliente, numero_acta, construccion_id, concepto_id, unidad_medida_id, insumo_id, presupuesto_item_id,
-              cantidad, precio, subtotal, descripcion, tipo_usuario_id, aprobado, justificacion_precio, row_version, estado_local)
-            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9, $p10, $p11, $p12, $p13, $p14, $p15, $p16, $p17)
+              cantidad, precio, subtotal, descripcion, tipo_usuario_id, aprobado, justificacion_precio,
+              no_presupuestado, motivo_no_presupuestado, row_version, estado_local)
+            VALUES ($p0, $p1, $p2, $p3, $p4, $p5, $p6, $p7, $p8, $p9, $p10, $p11, $p12, $p13, $p14, $p15, $p16, $p17, $p18, $p19)
             """,
             datos.Actas.SelectMany(acta => acta.Detalles.OrderBy(detalle => detalle.Id)).Select(detalle => new object?[]
             {
@@ -569,6 +609,8 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
                 detalle.TipoUsuarioId,
                 detalle.Aprobado switch { true => 1, false => 0, _ => null },
                 detalle.JustificacionPrecio,
+                detalle.NoPresupuestado ? 1 : 0,
+                detalle.MotivoNoPresupuestado,
                 detalle.RowVersion.Length == 0 ? null : Convert.ToBase64String(detalle.RowVersion),
                 "sincronizado"
             }).ToList(),
@@ -820,7 +862,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
 
     private sealed record FilaInsumo(int Id, string? Codigo, string Descripcion, string? Unidad);
 
-    private sealed record FilaItemActa(int Id, int ConstruccionId, string Codigo, string Descripcion, string Unidad, int? ConceptoId, int? UnidadMedidaId, decimal? Precio);
+    internal sealed record FilaItemActa(int Id, int ConstruccionId, string Codigo, string Descripcion, string Unidad, int? ConceptoId, int? UnidadMedidaId, decimal? Precio);
 
     private sealed record FilaPresupuesto(
         int Id,

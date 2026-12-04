@@ -13,7 +13,7 @@
 | 04 | Actas | [Referencia de precio al digitar la línea](MEJORA_04_ACTAS_REFERENCIA_PRECIO.md) | Media | — | No |
 | 05 | Actas | [Advertencia de periodos traslapados](MEJORA_05_ACTAS_TRASLAPE.md) | Baja | — | No |
 | 06 | Presupuesto | [Regla única de costo de materiales](MEJORA_06_PRESUPUESTO_COSTO_MATERIALES.md) | Alta | 01 | No (opción B) |
-| 07 | Presupuesto | [Ítem de presupuesto obligatorio en obras con presupuesto](MEJORA_07_PRESUPUESTO_ITEM_OBLIGATORIO.md) | Media | — | No |
+| 07 | Presupuesto | [Ítem de presupuesto obligatorio en obras con presupuesto](MEJORA_07_PRESUPUESTO_ITEM_OBLIGATORIO.md) | Media | — | No (v4, presupuesto aprobado) |
 | 08 | Presupuesto | [Nueva versión: reasignar líneas de acta y de OC](MEJORA_08_PRESUPUESTO_VERSION_REASIGNA.md) | Alta | — | No |
 | 09 | Compras | [Separación de funciones al aprobar facturas](MEJORA_09_COMPRAS_SEPARACION_FUNCIONES.md) | Alta | — | Sí (umbral) |
 | 10 | Compras | [Nota crédito para facturas rechazadas](MEJORA_10_COMPRAS_NOTA_CREDITO.md) | Media | — | No |

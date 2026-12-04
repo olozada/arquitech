@@ -132,6 +132,13 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("MotivoNoPresupuestado")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("NoPresupuestado")
+                        .HasColumnType("bit");
+
                     b.Property<int>("NumeroActa")
                         .HasColumnType("int");
 
@@ -1924,9 +1931,16 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int>("InsumoId")
                         .HasColumnType("int");
 
+                    b.Property<string>("MotivoNoPresupuestado")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("MotivoPrecio")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("NoPresupuestado")
+                        .HasColumnType("bit");
 
                     b.Property<int>("OrdenCompraId")
                         .HasColumnType("int");

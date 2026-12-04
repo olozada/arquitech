@@ -17,6 +17,8 @@ public sealed class ContratoMovilTests
         var operacion = Assert.Single(solicitud.Operaciones);
         Assert.Equal("AgregarLinea", operacion.Tipo);
         Assert.Equal("El proveedor subió el precio", operacion.Linea!.JustificacionPrecio);
+        Assert.True(operacion.Linea.NoPresupuestado);
+        Assert.Equal("No estaba en el presupuesto", operacion.Linea.MotivoNoPresupuestado);
         Assert.True(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
     }
 
@@ -29,6 +31,10 @@ public sealed class ContratoMovilTests
         Assert.Single(solicitud.Operaciones);
         Assert.Equal("AgregarLinea", solicitud.Operaciones[0].Tipo);
         Assert.Null(solicitud.Operaciones[0].Aprobado);
+        var linea = solicitud.Operaciones[0].Linea;
+        Assert.NotNull(linea);
+        Assert.False(linea.NoPresupuestado);
+        Assert.Null(linea.MotivoNoPresupuestado);
 
         Assert.False(new SincronizacionMovilValidador().Validate(solicitud).IsValid);
     }

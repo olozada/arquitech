@@ -325,7 +325,9 @@ public sealed partial class ActaServicio : IActaServicio
                 detalle.PresupuestoItemId,
                 detalle.PresupuestoItem is null ? null : detalle.PresupuestoItem.Codigo + " " + detalle.PresupuestoItem.Descripcion,
                 detalle.JustificacionPrecio,
-                supera));
+                supera,
+                detalle.NoPresupuestado,
+                detalle.MotivoNoPresupuestado));
         }
 
         return new ActaDto(

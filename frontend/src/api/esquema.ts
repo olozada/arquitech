@@ -8219,6 +8219,8 @@ export interface components {
             itemPresupuesto?: string | null;
             justificacionPrecio?: string | null;
             superaReferencia: boolean;
+            noPresupuestado: boolean;
+            motivoNoPresupuestado?: string | null;
         };
         LineaActaSolicitud: {
             /** Format: int32 */
@@ -8242,6 +8244,8 @@ export interface components {
             /** Format: int32 */
             presupuestoItemId?: number | null;
             justificacionPrecio?: string | null;
+            noPresupuestado: boolean;
+            motivoNoPresupuestado?: string | null;
         };
         LineaApuSolicitud: {
             /** Format: int32 */
@@ -8342,6 +8346,8 @@ export interface components {
             precio: number;
             descripcion: string;
             justificacionPrecio?: string | null;
+            noPresupuestado: boolean;
+            motivoNoPresupuestado?: string | null;
         };
         LineaOrdenCompraSolicitud: {
             /** Format: int32 */
@@ -8355,6 +8361,8 @@ export interface components {
             motivoPrecio?: string | null;
             /** Format: int32 */
             presupuestoItemId?: number | null;
+            noPresupuestado: boolean;
+            motivoNoPresupuestado?: string | null;
             descripcion: string;
         };
         LineaRecepcionMovilSolicitud: {
@@ -8948,6 +8956,7 @@ export interface components {
             proyeccionCierre: number;
             /** Format: double */
             materialRecibido: number;
+            motivoNoPresupuestado?: string | null;
         };
         SeriePrecioPricing: {
             enterprise?: string | null;

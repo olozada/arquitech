@@ -81,6 +81,29 @@ public static class ValidadorLineaActa
             return CrearActaValidador.MensajeJustificacionLarga;
         }
 
+        var obraConPresupuesto = await context.Set<Presupuesto>().AnyAsync(
+            presupuesto => presupuesto.ConstruccionId == linea.ConstruccionId
+                && presupuesto.Estado == EstadoPresupuesto.Aprobado
+                && !presupuesto.EsPlantilla,
+            cancellationToken);
+        if (obraConPresupuesto && linea.PresupuestoItemId is not > 0)
+        {
+            if (!linea.NoPresupuestado)
+            {
+                return CrearActaValidador.MensajeItemPresupuestoRequerido;
+            }
+
+            if ((linea.MotivoNoPresupuestado ?? "").Trim().Length < 10)
+            {
+                return CrearActaValidador.MensajeMotivoNoPresupuestado;
+            }
+        }
+
+        if ((linea.MotivoNoPresupuestado ?? "").Trim().Length > 300)
+        {
+            return CrearActaValidador.MensajeMotivoNoPresupuestadoLargo;
+        }
+
         var referencia = await referencias.ConsultarAsync(
             new ConsultaReferenciaPrecio(
                 linea.ConstruccionId,

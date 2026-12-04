@@ -499,7 +499,9 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             detalle.TipoUsuarioId,
             detalle.Aprobado,
             Convert.ToBase64String(detalle.RowVersion ?? []),
-            detalle.JustificacionPrecio);
+            detalle.JustificacionPrecio,
+            detalle.NoPresupuestado,
+            detalle.MotivoNoPresupuestado);
     }
 
     private static string VersionDe(OperacionMovilSolicitud operacion, Dictionary<Guid, EstadoCliente> clientes)
@@ -527,7 +529,9 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             Precio = linea.Precio,
             Descripcion = linea.Descripcion,
             TipoUsuarioId = tipoUsuarioId,
-            JustificacionPrecio = linea.JustificacionPrecio
+            JustificacionPrecio = linea.JustificacionPrecio,
+            NoPresupuestado = linea.NoPresupuestado,
+            MotivoNoPresupuestado = linea.MotivoNoPresupuestado
         };
 
     private static ResultadoLineaMovil Rechazar(OperacionMovilSolicitud operacion, string mensaje) =>

@@ -425,6 +425,29 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         Assert.Contains("justificación", resultado.GetProperty("mensaje").GetString(), StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task AgregarLinea_SinItemEnObraConPresupuesto_Rechazada()
+    {
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            contexto.Presupuestos.Add(new Presupuesto
+            {
+                ConstruccionId = _construccionId,
+                Nombre = "Aprobado",
+                Estado = EstadoPresupuesto.Aprobado,
+                Fecha = new DateOnly(2026, 3, 1)
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, Guid.NewGuid(), _actaAbierta, Guid.NewGuid(), "Sin ítem")));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+        Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
+        Assert.Contains(CrearActaValidador.MensajeItemPresupuestoRequerido, resultado.GetProperty("mensaje").GetString());
+    }
+
     public async Task DisposeAsync()
     {
         _cliente.Dispose();

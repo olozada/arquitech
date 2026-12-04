@@ -85,7 +85,9 @@ public sealed record LineaContraPresupuesto(
     decimal PrecioPresupuesto,
     decimal CantidadActa,
     decimal CantidadPresupuesto,
-    decimal CantidadEjecutada);
+    decimal CantidadEjecutada,
+    bool NoPresupuestado = false,
+    string? MotivoNoPresupuestado = null);
 
 public sealed record CobroMaterial(
     int ConstruccionId,

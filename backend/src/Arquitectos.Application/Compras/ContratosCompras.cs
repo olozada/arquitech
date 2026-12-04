@@ -48,6 +48,10 @@ public sealed class LineaOrdenCompraSolicitud
 
     public int? PresupuestoItemId { get; set; }
 
+    public bool NoPresupuestado { get; set; }
+
+    public string? MotivoNoPresupuestado { get; set; }
+
     public string Descripcion { get; set; } = "";
 }
 
@@ -93,7 +97,9 @@ public sealed record LineaOrdenCompraDto(
     decimal? PrecioMinimoOtroProveedor,
     string? ProveedorMasBarato,
     decimal? SaldoPresupuesto,
-    bool PrecioListaCambio);
+    bool PrecioListaCambio,
+    bool NoPresupuestado = false,
+    string? MotivoNoPresupuestado = null);
 
 public sealed record OrdenCompraDto(
     int Id,

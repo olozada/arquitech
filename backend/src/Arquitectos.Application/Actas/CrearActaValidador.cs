@@ -37,6 +37,12 @@ public sealed class CrearActaValidador : AbstractValidator<CrearActaSolicitud>
 
     public const string MensajePresupuesto = "El ítem de presupuesto no pertenece a la construcción o el presupuesto no está aprobado.";
 
+    public const string MensajeItemPresupuestoRequerido = "La obra tiene presupuesto aprobado. Seleccione el ítem o marque la línea como no presupuestada.";
+
+    public const string MensajeMotivoNoPresupuestado = "Indique por qué la línea no está en el presupuesto.";
+
+    public const string MensajeMotivoNoPresupuestadoLargo = "El motivo no puede superar 300 caracteres.";
+
     public const string MensajeLineaAjena = "No puede modificar un ítem de otro perfil.";
 
     public const string MensajeSoloRevisor = "Solo el revisor puede aprobar o rechazar ítems.";

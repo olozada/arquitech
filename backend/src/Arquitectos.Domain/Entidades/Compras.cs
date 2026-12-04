@@ -153,6 +153,10 @@ public class OrdenCompraDetalle
 
     public int? PresupuestoItemId { get; set; }
 
+    public bool NoPresupuestado { get; set; }
+
+    public string? MotivoNoPresupuestado { get; set; }
+
     public string Descripcion { get; set; } = "";
 
     public decimal Subtotal { get; set; }

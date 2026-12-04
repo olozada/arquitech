@@ -40,6 +40,17 @@ internal static class LineaActaMapeo
         detalle.JustificacionPrecio = string.IsNullOrWhiteSpace(linea.JustificacionPrecio)
             ? null
             : linea.JustificacionPrecio.Trim();
+        if (detalle.PresupuestoItemId is > 0)
+        {
+            detalle.NoPresupuestado = false;
+            detalle.MotivoNoPresupuestado = null;
+        }
+        else
+        {
+            detalle.NoPresupuestado = linea.NoPresupuestado;
+            var motivo = (linea.MotivoNoPresupuestado ?? "").Trim();
+            detalle.MotivoNoPresupuestado = motivo.Length == 0 ? null : motivo;
+        }
     }
 
     public static bool Igual(ActaDetalle detalle, LineaActaSolicitud linea) =>
@@ -51,5 +62,7 @@ internal static class LineaActaMapeo
         detalle.Cantidad == decimal.Round(linea.Cantidad, 4, MidpointRounding.AwayFromZero) &&
         detalle.Precio == decimal.Round(linea.Precio, 2, MidpointRounding.AwayFromZero) &&
         detalle.Descripcion == (linea.Descripcion ?? "").Trim() &&
-        (detalle.JustificacionPrecio ?? "") == (string.IsNullOrWhiteSpace(linea.JustificacionPrecio) ? "" : linea.JustificacionPrecio.Trim());
+        (detalle.JustificacionPrecio ?? "") == (string.IsNullOrWhiteSpace(linea.JustificacionPrecio) ? "" : linea.JustificacionPrecio.Trim()) &&
+        detalle.NoPresupuestado == (linea.PresupuestoItemId is > 0 ? false : linea.NoPresupuestado) &&
+        (detalle.MotivoNoPresupuestado ?? "") == (linea.PresupuestoItemId is > 0 ? "" : (linea.MotivoNoPresupuestado ?? "").Trim());
 }

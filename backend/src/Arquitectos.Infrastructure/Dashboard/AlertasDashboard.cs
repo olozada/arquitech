@@ -259,7 +259,9 @@ public sealed partial class DashboardServicio : IDashboardServicio
                 0,
                 detalle.Cantidad,
                 0,
-                detalle.Cantidad))
+                detalle.Cantidad,
+                detalle.NoPresupuestado,
+                detalle.MotivoNoPresupuestado))
             .ToListAsync(cancellationToken);
         return ReglasAlertas.PrecioSobrePresupuesto(sobrePrecio, _opciones.UmbralFraccionPresupuesto)
             .Concat(ReglasAlertas.SobreEjecucion(sobreCantidad))

@@ -1,5 +1,10 @@
 # Mejora 07 – Ítem de presupuesto obligatorio en obras con presupuesto
 
+Decisiones:
+
+1. Los campos nuevos del móvil se agregan al esquema v4 existente. No se crea v5 y no cambia `VersionMinimaApp` (sigue 1.3.0).
+2. Una obra tiene presupuesto si tiene un presupuesto con `Estado == Aprobado` y `EsPlantilla == false`.
+
 > Documento para **Cursor**. Alcance: validación de línea de acta y de línea de OC.
 > Objetivo: que lo ejecutado se ligue al presupuesto, y que "no presupuestado" sea una decisión explícita y no un olvido.
 
@@ -44,7 +49,7 @@ if (obraConPresupuesto && linea.PresupuestoItemId is not > 0)
 - Si viene `PresupuestoItemId`, `NoPresupuestado` se guarda en `false` y el motivo en `null`.
 - Aplicar la misma regla a `OrdenCompraDetalle` al **emitir** la OC (no al guardar el borrador), en `OrdenCompraServicio`.
 - **Ayuda en pantalla:** al elegir concepto, proponer los ítems del presupuesto con ese `ConceptoId` primero.
-- A8 pasa a listar solo las líneas marcadas `NoPresupuestado`, con el motivo.
+- A8 lista las líneas con `NoPresupuestado == true` mostrando el motivo. Las líneas viejas sin ítem y sin marca siguen saliendo como «sin ítem (anterior a la regla)».
 - Líneas existentes: no se tocan; la validación aplica solo al crear o editar.
 
 ## Contratos
@@ -63,6 +68,10 @@ C1 y C3: campos nuevos en la línea. Verificar en `GeneradorPaqueteMovil` si el 
 
 ## Criterios de aceptación
 
-- [ ] En obra con presupuesto aprobado ninguna línea nueva queda sin ítem o sin motivo.
-- [ ] El contratista no recibe valores del presupuesto.
-- [ ] `verificar` en verde.
+- [x] En obra con presupuesto aprobado, crear o editar una línea sin ítem exige la marca y un motivo de al menos 10 caracteres. Con ítem, la marca queda en false y el motivo en null. La marca no reabre la revisión. `ConPresupuesto_SinItemNiMarca_Falla`, `ConPresupuesto_MarcaSinMotivo_Falla`, `ConPresupuesto_ConMotivo_Pasa`, `SinPresupuesto_SinItem_Pasa`, `EdicionDeLineaVieja_SinItem_ExigeMarcaOItem`, `ConItem_LaMarcaSeBorra_YNoReabreLaRevision`. La sincronización usa el mismo validador: `AgregarLinea_SinItemEnObraConPresupuesto_Rechazada`.
+- [x] La orden de compra en borrador se guarda sin ítem. Emitirla en una obra con presupuesto falla, con mensaje por línea, si falta la marca o el motivo. `BorradorSinItem_SeGuarda`, `Emitir_LineaSinItemEnObraConPresupuesto_Falla`.
+- [x] A8 muestra el motivo de la línea marcada y «sin ítem (anterior a la regla)» en la línea vieja. El seguimiento incluye el motivo. `A8_MarcadaMuestraElMotivo_YLaViejaSigueSinItem`.
+- [x] El paquete trae, en una consulta y sin precio, los ítems de las obras del usuario. El contratista no recibe valores. `Items_SoloObrasDelUsuario_SinPrecio`, `Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos`.
+- [ ] La web propone ítems del presupuesto al elegir el concepto.
+- [ ] La app móvil muestra la marca, el motivo y el selector de ítem.
+- [x] `verificar -Backend` en verde (build, 428 pruebas, migraciones).

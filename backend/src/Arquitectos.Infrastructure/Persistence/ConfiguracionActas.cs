@@ -62,6 +62,7 @@ public sealed class ActaDetalleConfiguracion : IEntityTypeConfiguration<ActaDeta
         builder.Property(d => d.Precio).HasPrecision(18, 2);
         builder.Property(d => d.Descripcion).HasMaxLength(500).IsRequired();
         builder.Property(d => d.JustificacionPrecio).HasMaxLength(300);
+        builder.Property(d => d.MotivoNoPresupuestado).HasMaxLength(300);
         builder.Property(d => d.RevisadaEn).HasColumnType("datetime2");
         builder.Property(d => d.RowVersion).IsRowVersion();
         builder.HasIndex(d => d.IdCliente)

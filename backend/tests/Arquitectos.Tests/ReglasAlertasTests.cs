@@ -114,6 +114,21 @@ public sealed class ReglasAlertasTests
         Assert.Equal("Baja", alerta.Severidad);
     }
 
+    [Fact]
+    public void A8_MarcadaMuestraElMotivo_YLaViejaSigueSinItem()
+    {
+        var alertas = ReglasAlertas.EjecutadoNoPresupuestado(
+        [
+            new LineaContraPresupuesto(9, 1, "Obra", "Gas", 1000, 0, 1, 0, 1, true, "No estaba en el presupuesto"),
+            new LineaContraPresupuesto(8, 1, "Obra", "Vieja", 10, 0, 1, 0, 1)
+        ]);
+
+        Assert.Equal("A8", alertas[0].Tipo);
+        Assert.Contains("No estaba en el presupuesto", alertas[0].Detalle);
+        Assert.Equal("A8", alertas[1].Tipo);
+        Assert.Contains("sin ítem (anterior a la regla)", alertas[1].Detalle);
+    }
+
     private static List<LineaParaAlerta> Referencias(decimal precio, int cantidad, DateOnly inicio)
     {
         var lineas = new List<LineaParaAlerta>();

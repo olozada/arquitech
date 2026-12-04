@@ -1,5 +1,6 @@
 using System.Data;
 using Arquitectos.Application;
+using Arquitectos.Application.Actas;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Domain.Entidades;
@@ -155,6 +156,34 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
         if (!orden.Proveedor.Activo)
         {
             return ResultadoCompra<OrdenCompraDto>.Invalido("El proveedor no está activo.");
+        }
+
+        var obras = orden.Detalles.Select(detalle => detalle.ConstruccionId).Distinct().ToList();
+        var conPresupuesto = await _context.Presupuestos.AsNoTracking()
+            .Where(presupuesto => presupuesto.ConstruccionId != null
+                && obras.Contains(presupuesto.ConstruccionId.Value)
+                && presupuesto.Estado == EstadoPresupuesto.Aprobado
+                && !presupuesto.EsPlantilla)
+            .Select(presupuesto => presupuesto.ConstruccionId!.Value)
+            .ToListAsync(cancellationToken);
+        var obrasConPresupuesto = conPresupuesto.ToHashSet();
+        foreach (var detalle in orden.Detalles)
+        {
+            if (!obrasConPresupuesto.Contains(detalle.ConstruccionId) || detalle.PresupuestoItemId is > 0)
+            {
+                continue;
+            }
+
+            var prefijo = $"Línea {detalle.Descripcion}: ";
+            if (!detalle.NoPresupuestado)
+            {
+                return ResultadoCompra<OrdenCompraDto>.Invalido(prefijo + CrearActaValidador.MensajeItemPresupuestoRequerido);
+            }
+
+            if ((detalle.MotivoNoPresupuestado ?? "").Trim().Length < 10)
+            {
+                return ResultadoCompra<OrdenCompraDto>.Invalido(prefijo + CrearActaValidador.MensajeMotivoNoPresupuestado);
+            }
         }
 
         orden.Estado = EstadoOrdenCompra.Emitida;
@@ -323,6 +352,7 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
             }
 
             var insumo = await _context.Insumos.AsNoTracking().SingleAsync(item => item.Id == linea.InsumoId, cancellationToken);
+            var tieneItem = linea.PresupuestoItemId is > 0;
             orden.Detalles.Add(new OrdenCompraDetalle
             {
                 ConstruccionId = linea.ConstruccionId > 0 ? linea.ConstruccionId : solicitud.ConstruccionId,
@@ -331,7 +361,9 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
                 PrecioLista = precioLista,
                 PrecioPactado = decimal.Round(linea.PrecioPactado, 2),
                 MotivoPrecio = TextoLibre(linea.MotivoPrecio),
-                PresupuestoItemId = linea.PresupuestoItemId,
+                PresupuestoItemId = tieneItem ? linea.PresupuestoItemId : null,
+                NoPresupuestado = tieneItem ? false : linea.NoPresupuestado,
+                MotivoNoPresupuestado = tieneItem ? null : TextoLibre(linea.MotivoNoPresupuestado),
                 Descripcion = string.IsNullOrWhiteSpace(linea.Descripcion) ? insumo.Descripcion : linea.Descripcion.Trim(),
                 Subtotal = decimal.Round(linea.Cantidad * linea.PrecioPactado, 2)
             });
@@ -443,7 +475,9 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
                 verPrecios ? otro?.Precio : null,
                 verPrecios ? otro?.Proveedor : null,
                 saldo,
-                vigentes.ContainsKey(detalle.InsumoId) && detalle.PrecioLista != vigente);
+                vigentes.ContainsKey(detalle.InsumoId) && detalle.PrecioLista != vigente,
+                detalle.NoPresupuestado,
+                detalle.MotivoNoPresupuestado);
         }).ToList();
 
         return new OrdenCompraDto(

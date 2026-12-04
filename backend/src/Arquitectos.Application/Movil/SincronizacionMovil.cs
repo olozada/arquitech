@@ -93,6 +93,10 @@ public sealed class LineaMovilSolicitud
     public string Descripcion { get; set; } = "";
 
     public string? JustificacionPrecio { get; set; }
+
+    public bool NoPresupuestado { get; set; }
+
+    public string? MotivoNoPresupuestado { get; set; }
 }
 
 public sealed record LineaServidorMovil(
@@ -111,7 +115,9 @@ public sealed record LineaServidorMovil(
     int TipoUsuarioId,
     bool? Aprobado,
     string RowVersion,
-    string? JustificacionPrecio = null);
+    string? JustificacionPrecio = null,
+    bool NoPresupuestado = false,
+    string? MotivoNoPresupuestado = null);
 
 public sealed record ResultadoLineaMovil(
     Guid IdOperacion,

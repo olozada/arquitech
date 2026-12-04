@@ -13,7 +13,7 @@ CREATE TABLE conceptos (id INTEGER PRIMARY KEY, codigo TEXT, descripcion TEXT NO
 CREATE TABLE unidades_medida (id INTEGER PRIMARY KEY, descripcion TEXT NOT NULL);
 CREATE TABLE insumos (id INTEGER PRIMARY KEY, codigo TEXT, descripcion TEXT NOT NULL, unidad TEXT);
 
--- Igual a GET /api/presupuestos/items-acta?construccionId= para las construcciones activas
+-- Ítems del presupuesto aprobado de las obras del usuario, sin precio
 CREATE TABLE items_presupuesto_acta (id INTEGER PRIMARY KEY, construccion_id INTEGER NOT NULL,
   codigo TEXT, descripcion TEXT NOT NULL, unidad TEXT, concepto_id INTEGER, unidad_medida_id INTEGER, precio TEXT);
 CREATE INDEX ix_ipa_construccion ON items_presupuesto_acta(construccion_id);
@@ -32,6 +32,8 @@ CREATE TABLE acta_detalles (
   cantidad TEXT NOT NULL, precio TEXT NOT NULL, subtotal TEXT NOT NULL,
   descripcion TEXT NOT NULL, tipo_usuario_id INTEGER NOT NULL, aprobado INTEGER NULL,
   justificacion_precio TEXT,
+  no_presupuestado INTEGER NOT NULL DEFAULT 0,
+  motivo_no_presupuestado TEXT,
   row_version TEXT,
   estado_local TEXT NOT NULL DEFAULT 'sincronizado'  -- sincronizado | nuevo | modificado | eliminado
 );

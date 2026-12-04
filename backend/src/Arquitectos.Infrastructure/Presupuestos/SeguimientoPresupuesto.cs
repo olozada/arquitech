@@ -150,7 +150,7 @@ public sealed partial class PresupuestoServicio
 
         var sueltos = await _context.ActaDetalles.AsNoTracking()
             .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId == null && detalle.ConstruccionId == presupuesto.ConstruccionId)
-            .Select(detalle => new { detalle.Concepto.Descripcion, detalle.Cantidad, detalle.Precio, detalle.Subtotal, detalle.Acta.FechaFinal, detalle.NumeroActa })
+            .Select(detalle => new { detalle.Concepto.Descripcion, detalle.Cantidad, detalle.Precio, detalle.Subtotal, detalle.Acta.FechaFinal, detalle.NumeroActa, detalle.MotivoNoPresupuestado })
             .ToListAsync(cancellationToken);
         var retirados = lineasRetiradas
             .GroupBy(linea => linea.PresupuestoItemId!.Value)
@@ -195,7 +195,8 @@ public sealed partial class PresupuestoServicio
             -linea.Subtotal,
             0,
             linea.Precio,
-            linea.Subtotal)).ToList();
+            linea.Subtotal,
+            MotivoNoPresupuestado: linea.MotivoNoPresupuestado)).ToList();
         var recibidoSinItem = sueltosRecepcion
             .GroupBy(fila => (fila.ItemId, fila.Codigo, fila.Descripcion, fila.Unidad))
             .Select(grupo => new SeguimientoFilaDto(
