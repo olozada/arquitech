@@ -49,7 +49,9 @@ public sealed partial class DashboardServicio : IDashboardServicio
     {
         var desdeHistorico = desde.AddDays(-_opciones.VentanaReferenciaDias);
         var historicoConsulta = _context.ActaDetalles.AsNoTracking()
-            .Where(detalle => detalle.Acta.FechaFinal >= desdeHistorico && detalle.Acta.FechaFinal <= hasta);
+            .Where(detalle => detalle.Aprobado == true
+                && detalle.Acta.FechaFinal >= desdeHistorico
+                && detalle.Acta.FechaFinal <= hasta);
         historicoConsulta = AplicarEstado(historicoConsulta, filtro);
         var historico = await historicoConsulta
             .Select(detalle => new LineaParaAlerta(

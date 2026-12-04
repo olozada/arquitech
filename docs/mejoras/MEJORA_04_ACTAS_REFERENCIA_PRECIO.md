@@ -68,6 +68,11 @@ En `ValidadorLineaActa`, si `Referencia` existe y `Precio > Referencia × (1 + U
 2. El contratista recibe solo `Referencia` y `UmbralPct`. `PrecioPresupuesto`, `PrecioMinimoLista` y `PrecioPromedioReciente` van en null. Arquitecto, revisor y administrador reciben todo.
 3. Los datos de referencia del móvil se agregan al esquema v4 existente. No se crea v5, porque v4 no se ha publicado. `VersionMinimaApp` sigue en 1.3.0.
 
+## Diferencias
+
+- El promedio reciente y el histórico de A1 usan solo líneas con `Aprobado == true`. Una pendiente o rechazada no mueve la referencia ni la alerta.
+- `ParaPaqueteAsync` no consulta por línea. Carga una vez los mínimos de lista, los precios de presupuesto de los ítems pedidos y el histórico de los conceptos en la ventana, y calcula en memoria. `MinimoListaAsync` consulta solo el insumo del endpoint.
+
 ## Criterios de aceptación
 
 - [ ] La pantalla muestra la referencia al digitar.

@@ -5,15 +5,20 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Data.Common;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Dashboard;
 using Arquitectos.Infrastructure.Movil;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Tests;
 
@@ -485,6 +490,131 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
         }
 
         return columnas;
+    }
+
+    [Fact]
+    public async Task Referencias_ConMuchasLineas_NoHaceConsultasPorLinea()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var contador = new ContadorConsultas();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).AddInterceptors(contador).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        await contexto.Database.EnsureCreatedAsync();
+        var catalogo = await SembrarReferenciaAsync(contexto);
+        var servicio = new ReferenciaPrecioServicio(contexto, Options.Create(new OpcionesDashboard()));
+        var pocas = ConsultasReferencia(catalogo, 2);
+        await servicio.ParaPaqueteAsync(pocas, CancellationToken.None);
+
+        contador.Reiniciar();
+        await servicio.ParaPaqueteAsync(pocas, CancellationToken.None);
+        var consultasPocas = contador.Lecturas;
+
+        await AgregarLineasReferenciaAsync(contexto, catalogo, 500);
+        var muchas = ConsultasReferencia(catalogo, 500);
+        contador.Reiniciar();
+        await servicio.ParaPaqueteAsync(muchas, CancellationToken.None);
+
+        Assert.Equal(consultasPocas, contador.Lecturas);
+        Assert.InRange(contador.Lecturas, 1, 6);
+    }
+
+    private static List<ConsultaReferenciaPrecio> ConsultasReferencia(CatalogoReferencia catalogo, int cantidad) =>
+        Enumerable.Range(0, cantidad)
+            .Select(indice => new ConsultaReferenciaPrecio(
+                catalogo.ObraId,
+                catalogo.ConceptoId,
+                indice % 2 == 0 ? catalogo.InsumoId : null,
+                indice % 3 == 0 ? catalogo.ItemId : null,
+                catalogo.UnidadId))
+            .ToList();
+
+    private static async Task<CatalogoReferencia> SembrarReferenciaAsync(ArquitectosDbContext contexto)
+    {
+        var contratista = new Contratista { Nombre = "Contra volumen" };
+        var arquitecto = new Arquitecto { Nombre = "Arq volumen" };
+        var revisor = new Revisor { Nombre = "Rev volumen" };
+        var obra = new Construccion { Descripcion = "Obra volumen" };
+        var concepto = new Concepto { Descripcion = "Concepto volumen", Unidad = "m2" };
+        var unidad = new UnidadMedida { Nombre = "m2" };
+        var insumo = new Insumo { Descripcion = "Insumo volumen", Tipo = TipoInsumo.Material };
+        var proveedor = new Proveedor { Nombre = "Proveedor volumen" };
+        contexto.AddRange(contratista, arquitecto, revisor, obra, concepto, unidad, insumo, proveedor);
+        await contexto.SaveChangesAsync();
+        contexto.ProveedorMateriales.Add(new ProveedorMaterial { ProveedorId = proveedor.Id, InsumoId = insumo.Id, Precio = 40m });
+        var presupuesto = new Presupuesto
+        {
+            ConstruccionId = obra.Id,
+            Nombre = "Volumen",
+            Estado = EstadoPresupuesto.Aprobado,
+            Fecha = new DateOnly(2026, 1, 1),
+            Capitulos =
+            [
+                new PresupuestoCapitulo
+                {
+                    Numero = 1,
+                    Nombre = "Uno",
+                    Orden = 1,
+                    Items = [new PresupuestoItem { Codigo = "01", Descripcion = "Ítem", Unidad = "m2", ConceptoId = concepto.Id, UnidadMedidaId = unidad.Id, Cantidad = 1, ValorMaterialUnitario = 80, Orden = 1 }]
+                }
+            ]
+        };
+        contexto.Presupuestos.Add(presupuesto);
+        await contexto.SaveChangesAsync();
+        return new CatalogoReferencia(obra.Id, concepto.Id, unidad.Id, insumo.Id, presupuesto.Capitulos.Single().Items.Single().Id, arquitecto.Id, revisor.Id, contratista.Id);
+    }
+
+    private static async Task AgregarLineasReferenciaAsync(ArquitectosDbContext contexto, CatalogoReferencia catalogo, int cantidad)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        var acta = new Acta
+        {
+            FechaInicial = hoy.AddDays(-15),
+            FechaFinal = hoy.AddDays(-10),
+            ArquitectoId = catalogo.ArquitectoId,
+            RevisorId = catalogo.RevisorId,
+            ContratistaId = catalogo.ContratistaId,
+            FechaRegistro = DateTime.UtcNow
+        };
+        for (var i = 0; i < cantidad; i++)
+        {
+            acta.Detalles.Add(new ActaDetalle
+            {
+                ConstruccionId = catalogo.ObraId,
+                ConceptoId = catalogo.ConceptoId,
+                UnidadMedidaId = catalogo.UnidadId,
+                InsumoId = catalogo.InsumoId,
+                Cantidad = 1,
+                Precio = 30,
+                Descripcion = "Línea " + i,
+                TipoUsuarioId = SemillaInicial.TipoArquitectoId,
+                Aprobado = true
+            });
+        }
+
+        contexto.Actas.Add(acta);
+        await contexto.SaveChangesAsync();
+    }
+
+    private sealed record CatalogoReferencia(int ObraId, int ConceptoId, int UnidadId, int InsumoId, int ItemId, int ArquitectoId, int RevisorId, int ContratistaId);
+
+    private sealed class ContadorConsultas : DbCommandInterceptor
+    {
+        public int Lecturas { get; private set; }
+
+        public void Reiniciar() => Lecturas = 0;
+
+        public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+        {
+            Lecturas++;
+            return base.ReaderExecuting(command, eventData, result);
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Lecturas++;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private static string[] Canonicas() =>

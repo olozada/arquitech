@@ -60,6 +60,23 @@ public sealed class ReferenciaPrecioServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Promedio_IgnoraPendientesYRechazadas()
+    {
+        var catalogo = await SembrarAsync();
+        await AgregarLineasAsync(catalogo, 100m, 3, false);
+        await AgregarLineasAsync(catalogo, 1000m, 1, false, null);
+        await AgregarLineasAsync(catalogo, 1000m, 1, false, false);
+
+        var referencia = await _servicio.ConsultarAsync(
+            new ConsultaReferenciaPrecio(catalogo.ObraId, catalogo.ConceptoId, null, null, catalogo.UnidadId),
+            false,
+            CancellationToken.None);
+
+        Assert.Equal(100m, referencia.PrecioPromedioReciente);
+        Assert.Equal(100m, referencia.Referencia);
+    }
+
+    [Fact]
     public async Task El_promedio_exige_el_minimo_de_observaciones()
     {
         var catalogo = await SembrarAsync();
@@ -121,7 +138,7 @@ public sealed class ReferenciaPrecioServicioTests : IDisposable
         return new Catalogo(obra.Id, concepto.Id, unidad.Id, insumo.Id, arquitecto.Id, revisor.Id, contratista.Id);
     }
 
-    private async Task AgregarLineasAsync(Catalogo catalogo, decimal precio, int cantidad, bool conInsumo = true)
+    private async Task AgregarLineasAsync(Catalogo catalogo, decimal precio, int cantidad, bool conInsumo = true, bool? aprobado = true)
     {
         var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
         for (var i = 0; i < cantidad; i++)
@@ -146,7 +163,7 @@ public sealed class ReferenciaPrecioServicioTests : IDisposable
                         Precio = precio,
                         Descripcion = "Histórica",
                         TipoUsuarioId = SemillaInicial.TipoArquitectoId,
-                        Aprobado = true
+                        Aprobado = aprobado
                     }
                 ]
             });

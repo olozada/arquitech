@@ -85,6 +85,21 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task A1_IgnoraPendientesYRechazadas()
+    {
+        var catalogos = await SembrarAsync();
+        await AgregarActaAsync(catalogos, new DateOnly(2025, 11, 1), new DateOnly(2025, 11, 10), 100m, 1);
+        await AgregarActaAsync(catalogos, new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 10), 100m, 1);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 10), 10m, 1, pendiente: true);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 1, 11), new DateOnly(2026, 1, 20), 10m, 1, aprobado: false);
+        await AgregarActaAsync(catalogos, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 20), 200m, 1);
+
+        var alertas = await _servicio.AlertasAsync(FiltroMarzo(), "A1", null, 1, CancellationToken.None);
+
+        Assert.Equal(0, alertas.Total);
+    }
+
+    [Fact]
     public async Task El_periodo_anterior_tiene_la_misma_duracion_y_la_variacion_es_nula_si_no_hay_base()
     {
         var catalogos = await SembrarAsync();
@@ -273,7 +288,9 @@ public sealed class DashboardServicioTests : IDisposable
         bool cerrada = false,
         bool aprobada = true,
         int? insumoId = null,
-        int? presupuestoItemId = null)
+        int? presupuestoItemId = null,
+        bool? aprobado = null,
+        bool pendiente = false)
     {
         _context.Actas.Add(new Acta
         {
@@ -298,7 +315,7 @@ public sealed class DashboardServicioTests : IDisposable
                     InsumoId = insumoId,
                     PresupuestoItemId = presupuestoItemId,
                     Descripcion = "Línea",
-                    Aprobado = aprobada ? true : null,
+                    Aprobado = pendiente ? null : aprobado ?? (aprobada ? true : null),
                     TipoUsuarioId = SemillaInicial.TipoArquitectoId
                 }
             ]
