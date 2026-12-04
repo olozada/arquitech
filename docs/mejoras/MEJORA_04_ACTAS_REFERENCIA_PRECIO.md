@@ -75,7 +75,7 @@ En `ValidadorLineaActa`, si `Referencia` existe y `Precio > Referencia × (1 + U
 
 ## Criterios de aceptación
 
-- [ ] La pantalla muestra la referencia al digitar.
+- [x] La pantalla muestra la referencia al digitar (web). `referenciaPrecio.test.ts`. El móvil no entra en este cambio.
 - [x] Una línea sobre el umbral no se guarda sin justificación en la API, en la edición del administrador y en la sincronización. `ValidadorLineaActaTests.Sobre_el_umbral_exige_justificacion_y_sin_referencia_no` y `SincronizacionMovilTests.AgregarLinea_sobre_el_umbral_sin_justificacion_se_rechaza`. La pantalla y `movil/lib` quedan fuera de este cambio.
 - [x] El contratista no ve el precio presupuestado. `PoliticasAutorizacionTests` (`ParaPerfil`) y `ReferenciaPrecioServicioTests`.
 - [x] `verificar -Backend` en verde.

@@ -19,6 +19,8 @@ export type LineaBorrador = {
   descripcion: string
   aprobado: boolean | null
   presupuestoItemId: number | null
+  justificacionPrecio: string | null
+  superaReferencia: boolean
 }
 
 export type Borrador = {
@@ -75,6 +77,8 @@ export function leerBorrador(): Borrador {
           tipoUsuario: typeof item.tipoUsuario === 'string' ? item.tipoUsuario : 'Arquitecto',
           aprobado: item.aprobado === true ? true : item.aprobado === false ? false : null,
           presupuestoItemId: typeof item.presupuestoItemId === 'number' ? item.presupuestoItemId : null,
+          justificacionPrecio: typeof item.justificacionPrecio === 'string' ? item.justificacionPrecio : null,
+          superaReferencia: item.superaReferencia === true,
         }))
       : []
     return { ...vacio, ...valor, detalles }

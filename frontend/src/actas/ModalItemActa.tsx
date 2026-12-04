@@ -1,12 +1,29 @@
-import { Button, Form, Modal } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Button, Form, Modal, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { consultarReferenciaPrecio } from '../api/actas'
 import type { RegistroCatalogo } from '../catalogos/definiciones'
+import { dinero, numero } from './formato'
 import type { ItemPresupuestoActa, LineaFormulario } from './lineaActa'
+import {
+  etiquetaOrigen,
+  justificacionValida,
+  mostrarJustificacion,
+  origenReferencia,
+  parametrosReferencia,
+  puedeGuardarLinea,
+  superaUmbral,
+  textoPorcentaje,
+  verOrigen,
+} from './referenciaPrecio'
 import { Selector } from './SelectorCatalogo'
 
 export function ModalItemActa({
   abierto,
   lineaClave,
   linea,
+  tipoUsuario,
+  errorJustificacion,
   construcciones,
   conceptos,
   unidades,
@@ -16,10 +33,13 @@ export function ModalItemActa({
   alLinea,
   alGuardar,
   alEliminar,
+  alDescartarError,
 }: {
   abierto: boolean
   lineaClave: string | null
   linea: LineaFormulario
+  tipoUsuario: string | undefined
+  errorJustificacion: string | null
   construcciones: RegistroCatalogo[] | undefined
   conceptos: RegistroCatalogo[] | undefined
   unidades: RegistroCatalogo[] | undefined
@@ -27,9 +47,30 @@ export function ModalItemActa({
   itemsPresupuesto: ItemPresupuestoActa[] | undefined
   alCerrar: () => void
   alLinea: (linea: LineaFormulario) => void
-  alGuardar: () => void
+  alGuardar: (superaReferencia: boolean) => void
   alEliminar: () => void
+  alDescartarError: () => void
 }) {
+  const clave = JSON.stringify(parametrosReferencia(linea))
+  const [claveEstable, setClaveEstable] = useState(clave)
+  useEffect(() => {
+    const id = window.setTimeout(() => setClaveEstable(clave), 300)
+    return () => window.clearTimeout(id)
+  }, [clave])
+  const parametros = JSON.parse(claveEstable) as ReturnType<typeof parametrosReferencia>
+  const referencia = useQuery({
+    queryKey: ['referencia-precio', parametros],
+    enabled: abierto && parametros != null,
+    queryFn: () => consultarReferenciaPrecio(parametros!),
+  })
+  const precio = numero(linea.precio)
+  const valorReferencia = referencia.data?.referencia
+  const supera = precio != null && superaUmbral(precio, valorReferencia, referencia.data?.umbralPct ?? 0)
+  const mostrarCampo = mostrarJustificacion(supera, errorJustificacion)
+  const puedeGuardar = puedeGuardarLinea(supera, linea.justificacionPrecio) && !errorJustificacion
+  const origen = referencia.data ? origenReferencia(referencia.data) : null
+  const verDetalle = verOrigen(tipoUsuario) && origen != null
+
   return (
     <Modal show={abierto} onHide={alCerrar} centered>
       <Modal.Header closeButton>
@@ -74,7 +115,41 @@ export function ModalItemActa({
         <Form.Group className="mb-3" controlId="linea-precio">
           <Form.Label>Precio</Form.Label>
           <Form.Control value={linea.precio} inputMode="decimal" onChange={(evento) => alLinea({ ...linea, precio: evento.target.value })} />
+          {valorReferencia != null && (
+            <Form.Text id="linea-referencia">
+              {verDetalle && origen ? (
+                <OverlayTrigger placement="top" overlay={<Tooltip>{etiquetaOrigen(origen)}</Tooltip>}>
+                  <span>Ref. {dinero(valorReferencia, 2)}</span>
+                </OverlayTrigger>
+              ) : (
+                <span>Ref. {dinero(valorReferencia, 2)}</span>
+              )}
+            </Form.Text>
+          )}
+          {supera && valorReferencia != null && precio != null && (
+            <div className="text-danger" id="linea-supera">{textoPorcentaje(precio, valorReferencia)}</div>
+          )}
         </Form.Group>
+        {mostrarCampo && (
+          <Form.Group className="mb-3" controlId="linea-justificacion">
+            <Form.Label>Justificación</Form.Label>
+            <Form.Control
+              value={linea.justificacionPrecio}
+              maxLength={300}
+              isInvalid={Boolean(errorJustificacion) || !justificacionValida(linea.justificacionPrecio)}
+              onChange={(evento) => {
+                const justificacionPrecio = evento.target.value
+                alLinea({ ...linea, justificacionPrecio })
+                if (justificacionValida(justificacionPrecio)) {
+                  alDescartarError()
+                }
+              }}
+            />
+            <Form.Control.Feedback type="invalid">
+              {errorJustificacion ?? 'Indique la justificación (entre 10 y 300 caracteres).'}
+            </Form.Control.Feedback>
+          </Form.Group>
+        )}
         <Form.Group className="mb-3" controlId="linea-cantidad">
           <Form.Label>Cantidad</Form.Label>
           <Form.Control value={linea.cantidad} inputMode="decimal" onChange={(evento) => alLinea({ ...linea, cantidad: evento.target.value })} />
@@ -86,12 +161,12 @@ export function ModalItemActa({
       </Modal.Body>
       <Modal.Footer>
         {lineaClave == null ? (
-          <Button type="button" onClick={alGuardar}>
+          <Button type="button" disabled={!puedeGuardar} onClick={() => alGuardar(supera)}>
             Agregar
           </Button>
         ) : (
           <>
-            <Button type="button" onClick={alGuardar}>
+            <Button type="button" disabled={!puedeGuardar} onClick={() => alGuardar(supera)}>
               Modificar
             </Button>
             <Button type="button" variant="danger" onClick={alEliminar}>

@@ -89,6 +89,8 @@ export function construirLinea(
       descripcion,
       aprobado: null,
       presupuestoItemId: Number(formulario.presupuestoItemId) > 0 ? Number(formulario.presupuestoItemId) : null,
+      justificacionPrecio: formulario.justificacionPrecio.trim() || null,
+      superaReferencia: false,
     },
   }
 }
@@ -158,6 +160,8 @@ export function lineaDesdeServidor(item: ActaGuardada['detalles'][number]): Line
     descripcion: item.descripcion,
     aprobado: item.aprobado === true ? true : item.aprobado === false ? false : null,
     presupuestoItemId: item.presupuestoItemId ?? null,
+    justificacionPrecio: item.justificacionPrecio ?? null,
+    superaReferencia: item.superaReferencia === true,
   }
 }
 
