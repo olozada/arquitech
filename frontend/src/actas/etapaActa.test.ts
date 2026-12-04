@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accionesEtapa, etapaBorrador, etapaCerrada, etapaEnRevision, etapaRevisada, textoEtapa } from './etapaActa'
+import { accionesEtapa, avisoEdicion, etapaBorrador, etapaCerrada, etapaEnRevision, etapaRevisada, textoEtapa } from './etapaActa'
 
 const base = {
   editando: true,
@@ -66,6 +66,18 @@ describe('botones del acta por perfil y etapa', () => {
     expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaBorrador, comentarioDevolucion: comentario }).bannerDevolucion).toBe(comentario)
     expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaEnRevision, comentarioDevolucion: comentario }).bannerDevolucion).toBeNull()
     expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaBorrador, comentarioDevolucion: '   ' }).bannerDevolucion).toBeNull()
+  })
+
+  it('el aviso de edición cambia con la etapa', () => {
+    expect(avisoEdicion(etapaBorrador)).toBeNull()
+    expect(avisoEdicion(etapaEnRevision)).toBe('El acta está en revisión')
+    expect(avisoEdicion(etapaRevisada)).toBe('El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla')
+    expect(avisoEdicion(etapaCerrada)).toBe('El acta está cerrada')
+
+    expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaBorrador }).avisoLineas).toBeNull()
+    expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaEnRevision }).avisoLineas).toBe(avisoEdicion(etapaEnRevision))
+    expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaRevisada }).avisoLineas).toBe(avisoEdicion(etapaRevisada))
+    expect(accionesEtapa({ ...base, tipoUsuario: 'Arquitecto', etapa: etapaCerrada }).avisoLineas).toBe(avisoEdicion(etapaCerrada))
   })
 
   it('nombra las cuatro etapas', () => {

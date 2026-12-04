@@ -10,6 +10,7 @@ export function TablaItemsActa({
   revisor,
   puedeEditar,
   puedeRevisar,
+  avisoEdicion,
   administrador,
   tipoUsuario,
   total,
@@ -23,6 +24,7 @@ export function TablaItemsActa({
   revisor: boolean
   puedeEditar: boolean
   puedeRevisar: boolean
+  avisoEdicion: string | null
   administrador: boolean
   tipoUsuario: string | undefined
   total: number
@@ -81,7 +83,7 @@ export function TablaItemsActa({
                         </div>
                       ) : (
                         (administrador || item.tipoUsuarioId === perfilDeNuevoItem(tipoUsuario).id) && (
-                          <Button type="button" size="sm" variant="outline-primary" disabled={!puedeEditar} onClick={() => alAbrir(item)}>
+                          <Button type="button" size="sm" variant="outline-primary" disabled={!puedeEditar} title={puedeEditar ? undefined : avisoEdicion ?? undefined} onClick={() => alAbrir(item)}>
                             Seleccionar
                           </Button>
                         )

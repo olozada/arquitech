@@ -73,9 +73,9 @@ export function TomaActas() {
         <HistorialAuditoria entidad="Acta" entidadId={String(numeroRuta)} />
       ) : (
       <>
-      <EncabezadoActa fechaInicial={fechaInicial} fechaFinal={fechaFinal} arquitectoId={arquitectoId} revisorId={revisorId} contratistaId={contratistaId} bloqueado={!acciones.editarLineas || (editando && !administrador)} puedeAgregar={acciones.editarLineas} revisor={revisor} arquitectos={arquitectos.data} revisores={revisores.data} contratistas={contratistas.data} alFechaInicial={setFechaInicial} alFechaFinal={setFechaFinal} alArquitecto={setArquitectoId} alRevisor={setRevisorId} alContratista={setContratistaId} alAgregar={abrirNuevaLinea} />
+      <EncabezadoActa fechaInicial={fechaInicial} fechaFinal={fechaFinal} arquitectoId={arquitectoId} revisorId={revisorId} contratistaId={contratistaId} bloqueado={!acciones.editarLineas || (editando && !administrador)} puedeAgregar={acciones.editarLineas} avisoEdicion={acciones.avisoLineas} revisor={revisor} arquitectos={arquitectos.data} revisores={revisores.data} contratistas={contratistas.data} alFechaInicial={setFechaInicial} alFechaFinal={setFechaFinal} alArquitecto={setArquitectoId} alRevisor={setRevisorId} alContratista={setContratistaId} alAgregar={abrirNuevaLinea} />
 
-      <TablaItemsActa detalles={detalles} revisor={revisor} puedeEditar={acciones.editarLineas} puedeRevisar={acciones.revisarLineas} administrador={administrador} tipoUsuario={sesion?.tipoUsuario} total={total} pendiente={pendiente} todosRechazados={todosRechazados} hayRechazo={hayRechazo} alRevisar={revisarLinea} alAbrir={abrirLinea} />
+      <TablaItemsActa detalles={detalles} revisor={revisor} puedeEditar={acciones.editarLineas} puedeRevisar={acciones.revisarLineas} avisoEdicion={acciones.avisoLineas} administrador={administrador} tipoUsuario={sesion?.tipoUsuario} total={total} pendiente={pendiente} todosRechazados={todosRechazados} hayRechazo={hayRechazo} alRevisar={revisarLinea} alAbrir={abrirLinea} />
 
       <div className="catalogo-panel">
         <Form.Group controlId="acta-comentario">

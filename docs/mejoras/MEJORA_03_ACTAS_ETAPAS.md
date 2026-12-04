@@ -95,3 +95,8 @@ Seguir la skill `nuevo-endpoint`. `ActaDto` agrega `Etapa` y `ComentarioDevoluci
 - [x] Pantallas web: chip y filtro de etapa, botones por perfil, aviso de pendientes, banner de devolución y tarjeta del tablero. Prueba: `frontend/src/actas/etapaActa.test.ts`. Flujo e2e: `recorrido.spec.ts` («el contratista envía, el revisor termina y el administrador cierra»).
 - [ ] Operaciones móviles de enviar, devolver y terminar. Fuera de esta entrega.
 - [x] `verificar` en verde. Comando: `powershell -ExecutionPolicy Bypass -File .cursor/skills/verificar/scripts/verificar.ps1 -Backend` (384 pruebas).
+
+## Diferencias
+
+- El aviso de la web no es el mismo en todas las etapas. En revisión: «El acta está en revisión». Revisada: «El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla». Cerrada: «El acta está cerrada». En Borrador no hay aviso. El revisor, mientras el acta está en revisión, no lo ve porque ahí aprueba o rechaza. Prueba: `avisoEdicion` en `frontend/src/actas/etapaActa.test.ts`.
+- El mensaje del servidor al rechazar un ítem fuera de Borrador sigue siendo «El acta está en revisión. No se pueden modificar ítems.»

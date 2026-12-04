@@ -5,7 +5,21 @@ export const etapaCerrada = 4
 
 export type EtapaActa = 1 | 2 | 3 | 4
 
-export const textoActaEnRevision = 'El acta está en revisión'
+export function avisoEdicion(etapa: EtapaActa) {
+  if (etapa === etapaEnRevision) {
+    return 'El acta está en revisión'
+  }
+
+  if (etapa === etapaRevisada) {
+    return 'El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla'
+  }
+
+  if (etapa === etapaCerrada) {
+    return 'El acta está cerrada'
+  }
+
+  return null
+}
 
 const textos: Record<EtapaActa, string> = {
   1: 'Borrador',
@@ -83,6 +97,6 @@ export function accionesEtapa(entrada: {
     guardar: entrada.editando && borrador && !revisor,
     guardarRevision: entrada.editando && enRevision && revisor,
     bannerDevolucion: entrada.editando && borrador && comentario.length > 0 ? comentario : null,
-    avisoLineas: entrada.editando && !borrador && !(enRevision && revisor) ? textoActaEnRevision : null,
+    avisoLineas: entrada.editando && !borrador && !(enRevision && revisor) ? avisoEdicion(entrada.etapa) : null,
   }
 }

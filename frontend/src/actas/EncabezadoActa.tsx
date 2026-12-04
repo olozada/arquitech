@@ -10,6 +10,7 @@ export function EncabezadoActa({
   contratistaId,
   bloqueado,
   puedeAgregar,
+  avisoEdicion,
   revisor,
   arquitectos,
   revisores,
@@ -28,6 +29,7 @@ export function EncabezadoActa({
   contratistaId: number
   bloqueado: boolean
   puedeAgregar: boolean
+  avisoEdicion: string | null
   revisor: boolean
   arquitectos: RegistroCatalogo[] | undefined
   revisores: RegistroCatalogo[] | undefined
@@ -59,7 +61,7 @@ export function EncabezadoActa({
         </Col>
       </Row>
       {!revisor && (
-        <Button type="button" className="mt-3" disabled={!puedeAgregar} onClick={alAgregar}>
+        <Button type="button" className="mt-3" disabled={!puedeAgregar} title={puedeAgregar ? undefined : avisoEdicion ?? undefined} onClick={alAgregar}>
           Agregar ítems
         </Button>
       )}
