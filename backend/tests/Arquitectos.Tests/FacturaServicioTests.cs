@@ -136,18 +136,57 @@ public sealed class FacturaServicioTests : IDisposable
     public void La_diferencia_suma_precio_cantidad_y_mixta()
     {
         var precio = DiferenciaAprobacionFactura.Calcular(
-            [new LineaDiferenciaAprobacion(2, 100, null, 80)]);
+            [new LineaDiferenciaAprobacion(2, 100, null, 80, ResultadoCruceLinea.DiferenciaPrecio, 180, 360)]);
         var cantidad = DiferenciaAprobacionFactura.Calcular(
-            [new LineaDiferenciaAprobacion(4, null, 3, 50)]);
+            [new LineaDiferenciaAprobacion(4, null, 3, 50, ResultadoCruceLinea.FacturadoSinRecibir, 40, 160)]);
         var mixta = DiferenciaAprobacionFactura.Calcular(
         [
-            new LineaDiferenciaAprobacion(2, -100, 1, 40),
-            new LineaDiferenciaAprobacion(1, 10, null, 5)
+            new LineaDiferenciaAprobacion(2, -100, 1, 40, ResultadoCruceLinea.DiferenciaPrecio, 140, 280),
+            new LineaDiferenciaAprobacion(1, 10, null, 5, ResultadoCruceLinea.DiferenciaPrecio, 15, 15)
         ]);
 
         Assert.Equal(200m, precio);
         Assert.Equal(150m, cantidad);
         Assert.Equal(250m, mixta);
+    }
+
+    [Fact]
+    public void La_linea_no_pedida_suma_su_valor_completo()
+    {
+        var diferencia = DiferenciaAprobacionFactura.Calcular(
+        [
+            new LineaDiferenciaAprobacion(3, null, null, 0, ResultadoCruceLinea.NoPedido, 100, 300),
+            new LineaDiferenciaAprobacion(1, null, null, 0, ResultadoCruceLinea.NoPedido, 40, 0)
+        ]);
+
+        Assert.Equal(340m, diferencia);
+    }
+
+    [Fact]
+    public void Facturado_sin_recibir_suma_lo_no_recibido()
+    {
+        var conPrecioMayor = DiferenciaAprobacionFactura.Calcular(
+            [new LineaDiferenciaAprobacion(5, null, 2, 50, ResultadoCruceLinea.FacturadoSinRecibir, 80, 400)]);
+        var sinCantidad = DiferenciaAprobacionFactura.Calcular(
+            [new LineaDiferenciaAprobacion(4, null, null, 0, ResultadoCruceLinea.FacturadoSinRecibir, 10, 40)]);
+
+        Assert.Equal(160m, conPrecioMayor);
+        Assert.Equal(40m, sinCantidad);
+    }
+
+    [Fact]
+    public void Descuadre_de_totales_suma()
+    {
+        var lineas = new[]
+        {
+            new LineaDiferenciaAprobacion(1, null, null, 0, ResultadoCruceLinea.Ok, 1000, 1000)
+        };
+
+        var fuera = DiferenciaAprobacionFactura.Calcular(lineas, 1300, 190, 1600, 100);
+        var dentro = DiferenciaAprobacionFactura.Calcular(lineas, 1050, 0, 1050, 100);
+
+        Assert.Equal(410m, fuera);
+        Assert.Equal(0m, dentro);
     }
 
     [Fact]
@@ -197,7 +236,7 @@ public sealed class FacturaServicioTests : IDisposable
         var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", otro, CancellationToken.None);
 
         Assert.False(vista.Valor!.PuedeAprobar);
-        Assert.Equal(DiferenciaAprobacionFactura.MensajeSuperaUmbral(600_000, 500_000), vista.Valor.MotivoNoPuedeAprobar);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeSuperaUmbral(600_050, 500_000), vista.Valor.MotivoNoPuedeAprobar);
         Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
         Assert.Equal(vista.Valor.MotivoNoPuedeAprobar, resultado.Mensaje);
     }
@@ -213,7 +252,7 @@ public sealed class FacturaServicioTests : IDisposable
         Assert.Equal(EstadoFactura.Ok, resultado.Estado);
         Assert.Equal(EstadoConciliacionFactura.Aprobada, factura.Estado);
         Assert.False(factura.AprobacionSinSegregacion);
-        Assert.Equal(600_000, resultado.Valor!.Diferencia);
+        Assert.Equal(600_050, resultado.Valor!.Diferencia);
     }
 
     [Fact]
@@ -257,11 +296,33 @@ public sealed class FacturaServicioTests : IDisposable
         var rechazar = Assert.Single(registros, item => item.Accion == AccionAuditoria.Rechazar && item.EntidadId == rechazada.ToString());
         using var jsonAprobar = JsonDocument.Parse(aprobar.CambiosJson!);
         using var jsonRechazar = JsonDocument.Parse(rechazar.CambiosJson!);
-        Assert.Equal(20, jsonAprobar.RootElement.GetProperty("diferencia").GetDecimal());
+        Assert.Equal(70, jsonAprobar.RootElement.GetProperty("diferencia").GetDecimal());
         Assert.Equal(500_000, jsonAprobar.RootElement.GetProperty("umbral").GetDecimal());
         Assert.False(jsonAprobar.RootElement.GetProperty("sinSegregacion").GetBoolean());
-        Assert.Equal(50, jsonRechazar.RootElement.GetProperty("diferencia").GetDecimal());
+        Assert.Equal(100, jsonRechazar.RootElement.GetProperty("diferencia").GetDecimal());
         Assert.Equal("No corresponde", jsonRechazar.RootElement.GetProperty("justificacion").GetString());
+    }
+
+    [Fact]
+    public async Task Aprobar_FacturaConLineaNoPedidaSobreUmbral_SinPermiso_Rechaza()
+    {
+        await OtroAdministradorAsync("segundo");
+        var catalogos = await SembrarAsync("F-NP");
+        var solicitud = Solicitud(catalogos);
+        solicitud.Numero = "F-NP";
+        solicitud.Detalles = [solicitud.Detalles[0]];
+        solicitud.Detalles[0].Cantidad = 1;
+        solicitud.Detalles[0].Precio = 600_000;
+        solicitud.Subtotal = 600_000;
+        solicitud.Iva = 0;
+        solicitud.Total = 600_000;
+        var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var otro = await OtroAdministradorAsync("sin-permiso");
+        var resultado = await _servicio.AprobarAsync(creada.Valor!.Id, "Se acepta la diferencia", otro, CancellationToken.None);
+
+        Assert.Equal(ResultadoCruceLinea.NoPedido, (await _context.FacturaDetalles.SingleAsync(item => item.FacturaId == creada.Valor.Id)).ResultadoCruce);
+        Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeSuperaUmbral(600_000, 500_000), resultado.Mensaje);
     }
 
     [Fact]
@@ -364,6 +425,11 @@ public sealed class FacturaServicioTests : IDisposable
         var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         var detalle = await _context.FacturaDetalles.FirstAsync(item => item.FacturaId == creada.Valor!.Id && item.Cantidad == 2);
         detalle.DiferenciaPrecio = diferenciaPrecio;
+        if (diferenciaPrecio != 0)
+        {
+            detalle.ResultadoCruce = ResultadoCruceLinea.DiferenciaPrecio;
+        }
+
         await _context.SaveChangesAsync();
         return creada.Valor!.Id;
     }

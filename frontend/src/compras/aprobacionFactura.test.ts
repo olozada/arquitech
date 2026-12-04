@@ -30,6 +30,7 @@ describe('aprobación de facturas', () => {
     expect(html).toContain('disabled')
     expect(html).toContain('No puede aprobar una factura que usted registró o cuya orden de compra emitió.')
     expect(html).toContain('Registrada por: Ana')
+    expect(html).toContain('incluye líneas no pedidas')
     expect(html).not.toContain(etiquetaSinSegregacion)
   })
 

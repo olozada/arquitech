@@ -586,7 +586,7 @@ public sealed class FacturaServicio : IFacturaServicio
 
         var decision = usuarioId is int actual
             ? await DecidirAsync(factura, actual, cancellationToken)
-            : new DecisionAprobacion(false, null, factura.AprobacionSinSegregacion, DiferenciaDe(factura), 0);
+            : new DecisionAprobacion(false, null, factura.AprobacionSinSegregacion, await DiferenciaDeAsync(factura, cancellationToken), 0);
 
         return new FacturaDto(
             factura.Id,
@@ -742,7 +742,7 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var texto = motivo.Trim();
-        var diferencia = DiferenciaDe(factura);
+        var diferencia = await DiferenciaDeAsync(factura, cancellationToken);
         var umbral = await LecturaParametrosCompras.UmbralAprobacionAsync(_context, cancellationToken);
         factura.Estado = EstadoConciliacionFactura.Rechazada;
         factura.JustificacionAprobacion = texto;
@@ -762,7 +762,7 @@ public sealed class FacturaServicio : IFacturaServicio
 
     private async Task<DecisionAprobacion> DecidirAsync(Factura factura, int usuarioId, CancellationToken cancellationToken)
     {
-        var diferencia = DiferenciaDe(factura);
+        var diferencia = await DiferenciaDeAsync(factura, cancellationToken);
         var umbral = await LecturaParametrosCompras.UmbralAprobacionAsync(_context, cancellationToken);
         if (factura.Estado != EstadoConciliacionFactura.ConDiferencias)
         {
@@ -800,12 +800,23 @@ public sealed class FacturaServicio : IFacturaServicio
         return new DecisionAprobacion(true, null, false, diferencia, umbral);
     }
 
-    private static decimal DiferenciaDe(Factura factura) =>
-        DiferenciaAprobacionFactura.Calcular(factura.Detalles.Select(detalle => new LineaDiferenciaAprobacion(
-            detalle.Cantidad,
-            detalle.DiferenciaPrecio,
-            detalle.DiferenciaCantidad,
-            detalle.OrdenCompraDetalle?.PrecioPactado ?? 0)));
+    private async Task<decimal> DiferenciaDeAsync(Factura factura, CancellationToken cancellationToken)
+    {
+        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        return DiferenciaAprobacionFactura.Calcular(
+            factura.Detalles.Select(detalle => new LineaDiferenciaAprobacion(
+                detalle.Cantidad,
+                detalle.DiferenciaPrecio,
+                detalle.DiferenciaCantidad,
+                detalle.OrdenCompraDetalle?.PrecioPactado ?? 0,
+                detalle.ResultadoCruce,
+                detalle.Precio,
+                detalle.Subtotal)),
+            factura.Subtotal,
+            factura.Iva,
+            factura.Total,
+            redondeo);
+    }
 
     private Task AuditarAsync(
         int facturaId,

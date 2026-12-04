@@ -24,7 +24,7 @@ factura.AprobadaPorId = usuarioId;
 ### Reglas
 
 1. **No aprueba quien registró:** `usuarioId != factura.UsuarioRegistroId` y `usuarioId` no es `EmitidaPorId` de ninguna OC ligada. Mensaje: `"No puede aprobar una factura que usted registró o cuya orden de compra emitió."`
-2. **Umbral de diferencia:** se calcula `Diferencia = Σ |DiferenciaPrecio × Cantidad| + Σ |DiferenciaCantidad × PrecioPactado|` de las líneas. Si supera el parámetro de compras `UmbralAprobacionDiferencia` (en pesos), solo aprueba un usuario con el permiso nuevo **Aprobador de compras**. Mensaje: `"La diferencia de ${dif:N0} supera ${umbral:N0}. Debe aprobarla un aprobador de compras."`
+2. **Umbral de diferencia:** se calcula `Diferencia` de las líneas: `|DiferenciaPrecio × Cantidad|` más `|DiferenciaCantidad × PrecioPactado|`. Una línea `NoPedido` suma su valor completo (cantidad × precio facturado, o el subtotal). `FacturadoSinRecibir` multiplica la cantidad no recibida por el mayor entre el precio pactado y el facturado. Si el subtotal no cuadra con la suma de líneas, o el total no cuadra con subtotal más IVA, fuera de la tolerancia de redondeo, se suma el descuadre. Si la diferencia alcanza `UmbralAprobacionDiferencia` (en pesos), solo aprueba un usuario con el permiso nuevo **Aprobador de compras**. Mensaje: `"La diferencia de ${dif:N0} supera ${umbral:N0}. Debe aprobarla un aprobador de compras."`
 3. **Rechazar** sigue igual (cualquier administrador), pero también registra auditoría.
 4. Si en la instalación hay **un solo** administrador activo, la regla 1 se omite y la aprobación queda marcada `AprobacionSinSegregacion = true` (visible en el detalle y en un informe). Así no se bloquea una empresa pequeña, pero queda trazado.
 
@@ -67,7 +67,7 @@ En el detalle de la factura: la diferencia total, quién la registró y, si el u
 ## Criterios de aceptación
 
 - [x] Nadie aprueba diferencias de una factura que registró o de una OC que emitió (salvo la excepción trazada). `Aprobar_MismoUsuarioQueRegistro_Rechaza`, `Aprobar_QuienEmitioLaOC_Rechaza`, `Aprobar_UnSoloAdministrador_MarcaSinSegregacion`.
-- [x] Diferencias sobre el umbral exigen el permiso de aprobador. `Aprobar_SobreUmbral_SinPermiso_Rechaza`, `Aprobar_SobreUmbral_ConPermiso_Ok`, `Aprobar_BajoUmbral_OtroAdmin_Ok`. `La_diferencia_suma_precio_cantidad_y_mixta`.
+- [x] Diferencias sobre el umbral exigen el permiso de aprobador. `Aprobar_SobreUmbral_SinPermiso_Rechaza`, `Aprobar_SobreUmbral_ConPermiso_Ok`, `Aprobar_BajoUmbral_OtroAdmin_Ok`, `Aprobar_FacturaConLineaNoPedidaSobreUmbral_SinPermiso_Rechaza`. La diferencia incluye el valor de las líneas no pedidas, lo facturado sin recibir y el descuadre de subtotal o total. `La_diferencia_suma_precio_cantidad_y_mixta`, `La_linea_no_pedida_suma_su_valor_completo`, `Facturado_sin_recibir_suma_lo_no_recibido`, `Descuadre_de_totales_suma`.
 - [x] Aprobación y rechazo quedan en auditoría. `Aprobar_y_Rechazar_RegistranAuditoriaConDiferencia`.
 - [x] `verificar -Backend` en verde (build, pruebas, migraciones).
 - [x] La web muestra la diferencia y quién registró, deshabilita Aprobar con el motivo, la etiqueta «Aprobada sin segregación», el filtro del listado, el interruptor de usuarios y el umbral en parámetros. Si el servidor rechaza, muestra su mensaje. `aprobacionFactura.test.ts`.

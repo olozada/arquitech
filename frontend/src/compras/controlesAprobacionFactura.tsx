@@ -39,7 +39,7 @@ export function PanelAprobacionFactura({
   return (
     <div className="mb-3">
       <p className="mb-1">
-        Diferencia: {dinero(decision.diferencia)} · Registrada por: {decision.registradoPor}
+        Diferencia: {dinero(decision.diferencia)} (incluye líneas no pedidas, lo facturado sin recibir y el descuadre) · Registrada por: {decision.registradoPor}
       </p>
       {decision.mostrarEtiqueta && <span className="badge text-bg-warning">{etiquetaSinSegregacion}</span>}
       {administrador && decision.mostrarAcciones && (
