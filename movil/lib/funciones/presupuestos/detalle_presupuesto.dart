@@ -287,9 +287,14 @@ class _EstadoSeguimiento extends State<_PestanaSeguimiento> {
                 Text(
                   'Ejecutado ${dineroPresupuesto(datos.totalEjecutadoVisible)} · '
                   'Proyección ${dineroPresupuesto(datos.proyeccion)}',
+                  key: const Key('ejecutado-visible'),
                 ),
                 Text(
                   'No presupuestado ${dineroPresupuesto(datos.noPresupuestado)}',
+                ),
+                Text(
+                  'Material recibido (informativo) ${dineroPresupuesto(datos.materialRecibido)}',
+                  key: const Key('material-recibido-total'),
                 ),
               ],
             ),
@@ -371,6 +376,10 @@ class _FilaSeguimiento extends StatelessWidget {
             Text(
               'Precio actas ${dineroPresupuesto(fila.precioActas)} · '
               'Proyección ${dineroPresupuesto(fila.proyeccionCierre)}',
+            ),
+            Text(
+              'Material recibido (informativo) ${dineroPresupuesto(fila.materialRecibido)}',
+              key: Key('material-recibido-${fila.itemId ?? fila.codigo}'),
             ),
           ],
         ),

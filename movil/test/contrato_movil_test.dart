@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:arquitectos_movil/funciones/presupuestos/presupuesto_modelos.dart';
 import 'package:arquitectos_movil/sincronizacion/modelos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,5 +123,16 @@ void main() {
       salida.aSolicitud()['linea']! as Map,
     );
     expect(enviada['justificacionPrecio'], 'El proveedor subió el precio');
+  });
+
+  test('seguimiento v4 lee materialRecibido sin sumarlo al ejecutado', () {
+    final seguimiento = SeguimientoPresupuestoVista.desdeJson(
+      _contrato('seguimiento-presupuesto.json').readAsStringSync(),
+    );
+    expect(seguimiento.ejecutado, 0);
+    expect(seguimiento.totalEjecutadoVisible, 0);
+    expect(seguimiento.materialRecibido, 70);
+    expect(seguimiento.items.single.materialRecibido, 40);
+    expect(seguimiento.acumuladoMensual, isEmpty);
   });
 }

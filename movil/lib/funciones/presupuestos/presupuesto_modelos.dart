@@ -229,6 +229,7 @@ class FilaSeguimientoPresupuesto {
     required this.saldo,
     required this.precioActas,
     required this.proyeccionCierre,
+    this.materialRecibido = 0,
   });
 
   final int? itemId;
@@ -245,6 +246,7 @@ class FilaSeguimientoPresupuesto {
   final double saldo;
   final double precioActas;
   final double proyeccionCierre;
+  final double materialRecibido;
 
   factory FilaSeguimientoPresupuesto.desdeJson(Map<String, Object?> mapa) {
     return FilaSeguimientoPresupuesto(
@@ -262,6 +264,7 @@ class FilaSeguimientoPresupuesto {
       saldo: _numero(mapa['saldo']),
       precioActas: _numero(mapa['precioActas']),
       proyeccionCierre: _numero(mapa['proyeccionCierre']),
+      materialRecibido: _numero(mapa['materialRecibido']),
     );
   }
 }
@@ -277,6 +280,7 @@ class SeguimientoPresupuestoVista {
     required this.noPresupuestados,
     required this.retirados,
     required this.acumuladoMensual,
+    this.materialRecibido = 0,
   });
 
   final String construccion;
@@ -288,6 +292,9 @@ class SeguimientoPresupuestoVista {
   final List<FilaSeguimientoPresupuesto> noPresupuestados;
   final List<FilaSeguimientoPresupuesto> retirados;
   final List<PuntoEjecucionMensual> acumuladoMensual;
+
+  /// Compras recibidas de la obra. No entra en [ejecutado] ni en el gráfico.
+  final double materialRecibido;
 
   /// Igual que la web (`seguimientoTotales.totalEjecutadoVisible`).
   double get totalEjecutadoVisible => totalEjecutadoVisibleDe(items, retirados);
@@ -328,6 +335,7 @@ class SeguimientoPresupuestoVista {
       noPresupuestados: filasDe(mapa['noPresupuestados']),
       retirados: filasDe(mapa['retirados']),
       acumuladoMensual: mensual,
+      materialRecibido: _numero(mapa['materialRecibido']),
     );
   }
 }

@@ -145,5 +145,49 @@ void main() {
     expect(seguimiento.acumuladoMensual.length, 2);
     expect(seguimiento.acumuladoMensual.last.acumulado, 500);
     expect(seguimiento.acumuladoMensual.last.etiqueta, '10/2025');
+    expect(seguimiento.materialRecibido, 0);
+    expect(seguimiento.items.single.materialRecibido, 0);
+    expect(seguimiento.totalEjecutadoVisible, 500);
+  });
+
+  test('materialRecibido es opcional y no entra al ejecutado', () {
+    final seguimiento = SeguimientoPresupuestoVista.desdeJson(
+      jsonEncode({
+        'construccion': 'Cimentación',
+        'resumen': detallePresupuestoPrueba['resumen'],
+        'ejecutado': 480,
+        'proyeccion': 900,
+        'noPresupuestado': 0,
+        'items': [
+          {
+            'itemId': 44,
+            'capitulo': 'Obra gris',
+            'codigo': '1.1',
+            'descripcion': 'Excavación',
+            'unidad': 'm³',
+            'cantidadPresupuestada': 12.5,
+            'cantidadEjecutada': 6,
+            'avanceFisico': 0.48,
+            'valorPresupuestado': 1000,
+            'valorEjecutado': 480,
+            'saldo': 520,
+            'precioActas': 80,
+            'proyeccionCierre': 1000,
+            'materialRecibido': 40,
+          },
+        ],
+        'noPresupuestados': [],
+        'retirados': [],
+        'acumuladoMensual': [
+          {'anio': 2025, 'mes': 10, 'ejecutado': 300, 'acumulado': 500},
+        ],
+        'materialRecibido': 70,
+      }),
+    );
+    expect(seguimiento.materialRecibido, 70);
+    expect(seguimiento.items.single.materialRecibido, 40);
+    expect(seguimiento.ejecutado, 480);
+    expect(seguimiento.totalEjecutadoVisible, 480);
+    expect(seguimiento.acumuladoMensual.single.acumulado, 500);
   });
 }
