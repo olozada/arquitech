@@ -37,6 +37,8 @@ public class Usuario
 
     public bool DebeCambiarContrasena { get; set; }
 
+    public bool PuedeAprobarCompras { get; set; }
+
     public TipoUsuario TipoUsuario { get; set; } = null!;
 
     public Arquitecto? Arquitecto { get; set; }

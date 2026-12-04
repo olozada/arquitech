@@ -34,10 +34,11 @@ public sealed class FacturasController : ControllerBase
         [FromQuery] int pagina = 1,
         [FromQuery] int tamano = 20,
         [FromQuery] int? estado = null,
+        [FromQuery] bool? sinSegregacion = null,
         CancellationToken cancellationToken = default)
     {
         var resultado = await _servicio.ConsultarAsync(
-            desde, hasta, proveedorId, construccionId, numero, nombreProveedor, pagina, tamano, cancellationToken, estado);
+            desde, hasta, proveedorId, construccionId, numero, nombreProveedor, pagina, tamano, cancellationToken, estado, sinSegregacion);
         return Traducir(resultado);
     }
 
@@ -145,7 +146,7 @@ public sealed class FacturasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obtener(int id, CancellationToken cancellationToken)
     {
-        var resultado = await _servicio.ObtenerAsync(id, cancellationToken);
+        var resultado = await _servicio.ObtenerAsync(id, cancellationToken, LeerUsuarioId());
         return Traducir(resultado);
     }
 

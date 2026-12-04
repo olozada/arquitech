@@ -183,6 +183,40 @@ public sealed class UsuarioServicioTests : IDisposable
         Assert.Equal(EstadoUsuario.Invalido, creado.Estado);
     }
 
+    [Fact]
+    public async Task Solo_un_administrador_puede_cambiar_PuedeAprobarCompras()
+    {
+        var contratista = new Contratista { Nombre = "Obra Civil", Activo = true };
+        _context.Contratistas.Add(contratista);
+        await _context.SaveChangesAsync();
+        var creado = await _servicio.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = "obra",
+            Nombre = "Obra",
+            Password = ClaveInicial,
+            TipoUsuarioId = PerfilesUsuario.Contratista,
+            PerfilId = contratista.Id
+        }, CancellationToken.None);
+        var admin = await _context.Usuarios.SingleAsync(item => item.Id == SemillaInicial.UsuarioAdminId);
+        var solicitud = new ActualizarUsuarioSolicitud
+        {
+            Usuario = admin.NombreUsuario,
+            Nombre = admin.Nombre,
+            TipoUsuarioId = PerfilesUsuario.Administrador,
+            Activo = true,
+            PuedeAprobarCompras = true
+        };
+
+        var rechazado = await _servicio.ActualizarAsync(admin.Id, solicitud, creado.Valor!.Id, CancellationToken.None);
+        Assert.Equal(EstadoUsuario.Invalido, rechazado.Estado);
+        Assert.Equal(MensajesUsuario.AprobadorCompras, rechazado.Mensaje);
+        Assert.False((await _context.Usuarios.SingleAsync(item => item.Id == admin.Id)).PuedeAprobarCompras);
+
+        var aceptado = await _servicio.ActualizarAsync(admin.Id, solicitud, admin.Id, CancellationToken.None);
+        Assert.Equal(EstadoUsuario.Ok, aceptado.Estado);
+        Assert.True(aceptado.Valor!.PuedeAprobarCompras);
+    }
+
     public void Dispose()
     {
         _context.Dispose();

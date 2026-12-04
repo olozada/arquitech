@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -155,6 +156,20 @@ try
                     if (!await validador.VigenteAsync(usuarioId, sesionId, contexto.HttpContext.RequestAborted))
                     {
                         contexto.Fail("Sesión inválida");
+                        return;
+                    }
+
+                    if (contexto.Principal?.Identity is ClaimsIdentity identidad)
+                    {
+                        foreach (var viejo in identidad.FindAll(ClaimsArquitectos.AprobadorCompras).ToList())
+                        {
+                            identidad.RemoveClaim(viejo);
+                        }
+
+                        if (await validador.PuedeAprobarComprasAsync(usuarioId, contexto.HttpContext.RequestAborted))
+                        {
+                            identidad.AddClaim(new Claim(ClaimsArquitectos.AprobadorCompras, "true"));
+                        }
                     }
                 }
             };

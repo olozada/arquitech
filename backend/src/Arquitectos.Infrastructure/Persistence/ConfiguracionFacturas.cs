@@ -21,6 +21,7 @@ public sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.Property(f => f.Estado).HasConversion<int>().HasDefaultValue(EstadoConciliacionFactura.PendienteCruce);
         builder.Property(f => f.ToleranciaAplicada).HasPrecision(18, 4);
         builder.Property(f => f.JustificacionAprobacion).HasMaxLength(500);
+        builder.Property(f => f.AprobacionSinSegregacion).HasDefaultValue(false);
         builder.Property(f => f.AprobadaEn).HasColumnType("datetime2");
         builder.Property(f => f.Observacion).HasMaxLength(1000);
         builder.HasIndex(f => f.Cufe).IsUnique().HasFilter("[Cufe] IS NOT NULL");

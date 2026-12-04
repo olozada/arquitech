@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Arquitectos.Application.Compras;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Facturas;
@@ -130,20 +132,167 @@ public sealed class FacturaServicioTests : IDisposable
         Assert.Equal("UND", factura.Valor.Detalles[0].UnidadMedida);
     }
 
+    [Fact]
+    public void La_diferencia_suma_precio_cantidad_y_mixta()
+    {
+        var precio = DiferenciaAprobacionFactura.Calcular(
+            [new LineaDiferenciaAprobacion(2, 100, null, 80)]);
+        var cantidad = DiferenciaAprobacionFactura.Calcular(
+            [new LineaDiferenciaAprobacion(4, null, 3, 50)]);
+        var mixta = DiferenciaAprobacionFactura.Calcular(
+        [
+            new LineaDiferenciaAprobacion(2, -100, 1, 40),
+            new LineaDiferenciaAprobacion(1, 10, null, 5)
+        ]);
+
+        Assert.Equal(200m, precio);
+        Assert.Equal(150m, cantidad);
+        Assert.Equal(250m, mixta);
+    }
+
+    [Fact]
+    public async Task Aprobar_MismoUsuarioQueRegistro_Rechaza()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true);
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeMismoResponsable, resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task Aprobar_QuienEmitioLaOC_Rechaza()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true);
+        var emisor = await OtroAdministradorAsync("emisor");
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == creada);
+        var obra = await _context.FacturaDetalles.FirstAsync(item => item.FacturaId == creada);
+        var orden = new OrdenCompra
+        {
+            Numero = 77,
+            ProveedorId = factura.ProveedorId,
+            ConstruccionId = obra.ConstruccionId,
+            Fecha = new DateOnly(2026, 11, 1),
+            Estado = EstadoOrdenCompra.Emitida,
+            EmitidaPorId = emisor,
+            FechaRegistro = DateTime.UtcNow
+        };
+        _context.OrdenesCompra.Add(orden);
+        await _context.SaveChangesAsync();
+        _context.FacturaOrdenesCompra.Add(new FacturaOrdenCompra { FacturaId = creada, OrdenCompraId = orden.Id });
+        await _context.SaveChangesAsync();
+
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", emisor, CancellationToken.None);
+
+        Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeMismoResponsable, resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task Aprobar_SobreUmbral_SinPermiso_Rechaza()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true, diferenciaPrecio: 300_000);
+        var otro = await OtroAdministradorAsync("revisor-compras");
+        var vista = await _servicio.ObtenerAsync(creada, CancellationToken.None, otro);
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", otro, CancellationToken.None);
+
+        Assert.False(vista.Valor!.PuedeAprobar);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeSuperaUmbral(600_000, 500_000), vista.Valor.MotivoNoPuedeAprobar);
+        Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
+        Assert.Equal(vista.Valor.MotivoNoPuedeAprobar, resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task Aprobar_SobreUmbral_ConPermiso_Ok()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true, diferenciaPrecio: 300_000);
+        var otro = await OtroAdministradorAsync("aprobador", puede: true);
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", otro, CancellationToken.None);
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == creada);
+
+        Assert.Equal(EstadoFactura.Ok, resultado.Estado);
+        Assert.Equal(EstadoConciliacionFactura.Aprobada, factura.Estado);
+        Assert.False(factura.AprobacionSinSegregacion);
+        Assert.Equal(600_000, resultado.Valor!.Diferencia);
+    }
+
+    [Fact]
+    public async Task Aprobar_BajoUmbral_OtroAdmin_Ok()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true, diferenciaPrecio: 10);
+        var otro = await OtroAdministradorAsync("par");
+        var vista = await _servicio.ObtenerAsync(creada, CancellationToken.None, otro);
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", otro, CancellationToken.None);
+
+        Assert.True(vista.Valor!.PuedeAprobar);
+        Assert.Null(vista.Valor.MotivoNoPuedeAprobar);
+        Assert.Equal(EstadoFactura.Ok, resultado.Estado);
+        Assert.False((await _context.Facturas.SingleAsync(item => item.Id == creada)).AprobacionSinSegregacion);
+    }
+
+    [Fact]
+    public async Task Aprobar_UnSoloAdministrador_MarcaSinSegregacion()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: false, diferenciaPrecio: 300_000);
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == creada);
+
+        Assert.Equal(EstadoFactura.Ok, resultado.Estado);
+        Assert.True(factura.AprobacionSinSegregacion);
+        Assert.True(resultado.Valor!.AprobacionSinSegregacion);
+        Assert.Equal("Administrador", resultado.Valor.UsuarioRegistro);
+    }
+
+    [Fact]
+    public async Task Aprobar_y_Rechazar_RegistranAuditoriaConDiferencia()
+    {
+        var aprobada = await FacturaConDiferenciasAsync(segundoAdministrador: true, diferenciaPrecio: 10, numero: "F-AUD-1");
+        var otro = await OtroAdministradorAsync("auditor");
+        await _servicio.AprobarAsync(aprobada, "Se acepta la diferencia", otro, CancellationToken.None);
+        var rechazada = await FacturaConDiferenciasAsync(segundoAdministrador: false, diferenciaPrecio: 25, numero: "F-AUD-2");
+        await _servicio.RechazarAsync(rechazada, "No corresponde", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var registros = await _context.Auditorias.Where(item => item.Entidad == "Factura").ToListAsync();
+        var aprobar = Assert.Single(registros, item => item.Accion == AccionAuditoria.Aprobar && item.EntidadId == aprobada.ToString());
+        var rechazar = Assert.Single(registros, item => item.Accion == AccionAuditoria.Rechazar && item.EntidadId == rechazada.ToString());
+        using var jsonAprobar = JsonDocument.Parse(aprobar.CambiosJson!);
+        using var jsonRechazar = JsonDocument.Parse(rechazar.CambiosJson!);
+        Assert.Equal(20, jsonAprobar.RootElement.GetProperty("diferencia").GetDecimal());
+        Assert.Equal(500_000, jsonAprobar.RootElement.GetProperty("umbral").GetDecimal());
+        Assert.False(jsonAprobar.RootElement.GetProperty("sinSegregacion").GetBoolean());
+        Assert.Equal(50, jsonRechazar.RootElement.GetProperty("diferencia").GetDecimal());
+        Assert.Equal("No corresponde", jsonRechazar.RootElement.GetProperty("justificacion").GetString());
+    }
+
+    [Fact]
+    public async Task Consultar_SinSegregacion_Filtra()
+    {
+        var marcada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-SEG-1");
+        await _servicio.AprobarAsync(marcada, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await OtroAdministradorAsync("filtro");
+        var otra = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-SEG-2");
+        var listado = await _servicio.ConsultarAsync(
+            null, null, null, null, null, null, 1, 20, CancellationToken.None, null, true);
+
+        Assert.Equal(EstadoFactura.Ok, listado.Estado);
+        Assert.Contains(listado.Valor!.Items, item => item.Id == marcada);
+        Assert.DoesNotContain(listado.Valor.Items, item => item.Id == otra);
+    }
+
     public void Dispose()
     {
         _context.Dispose();
         _conexion.Dispose();
     }
 
-    private async Task<Catalogos> SembrarAsync()
+    private async Task<Catalogos> SembrarAsync(string marca = "")
     {
-        var proveedor = new Proveedor { Nombre = "Ladrillera", Activo = true };
-        var otro = new Proveedor { Nombre = "Ferretería", Activo = true };
-        var obra = new Construccion { Descripcion = "CASA 1", Activo = true };
-        var unidad = new UnidadMedida { Nombre = "UND", Activo = true };
-        var ladrillo = Insumo("LAD", "Ladrillo");
-        var cemento = Insumo("CEM", "Cemento");
+        var proveedor = new Proveedor { Nombre = "Ladrillera" + marca, Activo = true };
+        var otro = new Proveedor { Nombre = "Ferretería" + marca, Activo = true };
+        var obra = new Construccion { Descripcion = "CASA 1" + marca, Activo = true };
+        var unidad = new UnidadMedida { Nombre = "UND" + marca, Activo = true };
+        var ladrillo = Insumo("LAD" + marca, "Ladrillo");
+        var cemento = Insumo("CEM" + marca, "Cemento");
         _context.AddRange(proveedor, otro, obra, unidad, ladrillo, cemento);
         await _context.SaveChangesAsync();
         return new Catalogos(proveedor.Id, otro.Id, obra.Id, unidad.Id, ladrillo.Id, cemento.Id);
@@ -198,6 +347,50 @@ public sealed class FacturaServicioTests : IDisposable
                 }
             ]
         };
+
+    private async Task<int> FacturaConDiferenciasAsync(
+        bool segundoAdministrador,
+        decimal diferenciaPrecio = 0,
+        string numero = "F-DIF")
+    {
+        if (segundoAdministrador)
+        {
+            await OtroAdministradorAsync("segundo");
+        }
+
+        var catalogos = await SembrarAsync(numero);
+        var solicitud = Solicitud(catalogos);
+        solicitud.Numero = numero;
+        var creada = await _servicio.CrearAsync(solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var detalle = await _context.FacturaDetalles.FirstAsync(item => item.FacturaId == creada.Valor!.Id && item.Cantidad == 2);
+        detalle.DiferenciaPrecio = diferenciaPrecio;
+        await _context.SaveChangesAsync();
+        return creada.Valor!.Id;
+    }
+
+    private async Task<int> OtroAdministradorAsync(string usuario, bool puede = false)
+    {
+        var existente = await _context.Usuarios.SingleOrDefaultAsync(item => item.NombreUsuario == usuario);
+        if (existente is not null)
+        {
+            existente.PuedeAprobarCompras = puede;
+            await _context.SaveChangesAsync();
+            return existente.Id;
+        }
+
+        var entidad = new Usuario
+        {
+            NombreUsuario = usuario,
+            Nombre = usuario,
+            PasswordHash = "hash",
+            TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+            Activo = true,
+            PuedeAprobarCompras = puede
+        };
+        _context.Usuarios.Add(entidad);
+        await _context.SaveChangesAsync();
+        return entidad.Id;
+    }
 
     private sealed record Catalogos(
         int ProveedorId,

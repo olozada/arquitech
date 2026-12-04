@@ -391,6 +391,21 @@ public sealed class ParametroComprasTests : IDisposable
     }
 
     [Fact]
+    public async Task El_umbral_de_aprobacion_acepta_pesos_y_rechaza_un_negativo()
+    {
+        var lista = await _servicio.ListarAsync(CancellationToken.None);
+        var fila = lista.Single(item => item.Clave == LecturaParametrosCompras.UmbralAprobacionDiferencia);
+        Assert.Equal(500_000m, fila.Valor);
+
+        var invalido = await _servicio.GuardarAsync(fila.Clave, -1, fila.RowVersion, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoCompra.Invalido, invalido.Estado);
+
+        var guardado = await _servicio.GuardarAsync(fila.Clave, 750_000, fila.RowVersion, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoCompra.Ok, guardado.Estado);
+        Assert.Equal(750_000m, guardado.Valor!.Valor);
+    }
+
+    [Fact]
     public async Task Una_factura_conciliada_no_cambia_al_mover_la_tolerancia()
     {
         var facturas = new FacturaServicio(_context);

@@ -44,7 +44,7 @@ Las migraciones siguen siendo incrementales. La base del sitio ya tiene datos, a
 | 3 | Contratista |
 | 4 | Revisor |
 
-El administrador administra usuarios y catálogos. Arquitecto, contratista y revisor son perfiles operativos y cada usuario de ese tipo queda ligado a una persona del catálogo. Los permisos de menú salen de `MenuOpcionTipoUsuario`.
+El administrador administra usuarios y catálogos. Arquitecto, contratista y revisor son perfiles operativos y cada usuario de ese tipo queda ligado a una persona del catálogo. Los permisos de menú salen de `MenuOpcionTipoUsuario`. `Usuario.PuedeAprobarCompras` lo cambia solo un administrador. El login y la validación de sesión emiten el claim `AprobadorCompras` cuando está en true. La política `AprobacionCompras` exige administrador y ese claim. Aprobar o rechazar una factura con diferencias sigue en `SoloAdministrador`; el servicio aplica la segregación.
 
 ## Cálculo del APU
 

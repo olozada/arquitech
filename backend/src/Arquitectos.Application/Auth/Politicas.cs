@@ -30,6 +30,8 @@ public static class Politicas
 
     public const string MpsiCatalogAdmin = "MPSI.CatalogAdmin";
 
+    public const string AprobacionCompras = "AprobacionCompras";
+
     public static void Registrar(AuthorizationOptions opciones)
     {
         opciones.AddPolicy(SoloAdministrador, politica => politica.RequireRole(Perfiles.Administrador));
@@ -48,5 +50,8 @@ public static class Politicas
         opciones.AddPolicy(MpsiImporter, politica => politica.RequireRole(Perfiles.Administrador));
         opciones.AddPolicy(MpsiApprover, politica => politica.RequireRole(Perfiles.Administrador));
         opciones.AddPolicy(MpsiCatalogAdmin, politica => politica.RequireRole(Perfiles.Administrador));
+        opciones.AddPolicy(AprobacionCompras, politica => politica
+            .RequireRole(Perfiles.Administrador)
+            .RequireClaim(ClaimsArquitectos.AprobadorCompras, "true"));
     }
 }

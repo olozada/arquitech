@@ -244,6 +244,10 @@ if [ -n "$modificadas" ]; then echo "Migraciones existentes modificadas o borrad
 
 ---
 
+## API vigente – aprobación de facturas
+
+`FacturaDto` agrega `diferencia`, `usuarioRegistro`, `aprobacionSinSegregacion`, `puedeAprobar` y `motivoNoPuedeAprobar`. `UsuarioDto` agrega `puedeAprobarCompras`. `GET /api/facturas?sinSegregacion=true` limita el listado a facturas con `AprobacionSinSegregacion`. `POST /api/facturas/{id}/aprobar` y `/rechazar` siguen en `SoloAdministrador`. El umbral es el parámetro `UmbralAprobacionDiferencia` (inicial 500000). No cambia el paquete móvil ni el esquema.
+
 ## Orden de implementación
 
 1. C6 (errores) y C7 (permisos): protegen todo lo demás.

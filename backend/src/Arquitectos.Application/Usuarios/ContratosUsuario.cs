@@ -8,7 +8,8 @@ public sealed record UsuarioDto(
     string TipoUsuario,
     bool Activo,
     int? PerfilId,
-    IReadOnlyList<int>? ConstruccionIds = null);
+    IReadOnlyList<int>? ConstruccionIds = null,
+    bool PuedeAprobarCompras = false);
 
 public sealed record TipoUsuarioDto(int Id, string Nombre);
 
@@ -25,6 +26,8 @@ public sealed class CrearUsuarioSolicitud
     public int? PerfilId { get; set; }
 
     public List<int> ConstruccionIds { get; set; } = [];
+
+    public bool PuedeAprobarCompras { get; set; }
 }
 
 public sealed class ActualizarUsuarioSolicitud
@@ -42,6 +45,8 @@ public sealed class ActualizarUsuarioSolicitud
     public bool? Activo { get; set; }
 
     public List<int> ConstruccionIds { get; set; } = [];
+
+    public bool? PuedeAprobarCompras { get; set; }
 }
 
 public sealed class CambiarContrasenaSolicitud
@@ -114,6 +119,8 @@ public static class MensajesUsuario
     public const string NoEncontrado = "No se encontró el usuario.";
 
     public const string Propio = "No puede desactivar su propio usuario.";
+
+    public const string AprobadorCompras = "Solo un administrador puede cambiar el permiso de aprobador de compras.";
 
     public const string Actual = "Debe ingresar la contraseña actual.";
 

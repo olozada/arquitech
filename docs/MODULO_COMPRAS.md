@@ -253,7 +253,7 @@ opciones.AddPolicy(ConsultaCompras, p => p.RequireRole(Perfiles.Administrador, P
 | Crear / emitir / anular OC | Sí | — | — | — | — |
 | Registrar recepción (web y móvil) | Sí | Sus obras | — | — | — |
 | Registrar factura (digitada o importada) | Sí | — | — | — | — |
-| Aprobar / rechazar factura con diferencias | Sí | — | — | — | — |
+| Aprobar / rechazar factura con diferencias | Sí, con segregación y umbral | — | — | — | — |
 | Parámetros de compras | Sí | — | — | — | — |
 | Consultar OC y recepciones | Sí | Sus obras, sin precios | Sus obras | Sus obras | — |
 
@@ -498,8 +498,8 @@ Reglas adicionales:
 
 - El cruce lee `ToleranciaPrecioLinea` y `ToleranciaRedondeo` **vigentes** de `ParametroCompras` y guarda el valor usado en `Factura.ToleranciaAplicada`.
 - Una factura `Conciliada`, `Aprobada` o `Rechazada` **no se recalcula** cuando cambian los parámetros. `POST /api/facturas/{id}/cruce` solo aplica a `PendienteCruce | ConDiferencias`.
-- **Aprobar con diferencias** (`ConDiferencias → Aprobada`): justificación obligatoria (mín. 10 caracteres), guarda `AprobadaPorId`, `AprobadaEn`; queda en auditoría.
-- **Rechazar** (`ConDiferencias → Rechazada`): motivo obligatorio. Las cantidades de esa factura dejan de contar como facturadas.
+- **Aprobar con diferencias** (`ConDiferencias → Aprobada`): justificación obligatoria (mín. 10 caracteres), guarda `AprobadaPorId`, `AprobadaEn`. La diferencia es `Σ |DiferenciaPrecio × Cantidad| + Σ |DiferenciaCantidad × PrecioPactado|` (`DiferenciaAprobacionFactura`). Si hay más de un administrador activo, no aprueba quien registró la factura ni quien emitió una OC ligada, y si la diferencia es mayor o igual que `UmbralAprobacionDiferencia` solo aprueba quien tiene `Usuario.PuedeAprobarCompras`. Con un solo administrador activo se permite y queda `AprobacionSinSegregacion`. La auditoría es `AccionAuditoria.Aprobar` sobre `Factura`, con diferencia, umbral, justificación y si fue sin segregación. `FacturaDto` trae la diferencia, el nombre de quien registró, la marca y `PuedeAprobar` / `MotivoNoPuedeAprobar` del usuario que consulta.
+- **Rechazar** (`ConDiferencias → Rechazada`): motivo obligatorio. Cualquier administrador puede rechazar. Queda en auditoría (`AccionAuditoria.Rechazar`) con la diferencia. Las cantidades de esa factura dejan de contar como facturadas.
 - `FacturadoEnOtrasFacturas` excluye facturas `Rechazada`.
 - Tablero e informes de facturas (`InformesActa`, `MetricasDashboard`, `ReporteFacturas`, seguimiento de presupuesto) solo suman facturas `Conciliada | Aprobada` (las históricas migran como `Aprobada`).
 
@@ -509,6 +509,7 @@ Endpoints (en `FacturasController`):
 POST /api/facturas/{id}/cruce        (SoloAdministrador)
 POST /api/facturas/{id}/aprobar      (SoloAdministrador) { justificacion }
 POST /api/facturas/{id}/rechazar     (SoloAdministrador) { motivo }
+GET  /api/facturas?sinSegregacion=true   filtra las aprobadas sin segregación
 ```
 
 ---
@@ -523,9 +524,10 @@ POST /api/facturas/{id}/rechazar     (SoloAdministrador) { motivo }
 | `ToleranciaRedondeo` | `100` | Pesos de diferencia permitida en subtotal y total del documento |
 | `DiasOcSinRecibir` | `15` | Alerta del tablero |
 | `DiasRecibidoSinFacturar` | `30` | Alerta del tablero |
+| `UmbralAprobacionDiferencia` | `500000` | Pesos de diferencia desde los cuales solo aprueba un usuario con `PuedeAprobarCompras` |
 
 - Servicio `ParametroComprasServicio` con caché en memoria invalidada al guardar.
-- Validación: tolerancias entre 0 y 100; días entre 1 y 365. Concurrencia con `RowVersion`.
+- Validación: tolerancias entre 0 y 100; días entre 1 y 365; `UmbralAprobacionDiferencia` mayor o igual que 0. Concurrencia con `RowVersion`.
 - Cada cambio queda en auditoría (el interceptor ya registra valor anterior y nuevo; verificar que la entidad no esté excluida).
 - Endpoints (`ParametrosComprasController`, `SoloAdministrador`):
 

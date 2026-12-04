@@ -47,6 +47,11 @@ public sealed class ValidadorSesion
         return sesionOk;
     }
 
+    public Task<bool> PuedeAprobarComprasAsync(int usuarioId, CancellationToken cancellationToken) =>
+        _context.Usuarios.AsNoTracking().AnyAsync(
+            usuario => usuario.Id == usuarioId && usuario.Activo && usuario.PuedeAprobarCompras,
+            cancellationToken);
+
     public void Invalidar(int usuarioId)
     {
         _cache.Set(ClaveGeneracion(usuarioId), Generacion(usuarioId) + 1, new MemoryCacheEntryOptions

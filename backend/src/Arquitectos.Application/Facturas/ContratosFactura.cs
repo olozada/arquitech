@@ -100,7 +100,12 @@ public sealed record FacturaDto(
     string Estado = "Aprobada",
     string Origen = "Manual",
     string? JustificacionAprobacion = null,
-    IReadOnlyList<int>? OrdenesCompraIds = null);
+    IReadOnlyList<int>? OrdenesCompraIds = null,
+    decimal Diferencia = 0,
+    string? UsuarioRegistro = null,
+    bool AprobacionSinSegregacion = false,
+    bool PuedeAprobar = false,
+    string? MotivoNoPuedeAprobar = null);
 
 public sealed record ItemFacturaInformeDto(
     int? FacturaId,

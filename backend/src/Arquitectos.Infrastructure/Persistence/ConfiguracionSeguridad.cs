@@ -26,6 +26,7 @@ public sealed class UsuarioConfiguracion : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.IntentosFallidos).HasDefaultValue(0);
         builder.Property(u => u.BloqueadoHasta).HasColumnType("datetime2");
         builder.Property(u => u.DebeCambiarContrasena).HasDefaultValue(false);
+        builder.Property(u => u.PuedeAprobarCompras).HasDefaultValue(false);
         builder.HasIndex(u => u.NombreUsuario).IsUnique();
         builder.HasOne(u => u.TipoUsuario)
             .WithMany(t => t.Usuarios)

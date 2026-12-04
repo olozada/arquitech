@@ -59,14 +59,14 @@ En el detalle de la factura: la diferencia total, quién la registró y, si el u
 - `Aprobar_UnSoloAdministrador_MarcaSinSegregacion`.
 - `Aprobar_RegistraAuditoriaConDiferencia`.
 
-## Decisiones abiertas
+## Decisiones (resueltas el 2026-12-04 por Oscar Lozada)
 
-1. Valor inicial de `UmbralAprobacionDiferencia` (sugerido: $500.000).
-2. ¿Se acepta la excepción de "un solo administrador" (regla 4) o se bloquea siempre?
+1. `UmbralAprobacionDiferencia` inicial: **$500.000**. Desde ese monto de diferencia aprueba solo un usuario con el permiso Aprobador de compras (y que no haya registrado la factura ni emitido sus OC).
+2. Si hay **un solo administrador activo**, puede aprobar lo que registró: se permite y la factura queda con `AprobacionSinSegregacion = true`, visible en el detalle y en un informe. La regla del umbral también se omite en ese caso, con la misma marca.
 
 ## Criterios de aceptación
 
-- [ ] Nadie aprueba diferencias de una factura que registró o de una OC que emitió (salvo la excepción trazada).
-- [ ] Diferencias sobre el umbral exigen el permiso de aprobador.
-- [ ] Aprobación y rechazo quedan en auditoría.
-- [ ] `verificar` en verde.
+- [x] Nadie aprueba diferencias de una factura que registró o de una OC que emitió (salvo la excepción trazada). `Aprobar_MismoUsuarioQueRegistro_Rechaza`, `Aprobar_QuienEmitioLaOC_Rechaza`, `Aprobar_UnSoloAdministrador_MarcaSinSegregacion`.
+- [x] Diferencias sobre el umbral exigen el permiso de aprobador. `Aprobar_SobreUmbral_SinPermiso_Rechaza`, `Aprobar_SobreUmbral_ConPermiso_Ok`, `Aprobar_BajoUmbral_OtroAdmin_Ok`. `La_diferencia_suma_precio_cantidad_y_mixta`.
+- [x] Aprobación y rechazo quedan en auditoría. `Aprobar_y_Rechazar_RegistranAuditoriaConDiferencia`.
+- [x] `verificar -Backend` en verde (build, pruebas, migraciones).

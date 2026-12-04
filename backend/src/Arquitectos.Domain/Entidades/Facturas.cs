@@ -44,6 +44,8 @@ public class Factura
 
     public int? UsuarioRegistroId { get; set; }
 
+    public bool AprobacionSinSegregacion { get; set; }
+
     public Proveedor Proveedor { get; set; } = null!;
 
     public Usuario? UsuarioRegistro { get; set; }

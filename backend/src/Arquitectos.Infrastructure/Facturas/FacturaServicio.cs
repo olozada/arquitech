@@ -1,10 +1,15 @@
+using System.Text.Json;
 using Arquitectos.Application;
+using Arquitectos.Application.Auditoria;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Application.Presupuestos;
+using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Auditoria;
 using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace Arquitectos.Infrastructure.Facturas;
@@ -12,10 +17,12 @@ namespace Arquitectos.Infrastructure.Facturas;
 public sealed class FacturaServicio : IFacturaServicio
 {
     private readonly ArquitectosDbContext _context;
+    private readonly IAuditoria _auditoria;
 
-    public FacturaServicio(ArquitectosDbContext context)
+    public FacturaServicio(ArquitectosDbContext context, IAuditoria? auditoria = null)
     {
         _context = context;
+        _auditoria = auditoria ?? new AuditoriaServicio(context, new HttpContextAccessor());
     }
 
     public async Task<ResultadoFactura<ConsultaFacturasDto>> ConsultarAsync(
@@ -28,7 +35,8 @@ public sealed class FacturaServicio : IFacturaServicio
         int pagina,
         int tamano,
         CancellationToken cancellationToken,
-        int? estado = null)
+        int? estado = null,
+        bool? sinSegregacion = null)
     {
         if (desde is not null && hasta is not null && hasta < desde)
         {
@@ -36,7 +44,7 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var (paginaNormal, tamanoNormal) = Paginacion.Normalizar(pagina, tamano);
-        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor, estado);
+        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor, estado, sinSegregacion);
         var total = await consulta.CountAsync(cancellationToken);
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
@@ -62,9 +70,12 @@ public sealed class FacturaServicio : IFacturaServicio
             new ConsultaFacturasDto(items, total, paginaNormal, tamanoNormal, totalGeneral));
     }
 
-    public async Task<ResultadoFactura<FacturaDto>> ObtenerAsync(int id, CancellationToken cancellationToken)
+    public async Task<ResultadoFactura<FacturaDto>> ObtenerAsync(
+        int id,
+        CancellationToken cancellationToken,
+        int? usuarioId = null)
     {
-        var factura = await CargarAsync(id, cancellationToken);
+        var factura = await CargarAsync(id, cancellationToken, usuarioId);
         return factura is null
             ? ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible)
             : ResultadoFactura<FacturaDto>.Ok(factura);
@@ -341,13 +352,19 @@ public sealed class FacturaServicio : IFacturaServicio
         int? construccionId,
         string? numero,
         string? nombreProveedor,
-        int? estado = null)
+        int? estado = null,
+        bool? sinSegregacion = null)
     {
         var consulta = _context.Facturas.AsNoTracking();
         if (estado is > 0)
         {
             var valor = (EstadoConciliacionFactura)estado.Value;
             consulta = consulta.Where(factura => factura.Estado == valor);
+        }
+
+        if (sinSegregacion == true)
+        {
+            consulta = consulta.Where(factura => factura.AprobacionSinSegregacion);
         }
         if (desde is not null)
         {
@@ -527,16 +544,18 @@ public sealed class FacturaServicio : IFacturaServicio
             cancellationToken);
     }
 
-    private async Task<FacturaDto?> CargarAsync(int id, CancellationToken cancellationToken)
+    private async Task<FacturaDto?> CargarAsync(int id, CancellationToken cancellationToken, int? usuarioId = null)
     {
         var factura = await _context.Facturas
             .AsNoTracking()
             .AsSplitQuery()
             .Include(item => item.Proveedor)
+            .Include(item => item.UsuarioRegistro)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.Construccion)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.Insumo)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.UnidadMedida)
-            .Include(item => item.OrdenesCompra)
+            .Include(item => item.Detalles).ThenInclude(detalle => detalle.OrdenCompraDetalle)
+            .Include(item => item.OrdenesCompra).ThenInclude(item => item.OrdenCompra)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (factura is null)
         {
@@ -565,6 +584,10 @@ public sealed class FacturaServicio : IFacturaServicio
                 detalle.DiferenciaCantidad))
             .ToList();
 
+        var decision = usuarioId is int actual
+            ? await DecidirAsync(factura, actual, cancellationToken)
+            : new DecisionAprobacion(false, null, factura.AprobacionSinSegregacion, DiferenciaDe(factura), 0);
+
         return new FacturaDto(
             factura.Id,
             factura.Numero,
@@ -583,7 +606,12 @@ public sealed class FacturaServicio : IFacturaServicio
             factura.Estado.ToString(),
             factura.Origen.ToString(),
             factura.JustificacionAprobacion,
-            factura.OrdenesCompra.Select(item => item.OrdenCompraId).ToList());
+            factura.OrdenesCompra.Select(item => item.OrdenCompraId).ToList(),
+            decision.Diferencia,
+            factura.UsuarioRegistro?.Nombre,
+            factura.AprobacionSinSegregacion,
+            decision.Puede,
+            decision.Motivo);
     }
 
     private static FacturaDetalle CrearDetalle(LineaFacturaSolicitud linea, IReadOnlyDictionary<int, int?> unidades) =>
@@ -665,7 +693,7 @@ public sealed class FacturaServicio : IFacturaServicio
             return ResultadoFactura<FacturaDto>.Invalido("La justificación debe tener al menos 10 caracteres.");
         }
 
-        var factura = await _context.Facturas.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var factura = await FacturaParaDecisionAsync(id, cancellationToken);
         if (factura is null)
         {
             return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
@@ -676,12 +704,22 @@ public sealed class FacturaServicio : IFacturaServicio
             return ResultadoFactura<FacturaDto>.Invalido("Solo se aprueba una factura con diferencias.");
         }
 
+        var decision = await DecidirAsync(factura, usuarioId, cancellationToken);
+        if (!decision.Puede)
+        {
+            return ResultadoFactura<FacturaDto>.Invalido(decision.Motivo ?? "No puede aprobar esta factura.");
+        }
+
+        var texto = justificacion.Trim();
         factura.Estado = EstadoConciliacionFactura.Aprobada;
-        factura.JustificacionAprobacion = justificacion.Trim();
+        factura.JustificacionAprobacion = texto;
         factura.AprobadaPorId = usuarioId;
         factura.AprobadaEn = DateTime.UtcNow;
+        factura.AprobacionSinSegregacion = decision.SinSegregacion;
+        await AuditarAsync(
+            factura.Id, AccionAuditoria.Aprobar, usuarioId, decision.Diferencia, decision.Umbral, texto, decision.SinSegregacion, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken))!);
+        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken, usuarioId))!);
     }
 
     public async Task<ResultadoFactura<FacturaDto>> RechazarAsync(
@@ -692,7 +730,7 @@ public sealed class FacturaServicio : IFacturaServicio
             return ResultadoFactura<FacturaDto>.Invalido("Debe indicar el motivo del rechazo.");
         }
 
-        var factura = await _context.Facturas.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var factura = await FacturaParaDecisionAsync(id, cancellationToken);
         if (factura is null)
         {
             return ResultadoFactura<FacturaDto>.NoEncontrado(CrearFacturaValidador.MensajeNoDisponible);
@@ -703,13 +741,95 @@ public sealed class FacturaServicio : IFacturaServicio
             return ResultadoFactura<FacturaDto>.Invalido("Solo se rechaza una factura con diferencias.");
         }
 
+        var texto = motivo.Trim();
+        var diferencia = DiferenciaDe(factura);
+        var umbral = await LecturaParametrosCompras.UmbralAprobacionAsync(_context, cancellationToken);
         factura.Estado = EstadoConciliacionFactura.Rechazada;
-        factura.JustificacionAprobacion = motivo.Trim();
+        factura.JustificacionAprobacion = texto;
         factura.AprobadaPorId = usuarioId;
         factura.AprobadaEn = DateTime.UtcNow;
+        await AuditarAsync(
+            factura.Id, AccionAuditoria.Rechazar, usuarioId, diferencia, umbral, texto, factura.AprobacionSinSegregacion, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken))!);
+        return ResultadoFactura<FacturaDto>.Ok((await CargarAsync(id, cancellationToken, usuarioId))!);
     }
+
+    private Task<Factura?> FacturaParaDecisionAsync(int id, CancellationToken cancellationToken) =>
+        _context.Facturas
+            .Include(item => item.Detalles).ThenInclude(detalle => detalle.OrdenCompraDetalle)
+            .Include(item => item.OrdenesCompra).ThenInclude(item => item.OrdenCompra)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+    private async Task<DecisionAprobacion> DecidirAsync(Factura factura, int usuarioId, CancellationToken cancellationToken)
+    {
+        var diferencia = DiferenciaDe(factura);
+        var umbral = await LecturaParametrosCompras.UmbralAprobacionAsync(_context, cancellationToken);
+        if (factura.Estado != EstadoConciliacionFactura.ConDiferencias)
+        {
+            return new DecisionAprobacion(false, "Solo se aprueba una factura con diferencias.", factura.AprobacionSinSegregacion, diferencia, umbral);
+        }
+
+        var administradores = await _context.Usuarios.CountAsync(
+            usuario => usuario.Activo && usuario.TipoUsuarioId == PerfilesUsuario.Administrador,
+            cancellationToken);
+        if (administradores <= 1)
+        {
+            return new DecisionAprobacion(true, null, true, diferencia, umbral);
+        }
+
+        var emitio = factura.OrdenesCompra.Any(enlace => enlace.OrdenCompra.EmitidaPorId == usuarioId);
+        if (usuarioId == factura.UsuarioRegistroId || emitio)
+        {
+            return new DecisionAprobacion(false, DiferenciaAprobacionFactura.MensajeMismoResponsable, false, diferencia, umbral);
+        }
+
+        var puede = await _context.Usuarios.AsNoTracking()
+            .Where(usuario => usuario.Id == usuarioId)
+            .Select(usuario => usuario.PuedeAprobarCompras)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (diferencia >= umbral && !puede)
+        {
+            return new DecisionAprobacion(
+                false,
+                DiferenciaAprobacionFactura.MensajeSuperaUmbral(diferencia, umbral),
+                false,
+                diferencia,
+                umbral);
+        }
+
+        return new DecisionAprobacion(true, null, false, diferencia, umbral);
+    }
+
+    private static decimal DiferenciaDe(Factura factura) =>
+        DiferenciaAprobacionFactura.Calcular(factura.Detalles.Select(detalle => new LineaDiferenciaAprobacion(
+            detalle.Cantidad,
+            detalle.DiferenciaPrecio,
+            detalle.DiferenciaCantidad,
+            detalle.OrdenCompraDetalle?.PrecioPactado ?? 0)));
+
+    private Task AuditarAsync(
+        int facturaId,
+        AccionAuditoria accion,
+        int usuarioId,
+        decimal diferencia,
+        decimal umbral,
+        string justificacion,
+        bool sinSegregacion,
+        CancellationToken cancellationToken) =>
+        _auditoria.RegistrarAsync(
+            "Factura",
+            facturaId.ToString(),
+            accion,
+            usuarioId,
+            JsonSerializer.Serialize(new { diferencia, umbral, justificacion, sinSegregacion }),
+            cancellationToken);
+
+    private sealed record DecisionAprobacion(
+        bool Puede,
+        string? Motivo,
+        bool SinSegregacion,
+        decimal Diferencia,
+        decimal Umbral);
 
     private async Task<string?> AplicarDocumentoAsync(
         Factura factura, CrearFacturaSolicitud solicitud, CancellationToken cancellationToken)

@@ -29,6 +29,8 @@ public sealed class PoliticasAutorizacionTests
         }
 
         var administrador = Principal(Perfiles.Administrador);
+        var aprobador = Principal(Perfiles.Administrador, new Claim(ClaimsArquitectos.AprobadorCompras, "true"));
+        var arquitectoConClaim = Principal(Perfiles.Arquitecto, new Claim(ClaimsArquitectos.AprobadorCompras, "true"));
         var arquitecto = Principal(Perfiles.Arquitecto);
         var contratista = Principal(Perfiles.Contratista);
         var revisor = Principal(Perfiles.Revisor);
@@ -45,6 +47,9 @@ public sealed class PoliticasAutorizacionTests
         Assert.False((await autorizacion.AuthorizeAsync(contratista, Politicas.Tablero)).Succeeded);
         Assert.False((await autorizacion.AuthorizeAsync(arquitecto, Politicas.Tablero)).Succeeded);
         Assert.False((await autorizacion.AuthorizeAsync(revisor, Politicas.Tablero)).Succeeded);
+        Assert.False((await autorizacion.AuthorizeAsync(administrador, Politicas.AprobacionCompras)).Succeeded);
+        Assert.True((await autorizacion.AuthorizeAsync(aprobador, Politicas.AprobacionCompras)).Succeeded);
+        Assert.False((await autorizacion.AuthorizeAsync(arquitectoConClaim, Politicas.AprobacionCompras)).Succeeded);
 
         var referencia = new ReferenciaPrecioDto(140m, 90m, 100m, 140m, 10m);
         var delContratista = referencia.ParaPerfil(PerfilesUsuario.Contratista);
@@ -134,9 +139,9 @@ public sealed class PoliticasAutorizacionTests
     private static bool EsAutorizacion(Attribute atributo) =>
         atributo is AuthorizeAttribute or AllowAnonymousAttribute;
 
-    private static ClaimsPrincipal Principal(string perfil) =>
+    private static ClaimsPrincipal Principal(string perfil, params Claim[] extras) =>
         new(new ClaimsIdentity(
-            [new Claim(ClaimsArquitectos.TipoUsuario, perfil)],
+            [new Claim(ClaimsArquitectos.TipoUsuario, perfil), .. extras],
             authenticationType: "prueba",
             nameType: ClaimsArquitectos.Nombre,
             roleType: ClaimsArquitectos.TipoUsuario));

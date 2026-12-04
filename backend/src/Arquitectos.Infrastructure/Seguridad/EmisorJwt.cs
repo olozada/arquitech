@@ -18,7 +18,14 @@ public sealed class EmisorJwt
 
     public int Minutos => _opciones.ExpirationMinutes > 0 ? _opciones.ExpirationMinutes : 20;
 
-    public string Emitir(int usuarioId, string nombreUsuario, string nombre, int tipoUsuarioId, string tipoUsuario, long sesionId)
+    public string Emitir(
+        int usuarioId,
+        string nombreUsuario,
+        string nombre,
+        int tipoUsuarioId,
+        string tipoUsuario,
+        long sesionId,
+        bool puedeAprobarCompras)
     {
         if (string.IsNullOrWhiteSpace(_opciones.Key))
         {
@@ -30,18 +37,24 @@ public sealed class EmisorJwt
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_opciones.Key)) { KeyId = "arquitectos" },
             SecurityAlgorithms.HmacSha256);
 
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, usuarioId.ToString()),
+            new(ClaimsArquitectos.Usuario, nombreUsuario),
+            new(ClaimsArquitectos.Nombre, nombre),
+            new(ClaimsArquitectos.TipoUsuarioId, tipoUsuarioId.ToString()),
+            new(ClaimsArquitectos.TipoUsuario, tipoUsuario),
+            new(ClaimsArquitectos.Sesion, sesionId.ToString())
+        };
+        if (puedeAprobarCompras)
+        {
+            claims.Add(new Claim(ClaimsArquitectos.AprobadorCompras, "true"));
+        }
+
         var token = new JwtSecurityToken(
             issuer: _opciones.Issuer,
             audience: _opciones.Audience,
-            claims:
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, usuarioId.ToString()),
-                new Claim(ClaimsArquitectos.Usuario, nombreUsuario),
-                new Claim(ClaimsArquitectos.Nombre, nombre),
-                new Claim(ClaimsArquitectos.TipoUsuarioId, tipoUsuarioId.ToString()),
-                new Claim(ClaimsArquitectos.TipoUsuario, tipoUsuario),
-                new Claim(ClaimsArquitectos.Sesion, sesionId.ToString())
-            ],
+            claims: claims,
             notBefore: DateTime.UtcNow,
             expires: DateTime.UtcNow.AddMinutes(minutos),
             signingCredentials: credenciales);

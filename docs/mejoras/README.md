@@ -15,7 +15,7 @@
 | 06 | Presupuesto | [Regla única de costo de materiales](MEJORA_06_PRESUPUESTO_COSTO_MATERIALES.md) | Alta | 01 | No (opción B) |
 | 07 | Presupuesto | [Ítem de presupuesto obligatorio en obras con presupuesto](MEJORA_07_PRESUPUESTO_ITEM_OBLIGATORIO.md) | Media | — | No (v4, presupuesto aprobado) |
 | 08 | Presupuesto | [Nueva versión: reasignar líneas de acta y de OC](MEJORA_08_PRESUPUESTO_VERSION_REASIGNA.md) | Alta | — | No |
-| 09 | Compras | [Separación de funciones al aprobar facturas](MEJORA_09_COMPRAS_SEPARACION_FUNCIONES.md) | Alta | — | Sí (umbral) |
+| 09 | Compras | [Separación de funciones al aprobar facturas](MEJORA_09_COMPRAS_SEPARACION_FUNCIONES.md) | Alta | — | No ($500.000; un solo admin omite la regla) |
 | 10 | Compras | [Nota crédito para facturas rechazadas](MEJORA_10_COMPRAS_NOTA_CREDITO.md) | Media | — | No |
 | 11 | Compras | [Alertas de compras en el tablero](MEJORA_11_COMPRAS_ALERTAS.md) | Media | — | No |
 | 12 | Compras | [Tolerancia absoluta por línea en el cruce](MEJORA_12_COMPRAS_TOLERANCIA_ABSOLUTA.md) | Baja | — | No |

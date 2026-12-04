@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using Arquitectos.Application.Auth;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Infrastructure.Persistence;
@@ -71,6 +72,27 @@ public sealed class AutenticacionServicioTests : IDisposable
             .Where(item => item.NombreUsuario == "admin")
             .Select(item => item.DebeCambiarContrasena)
             .SingleAsync());
+    }
+
+    [Fact]
+    public async Task El_claim_aparece_al_iniciar_sesion()
+    {
+        var creado = await _usuarios.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = "ana",
+            Nombre = "Ana",
+            Password = Clave,
+            TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+            PuedeAprobarCompras = true
+        }, CancellationToken.None);
+        var respuesta = await _autenticacion.IniciarSesion(Login("ana", Clave), null, null, CancellationToken.None);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(respuesta!.TokenAcceso);
+        var validador = new ValidadorSesion(_context, new MemoryCache(new MemoryCacheOptions()));
+
+        Assert.Contains(
+            token.Claims,
+            claim => claim.Type == ClaimsArquitectos.AprobadorCompras && claim.Value == "true");
+        Assert.True(await validador.PuedeAprobarComprasAsync(creado.Valor!.Id, CancellationToken.None));
     }
 
     public void Dispose()

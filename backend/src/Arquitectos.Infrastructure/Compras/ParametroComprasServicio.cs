@@ -48,9 +48,11 @@ public sealed class ParametroComprasServicio : IParametroComprasServicio
             return ResultadoCompra<ParametroComprasDto>.Conflicto("Otra persona modificó este parámetro.");
         }
 
-        var error = clave is LecturaParametrosCompras.ToleranciaPrecio or LecturaParametrosCompras.ToleranciaRedondeo
-            ? valor is < 0 or > 100 ? "La tolerancia debe estar entre 0 y 100." : null
-            : valor is < 1 or > 365 ? "Los días deben estar entre 1 y 365." : null;
+        var error = clave == LecturaParametrosCompras.UmbralAprobacionDiferencia
+            ? valor < 0 ? "El umbral no puede ser negativo." : null
+            : clave is LecturaParametrosCompras.ToleranciaPrecio or LecturaParametrosCompras.ToleranciaRedondeo
+                ? valor is < 0 or > 100 ? "La tolerancia debe estar entre 0 y 100." : null
+                : valor is < 1 or > 365 ? "Los días deben estar entre 1 y 365." : null;
         if (error is not null)
         {
             return ResultadoCompra<ParametroComprasDto>.Invalido(error);

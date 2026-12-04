@@ -741,6 +741,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AprobacionSinSegregacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime?>("AprobadaEn")
                         .HasColumnType("datetime2");
 
@@ -2042,6 +2047,13 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Descripcion = "Días para alertar material recibido sin facturar",
                             RowVersion = new byte[0],
                             Valor = 30m
+                        },
+                        new
+                        {
+                            Clave = "UmbralAprobacionDiferencia",
+                            Descripcion = "Pesos de diferencia de la factura desde los cuales solo aprueba un aprobador de compras",
+                            RowVersion = new byte[0],
+                            Valor = 500000m
                         });
                 });
 
@@ -2761,6 +2773,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("PuedeAprobarCompras")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int?>("RevisorId")
                         .HasColumnType("int");
 
@@ -2792,6 +2809,7 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Nombre = "Administrador",
                             NombreUsuario = "admin",
                             PasswordHash = "AQAAAAIAAYagAAAAEL0ccqOmHJF693FpHgqXvF0RaUM3+mkM0eAUTDbLMZ7ItRQKN6V2h0RqsGcQ0ovuXg==",
+                            PuedeAprobarCompras = false,
                             TipoUsuarioId = 1
                         });
                 });

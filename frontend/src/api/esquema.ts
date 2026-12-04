@@ -2791,6 +2791,7 @@ export interface paths {
                     pagina?: number;
                     tamano?: number;
                     estado?: number;
+                    sinSegregacion?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -7383,6 +7384,7 @@ export interface components {
             perfilId?: number | null;
             activo?: boolean | null;
             construccionIds: number[];
+            puedeAprobarCompras?: boolean | null;
         };
         AdvertenciaActaDto: {
             codigo: string;
@@ -7702,6 +7704,7 @@ export interface components {
             /** Format: int32 */
             perfilId?: number | null;
             construccionIds: number[];
+            puedeAprobarCompras: boolean;
         };
         CuadrillaSolicitud: {
             nombre: string;
@@ -7809,6 +7812,12 @@ export interface components {
             origen: string;
             justificacionAprobacion?: string | null;
             ordenesCompraIds?: number[] | null;
+            /** Format: double */
+            diferencia: number;
+            usuarioRegistro?: string | null;
+            aprobacionSinSegregacion: boolean;
+            puedeAprobar: boolean;
+            motivoNoPuedeAprobar?: string | null;
         };
         FacturaResumenDto: {
             /** Format: int32 */
@@ -9010,6 +9019,7 @@ export interface components {
             /** Format: int32 */
             perfilId?: number | null;
             construccionIds?: number[] | null;
+            puedeAprobarCompras: boolean;
         };
         UsuarioDtoPaginaDto: {
             items: components["schemas"]["UsuarioDto"][];

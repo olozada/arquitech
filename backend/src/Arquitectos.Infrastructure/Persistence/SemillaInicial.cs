@@ -167,6 +167,12 @@ public static class SemillaInicial
                 Clave = "DiasRecibidoSinFacturar",
                 Valor = 30,
                 Descripcion = "Días para alertar material recibido sin facturar"
+            },
+            new ParametroCompras
+            {
+                Clave = "UmbralAprobacionDiferencia",
+                Valor = 500_000,
+                Descripcion = "Pesos de diferencia de la factura desde los cuales solo aprueba un aprobador de compras"
             });
     }
 

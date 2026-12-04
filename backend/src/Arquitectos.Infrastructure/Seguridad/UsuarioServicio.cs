@@ -45,7 +45,9 @@ public sealed class UsuarioServicio : IUsuarioServicio
                 usuario.TipoUsuarioId,
                 usuario.TipoUsuario.Nombre,
                 usuario.Activo,
-                usuario.ArquitectoId ?? usuario.ContratistaId ?? usuario.RevisorId))
+                usuario.ArquitectoId ?? usuario.ContratistaId ?? usuario.RevisorId,
+                null,
+                usuario.PuedeAprobarCompras))
             .ToListAsync(cancellationToken);
         return new PaginaDto<UsuarioDto>(await ConObrasAsync(items, cancellationToken), total, paginaOk, tamanoOk);
     }
@@ -71,7 +73,9 @@ public sealed class UsuarioServicio : IUsuarioServicio
                 item.TipoUsuarioId,
                 item.TipoUsuario.Nombre,
                 item.Activo,
-                item.ArquitectoId ?? item.ContratistaId ?? item.RevisorId))
+                item.ArquitectoId ?? item.ContratistaId ?? item.RevisorId,
+                null,
+                item.PuedeAprobarCompras))
             .SingleOrDefaultAsync(cancellationToken);
         if (usuario is null)
         {
@@ -115,6 +119,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
             AsignarPerfil(inactivo, solicitud.TipoUsuarioId, perfil.Id);
             inactivo.Activo = true;
             inactivo.DebeCambiarContrasena = true;
+            inactivo.PuedeAprobarCompras = solicitud.PuedeAprobarCompras;
             inactivo.PasswordHash = _hasher.HashPassword(nombreUsuario, solicitud.Password);
             if (!await GuardarAsync(cancellationToken))
             {
@@ -140,6 +145,7 @@ public sealed class UsuarioServicio : IUsuarioServicio
             RevisorId = solicitud.TipoUsuarioId == PerfilesUsuario.Revisor ? perfil.Id : null,
             Activo = true,
             DebeCambiarContrasena = true,
+            PuedeAprobarCompras = solicitud.PuedeAprobarCompras,
             PasswordHash = _hasher.HashPassword(nombreUsuario, solicitud.Password)
         };
         _context.Usuarios.Add(entidad);
@@ -187,6 +193,18 @@ public sealed class UsuarioServicio : IUsuarioServicio
         if (obras is not null)
         {
             return ResultadoUsuario<UsuarioDto>.Invalido(obras);
+        }
+
+        if (solicitud.PuedeAprobarCompras is bool permiso && permiso != entidad.PuedeAprobarCompras)
+        {
+            var actor = await _context.Usuarios.AsNoTracking()
+                .SingleOrDefaultAsync(usuario => usuario.Id == usuarioActualId, cancellationToken);
+            if (actor is null || actor.TipoUsuarioId != PerfilesUsuario.Administrador)
+            {
+                return ResultadoUsuario<UsuarioDto>.Invalido(MensajesUsuario.AprobadorCompras);
+            }
+
+            entidad.PuedeAprobarCompras = permiso;
         }
 
         entidad.NombreUsuario = nombreUsuario;

@@ -194,7 +194,8 @@ public sealed partial class AutenticacionServicio : IAutenticacionServicio, IRev
             usuario.Nombre,
             usuario.TipoUsuarioId,
             usuario.TipoUsuario.Nombre,
-            sesion.Id);
+            sesion.Id,
+            usuario.PuedeAprobarCompras);
         return new CredencialesSesion(
             new LoginRespuesta(usuario.Nombre, usuario.TipoUsuario.Nombre, usuario.DebeCambiarContrasena),
             acceso,
