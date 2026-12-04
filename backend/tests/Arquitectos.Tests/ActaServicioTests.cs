@@ -2,7 +2,9 @@ using System.Data.Common;
 using Arquitectos.Application.Actas;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Actas;
+using Arquitectos.Infrastructure.Auditoria;
 using Arquitectos.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using QuestPDF.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +62,43 @@ public sealed class ActaServicioTests : IDisposable
         Assert.Null(Assert.Single(acta.Valor!.Detalles).Aprobado);
         Assert.Equal(0m, acta.Valor.Total);
         Assert.Equal(200m, acta.Valor.TotalPendiente);
+    }
+
+    [Fact]
+    public async Task AdministradorEditaPrecio_LineaAprobada_VuelveAPendiente()
+    {
+        var catalogos = await SembrarCatalogosAsync();
+        var creada = await _servicio.CrearAsync(Solicitud(catalogos), SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var numero = creada.Valor!.NumeroActa;
+        var linea = (await _servicio.ObtenerAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None)).Valor!.Detalles.Single();
+        var detalle = await _context.ActaDetalles.SingleAsync(item => item.Id == linea.Id);
+        detalle.Aprobado = true;
+        detalle.RevisadaPorId = SemillaInicial.UsuarioAdminId;
+        detalle.RevisadaEn = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var servicio = new ActaServicio(_context, new AuditoriaServicio(_context, new HttpContextAccessor()));
+        var vigente = await servicio.ObtenerAsync(numero, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var solicitud = Solicitud(catalogos);
+        solicitud.RowVersion = vigente.Valor!.RowVersion;
+        solicitud.Detalles[0].Id = linea.Id;
+        solicitud.Detalles[0].Precio = 150;
+
+        var actualizada = await servicio.ActualizarAsync(numero, solicitud, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var guardada = await _context.ActaDetalles.AsNoTracking().SingleAsync(item => item.Id == linea.Id);
+        var auditoria = await _context.Auditorias.SingleAsync(registro =>
+            registro.Accion == AccionAuditoria.Modificar
+            && registro.CambiosJson != null
+            && registro.CambiosJson.Contains("Pendiente"));
+
+        Assert.Equal(EstadoActa.Ok, actualizada.Estado);
+        Assert.Null(actualizada.Valor!.Detalles.Single().Aprobado);
+        Assert.Equal(150m, guardada.Precio);
+        Assert.Null(guardada.Aprobado);
+        Assert.Null(guardada.RevisadaPorId);
+        Assert.Null(guardada.RevisadaEn);
+        Assert.Contains("100", auditoria.CambiosJson);
+        Assert.Contains("150", auditoria.CambiosJson);
     }
 
     [Fact]

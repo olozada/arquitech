@@ -91,24 +91,7 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
                 return ResultadoActa<LineaAplicadaDto>.Invalido(error);
             }
 
-            var reabre = detalle.Aprobado is not null && LineaActaMapeo.CambiaValor(detalle, linea);
-            if (reabre)
-            {
-                await _auditoria.RegistrarAsync(
-                    "ActaDetalle",
-                    detalle.Id.ToString(),
-                    AccionAuditoria.Modificar,
-                    actor.UsuarioId,
-                    CambiosAuditoria.Json(
-                        ("Aprobado", EstadoRevisionLinea.Texto(detalle.Aprobado), "Pendiente"),
-                        ("Cantidad", detalle.Cantidad, linea.Cantidad),
-                        ("Precio", detalle.Precio, linea.Precio)),
-                    cancellationToken);
-                detalle.Aprobado = null;
-                detalle.RevisadaPorId = null;
-                detalle.RevisadaEn = null;
-            }
-
+            await ReabrirSiCambiaValorAsync(_auditoria, detalle, linea, actor.UsuarioId, cancellationToken);
             LineaActaMapeo.Copiar(detalle, linea);
             Marcar(acta);
             await _context.SaveChangesAsync(cancellationToken);
@@ -193,6 +176,33 @@ public sealed class OperacionesLineaActa : IOperacionesLineaActa
             await _context.Entry(detalle).ReloadAsync(cancellationToken);
             return ResultadoActa<LineaAplicadaDto>.Ok(Aplicada(detalle));
         });
+
+    internal static async Task ReabrirSiCambiaValorAsync(
+        IAuditoria auditoria,
+        ActaDetalle detalle,
+        LineaActaSolicitud linea,
+        int usuarioId,
+        CancellationToken cancellationToken)
+    {
+        if (detalle.Aprobado is null || !LineaActaMapeo.CambiaValor(detalle, linea))
+        {
+            return;
+        }
+
+        await auditoria.RegistrarAsync(
+            "ActaDetalle",
+            detalle.Id.ToString(),
+            AccionAuditoria.Modificar,
+            usuarioId,
+            CambiosAuditoria.Json(
+                ("Aprobado", EstadoRevisionLinea.Texto(detalle.Aprobado), "Pendiente"),
+                ("Cantidad", detalle.Cantidad, linea.Cantidad),
+                ("Precio", detalle.Precio, linea.Precio)),
+            cancellationToken);
+        detalle.Aprobado = null;
+        detalle.RevisadaPorId = null;
+        detalle.RevisadaEn = null;
+    }
 
     private async Task<ResultadoActa<LineaAplicadaDto>> Ejecutar(
         int numeroActa,

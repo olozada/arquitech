@@ -91,6 +91,8 @@ public sealed partial class ActaServicio : IActaServicio
             if (linea.Id is > 0)
             {
                 var detalle = actuales[linea.Id.Value];
+                await OperacionesLineaActa.ReabrirSiCambiaValorAsync(
+                    _auditoria, detalle, linea, actor.UsuarioId, cancellationToken);
                 CopiarDetalle(detalle, linea);
                 if (_context.Entry(detalle).State == EntityState.Modified)
                 {
