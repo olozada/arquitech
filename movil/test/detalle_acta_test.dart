@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Excavación manual'), findsOneWidget);
     expect(find.text('Cimentación'), findsOneWidget);
     expect(find.text('Cerrada'), findsOneWidget);
-    expect(find.text(Mensajes.enRevision), findsOneWidget);
+    expect(find.text(Mensajes.avisoCerrada), findsOneWidget);
     expect(find.text('Agregar línea'), findsNothing);
     expect(find.text('Editar'), findsNothing);
     expect(find.text('Eliminar'), findsNothing);
@@ -136,6 +136,34 @@ void main() {
     expect(find.byType(Switch), findsOneWidget);
     expect(find.text('Aprobar todas'), findsOneWidget);
     expect(find.text('Agregar línea'), findsNothing);
+    expect(find.text(Mensajes.enRevision), findsNothing);
+  });
+
+  testWidgets('aviso de edición según la etapa', (tester) async {
+    Future<void> mostrar(EtapaActa etapa) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: DetalleActaLayout(
+            numero: 120,
+            acciones: _ArquitectoEdita(),
+            detalle: _detalle(etapa: etapa),
+          ),
+        ),
+      );
+    }
+
+    await mostrar(EtapaActa.enRevision);
+    expect(find.text(Mensajes.enRevision), findsOneWidget);
+    expect(find.text(Mensajes.avisoRevisada), findsNothing);
+    expect(find.text(Mensajes.avisoCerrada), findsNothing);
+
+    await mostrar(EtapaActa.revisada);
+    expect(find.text(Mensajes.avisoRevisada), findsOneWidget);
+    expect(find.text(Mensajes.enRevision), findsNothing);
+
+    await mostrar(EtapaActa.cerrada);
+    expect(find.text(Mensajes.avisoCerrada), findsOneWidget);
+    expect(find.text(Mensajes.avisoRevisada), findsNothing);
   });
 
   testWidgets('línea propia sin descripción y sin sincronizar', (tester) async {

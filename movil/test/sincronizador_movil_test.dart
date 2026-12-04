@@ -333,7 +333,8 @@ void main() {
             ResultadoOperacion(
               idOperacion: idOp,
               estado: 'Rechazada',
-              mensaje: Mensajes.noModificarFueraDeBorrador,
+              mensaje:
+                  'El acta está en revisión. No se pueden modificar ítems.',
             ),
           ],
         ),
@@ -351,7 +352,7 @@ void main() {
     expect(await pendientesDb.contar(), 1);
     expect(
       (await pendientesDb.listar()).single.mensaje,
-      Mensajes.noModificarFueraDeBorrador,
+      'El acta está en revisión. No se pueden modificar ítems.',
     );
     await base.cerrar();
     await pendientesDb.cerrar();

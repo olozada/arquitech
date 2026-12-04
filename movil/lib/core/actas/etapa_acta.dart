@@ -1,3 +1,5 @@
+import '../errores/mensajes.dart';
+
 /// Etapas del acta en el paquete v4 (`actas.etapa`).
 enum EtapaActa {
   borrador(1),
@@ -28,4 +30,12 @@ enum EtapaActa {
   bool get permiteEditarLineas => this == EtapaActa.borrador;
 
   bool get permiteRevisarLineas => this == EtapaActa.enRevision;
+
+  /// Mismo texto que `avisoEdicion` en la web. Null en Borrador.
+  String? get avisoEdicion => switch (this) {
+    EtapaActa.borrador => null,
+    EtapaActa.enRevision => Mensajes.enRevision,
+    EtapaActa.revisada => Mensajes.avisoRevisada,
+    EtapaActa.cerrada => Mensajes.avisoCerrada,
+  };
 }

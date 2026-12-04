@@ -38,8 +38,9 @@ abstract final class Mensajes {
   static const cerrada =
       'El acta ya está cerrada. No se pueden agregar, modificar ni eliminar ítems.';
   static const enRevision = 'El acta está en revisión';
-  static const noModificarFueraDeBorrador =
-      'El acta está en revisión. No se pueden modificar ítems.';
+  static const avisoRevisada =
+      'El acta ya fue revisada; pídale al revisor o al administrador que la devuelva para editarla';
+  static const avisoCerrada = 'El acta está cerrada';
   static const noEnRevision = 'El acta no está en revisión.';
   static const requiereBloqueo =
       'Configure un PIN, patrón o huella en el teléfono para usar Arquitectos.';

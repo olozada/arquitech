@@ -11,7 +11,6 @@ import 'detalle_acta_acciones.dart';
 import 'estado_acta.dart';
 import '../../sincronizacion/modelos.dart';
 import '../../core/decimal/dinero.dart';
-import '../../core/errores/mensajes.dart';
 
 List<LineaDetalle> _lineasVisibles(List<LineaDetalle> lineas, bool revisor) {
   if (!revisor) {
@@ -182,6 +181,7 @@ class DetalleActaLayout extends StatelessWidget {
                   ? () => onPdf!(numero)
                   : null,
               mostrarPdf: enLinea && onPdf != null,
+              avisoEdicion: esRevisor ? null : acta.etapa.avisoEdicion,
             ),
             const SizedBox(height: 20),
             Row(
@@ -253,11 +253,13 @@ class _EncabezadoActa extends StatelessWidget {
     required this.acta,
     required this.onPdf,
     required this.mostrarPdf,
+    this.avisoEdicion,
   });
 
   final DetalleActa acta;
   final VoidCallback? onPdf;
   final bool mostrarPdf;
+  final String? avisoEdicion;
 
   @override
   Widget build(BuildContext context) {
@@ -313,12 +315,9 @@ class _EncabezadoActa extends StatelessWidget {
                   _Dato(etiqueta: 'Contratista:', valor: acta.contratista),
                   if (acta.observacion != null)
                     _Dato(etiqueta: 'Observación:', valor: acta.observacion!),
-                  if (!acta.etapa.permiteEditarLineas) ...[
+                  if (avisoEdicion != null) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      Mensajes.enRevision,
-                      style: TextStyle(color: esquema.error),
-                    ),
+                    Text(avisoEdicion!, style: TextStyle(color: esquema.error)),
                   ],
                   const Divider(height: 28),
                   MergeSemantics(
