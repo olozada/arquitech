@@ -88,5 +88,6 @@ Sin migración.
 - [x] El ejecutado, el avance y la proyección no cambian por las compras. `SeguimientoPresupuestoTests.MaterialRecibido_NoSumaAlEjecutado`.
 - [x] El seguimiento muestra el material recibido por ítem y lo recibido sin ítem. `MaterialRecibido_PorItem_SigueLaCadenaDeVersiones`, `RecepcionDeAjusteNegativa_Resta`, `RecepcionDeAjusteNegativa_OcAnulada_NoCuenta`, `RecibidoSinItem_SeListaAparte`.
 - [x] A10 avisa el posible doble cobro sin bloquear nada. `ReglasAlertasTests` (`A10_ActaYCompraDelMismoInsumoYObra_Alerta`, `A10_SoloActa_NoAlerta`, `A10_SoloCompra_NoAlerta`, `A10_LineaRechazada_NoCuenta`) y `DashboardServicioTests.A10_RespetaFiltroDeObraYFechas`. El tablero sigue siendo solo del administrador (`PoliticasAutorizacionTests`).
-- [ ] Web y móvil muestran la columna informativa. Fuera de este cambio. El paquete ya trae `materialRecibido` (`PaqueteMovilTests`, fixture `contratos/movil/v4/seguimiento-presupuesto.json`).
+- [x] La web muestra la columna «Material recibido (informativo)», el total aparte del ejecutado y el bloque de lo recibido sin ítem. A10 sale en el panel del tablero con impacto y enlace a la obra. `materialRecibido.test.ts`.
+- [ ] El móvil muestra la columna informativa. Fuera de este cambio. El paquete ya trae `materialRecibido` (`PaqueteMovilTests`, fixture `contratos/movil/v4/seguimiento-presupuesto.json`).
 - [ ] `verificar` en verde.

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Button, Col, Form, Row, Table } from 'react-bootstrap'
 import Swal from 'sweetalert2'
-import { dinero } from '../actas/formato'
 import { abrirPdf } from '../api/archivos'
 import { mensajeDeError } from '../api/cliente'
 import { useAlertas } from '../api/dashboard'
+import { opcionA10 } from './alertaA10'
+import { FilaAlerta } from './FilaAlerta'
 import type { FiltroDashboard } from './filtroUrl'
 
 const notaA2 =
@@ -51,6 +52,7 @@ export function TablaAlertas({ filtro, alFiltrarConstruccion }: Propiedades) {
             <option value="A3">A3 Posible doble cobro</option>
             <option value="A4">A4 Obra sin actividad</option>
             <option value="A5">A5 Acta registrada tarde</option>
+            <option value="A10">{opcionA10}</option>
           </Form.Select>
         </Col>
         <Col sm={6} md={3}>
@@ -85,32 +87,12 @@ export function TablaAlertas({ filtro, alFiltrarConstruccion }: Propiedades) {
           </thead>
           <tbody>
             {(datos?.alertas ?? []).map((alerta) => (
-              <tr key={`${alerta.tipo}-${alerta.numeroActa ?? 'obra'}-${alerta.construccionId}-${alerta.titulo}`}>
-                <td className="alerta-tipo">{alerta.tipo}</td>
-                <td className="alerta-severidad">
-                  <span className={`severidad severidad-${alerta.severidad.toLowerCase()}`}>{alerta.severidad}</span>
-                </td>
-                <td title={alerta.tipo === 'A2' ? notaA2 : alerta.detalle}>{alerta.titulo}</td>
-                <td className="alerta-construccion">
-                  {alerta.construccionId ? (
-                    <button type="button" className="btn btn-link p-0" onClick={() => alFiltrarConstruccion(alerta.construccionId!)}>
-                      {alerta.construccion}
-                    </button>
-                  ) : (
-                    (alerta.construccion ?? '—')
-                  )}
-                </td>
-                <td className="alerta-impacto">{alerta.impacto === null ? '—' : dinero(alerta.impacto)}</td>
-                <td className="alerta-acta">
-                  {alerta.numeroActa ? (
-                    <button type="button" className="btn btn-link p-0" onClick={() => void abrir(alerta.numeroActa!)}>
-                      N° {alerta.numeroActa}
-                    </button>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-              </tr>
+              <FilaAlerta
+                key={`${alerta.tipo}-${alerta.numeroActa ?? 'obra'}-${alerta.construccionId}-${alerta.titulo}`}
+                alerta={alerta}
+                alFiltrarConstruccion={alFiltrarConstruccion}
+                alAbrirActa={(numero) => void abrir(numero)}
+              />
             ))}
           </tbody>
         </Table>

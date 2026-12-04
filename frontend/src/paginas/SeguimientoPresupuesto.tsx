@@ -6,7 +6,9 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { cliente } from '../api/cliente'
 import type { Seguimiento } from '../api/presupuesto'
 import { dinero as formatoDinero } from '../actas/formato'
-import { textoAvisoLineasSinReasignar, tituloEjecutadoRetirado, totalEjecutadoVisible, type LineaSinReasignarVisible } from './seguimientoTotales'
+import { BloqueRecibidoSinItem, EtiquetaMaterialRecibido } from '../presupuesto/MaterialRecibidoVista'
+import { mostrarRecibidoSinItem, textoMaterialNoSuma, tituloColumnaMaterialRecibido, totalesSeguimiento } from '../presupuesto/materialRecibido'
+import { textoAvisoLineasSinReasignar, tituloEjecutadoRetirado, type LineaSinReasignarVisible } from './seguimientoTotales'
 
 function dinero(valor: number) {
   return formatoDinero(valor, 2)
@@ -28,6 +30,7 @@ export function SeguimientoPresupuesto() {
   })
   const aviso = textoAvisoLineasSinReasignar(diagnostico.data ?? [])
   const datos = consulta.data
+  const totales = totalesSeguimiento(datos?.items ?? [], datos?.retirados ?? [], datos?.materialRecibido ?? 0)
   const items = useMemo(
     () => (datos?.items ?? []).filter((item) => capituloId === 0 || item.capituloId === capituloId),
     [datos, capituloId],
@@ -49,7 +52,10 @@ export function SeguimientoPresupuesto() {
       {aviso && <p className="catalogo-panel mb-3">{aviso}</p>}
       <div className="catalogo-panel mb-3">
         <p>Presupuestado {dinero(datos.resumen.total)}</p>
-        <p>Ejecutado {dinero(totalEjecutadoVisible(datos.items, datos.retirados))} · Proyección al cierre {dinero(datos.proyeccion)}</p>
+        <p>Ejecutado {dinero(totales.ejecutado)} · Proyección al cierre {dinero(datos.proyeccion)}</p>
+        <p title={textoMaterialNoSuma}>
+          {tituloColumnaMaterialRecibido} {dinero(totales.materialRecibido)}
+        </p>
         <p>Ejecutado no presupuestado {dinero(datos.noPresupuestado)}</p>
       </div>
       <div className="catalogo-panel grafico-alto mb-3">
@@ -81,6 +87,7 @@ export function SeguimientoPresupuesto() {
           <Tabla filas={datos.retirados} />
         </>
       )}
+      {mostrarRecibidoSinItem(datos.recibidoSinItem) && <BloqueRecibidoSinItem filas={datos.recibidoSinItem} />}
       {datos.noPresupuestados.length > 0 && (
         <>
           <h2 className="h5 mt-4">Ejecutado no presupuestado</h2>
@@ -103,6 +110,9 @@ function Tabla({ filas }: { filas: Seguimiento['items'] }) {
             <th className="text-end">Avance físico</th>
             <th className="text-end">Valor presup.</th>
             <th className="text-end">Valor ejec.</th>
+            <th className="text-end">
+              <EtiquetaMaterialRecibido />
+            </th>
             <th className="text-end">Saldo</th>
             <th className="text-end">Precio actas</th>
             <th className="text-end">Proyección</th>
@@ -122,6 +132,7 @@ function Tabla({ filas }: { filas: Seguimiento['items'] }) {
               <td className="text-end">{(fila.avanceFisico * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %</td>
               <td className="text-end">{dinero(fila.valorPresupuestado)}</td>
               <td className="text-end">{dinero(fila.valorEjecutado)}</td>
+              <td className="text-end">{dinero(fila.materialRecibido)}</td>
               <td className="text-end">{dinero(fila.saldo)}</td>
               <td className="text-end">{dinero(fila.precioActas)}</td>
               <td className="text-end">{dinero(fila.proyeccionCierre)}</td>
