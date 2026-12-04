@@ -275,6 +275,7 @@ class SeguimientoPresupuestoVista {
     required this.noPresupuestado,
     required this.items,
     required this.noPresupuestados,
+    required this.retirados,
     required this.acumuladoMensual,
   });
 
@@ -285,6 +286,7 @@ class SeguimientoPresupuestoVista {
   final double noPresupuestado;
   final List<FilaSeguimientoPresupuesto> items;
   final List<FilaSeguimientoPresupuesto> noPresupuestados;
+  final List<FilaSeguimientoPresupuesto> retirados;
   final List<PuntoEjecucionMensual> acumuladoMensual;
 
   factory SeguimientoPresupuestoVista.desdeJson(String json) {
@@ -321,6 +323,7 @@ class SeguimientoPresupuestoVista {
       noPresupuestado: _numero(mapa['noPresupuestado']),
       items: filasDe(mapa['items']),
       noPresupuestados: filasDe(mapa['noPresupuestados']),
+      retirados: filasDe(mapa['retirados']),
       acumuladoMensual: mensual,
     );
   }

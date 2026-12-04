@@ -67,7 +67,8 @@ public sealed partial class PresupuestoServicio
                     ValorMaterialUnitario = item.ValorMaterialUnitario,
                     ValorManoObraUnitario = item.ValorManoObraUnitario,
                     DesgloseApuJson = item.DesgloseApuJson,
-                    Orden = item.Orden
+                    Orden = item.Orden,
+                    ItemOrigenId = item.Id
                 };
                 foreach (var medicion in item.Mediciones)
                 {

@@ -36,12 +36,23 @@ internal static class ValidadorLineaActa
 
         if (linea.PresupuestoItemId is > 0)
         {
-            var valido = await context.Set<PresupuestoItem>().AnyAsync(
-                item => item.Id == linea.PresupuestoItemId
-                    && item.Capitulo.Presupuesto.Estado == EstadoPresupuesto.Aprobado
-                    && item.Capitulo.Presupuesto.ConstruccionId == linea.ConstruccionId,
-                cancellationToken);
-            if (!valido)
+            var item = await context.Set<PresupuestoItem>()
+                .Where(candidato => candidato.Id == linea.PresupuestoItemId)
+                .Select(candidato => new
+                {
+                    candidato.Capitulo.Presupuesto.Estado,
+                    candidato.Capitulo.Presupuesto.ConstruccionId
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+            var mismaObra = item is not null && item.ConstruccionId == linea.ConstruccionId;
+            var aprobado = mismaObra && item!.Estado == EstadoPresupuesto.Aprobado;
+            var cerradoSinCambiar = mismaObra
+                && item!.Estado == EstadoPresupuesto.Cerrado
+                && linea.Id is > 0
+                && await context.ActaDetalles.AnyAsync(
+                    detalle => detalle.Id == linea.Id && detalle.PresupuestoItemId == linea.PresupuestoItemId,
+                    cancellationToken);
+            if (!aprobado && !cerradoSinCambiar)
             {
                 return CrearActaValidador.MensajePresupuesto;
             }

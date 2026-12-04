@@ -167,4 +167,82 @@ public class SeguimientoPresupuestoTests
         Assert.Equal(EstadoOperacion.Ok, seguimiento.Estado);
         Assert.Equal(50m, seguimiento.Valor!.Ejecutado);
     }
+
+    [Fact]
+    public async Task Seguimiento_TotalEjecutado_NoBajaAlAprobarVersion()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+        var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
+        await using var contexto = new ArquitectosDbContext(opciones);
+        contexto.Database.EnsureCreated();
+        var unidad = new UnidadMedida { Nombre = "m2", Descripcion = "Metro" };
+        var obra = new Construccion { Descripcion = "Obra seguimiento" };
+        contexto.AddRange(unidad, obra);
+        await contexto.SaveChangesAsync();
+        var servicio = new PresupuestoServicio(contexto, new MotorCostos(contexto));
+        var creado = await servicio.CrearAsync(new PresupuestoSolicitud
+        {
+            ConstruccionId = obra.Id,
+            Nombre = "V1",
+            AreaConstruidaM2 = 10,
+            Capitulos =
+            [
+                new CapituloPresupuestoSolicitud
+                {
+                    Numero = 1,
+                    Nombre = "Capítulo",
+                    Items =
+                    [
+                        new ItemPresupuestoSolicitud
+                        {
+                            Codigo = "1.01",
+                            Descripcion = "Muro",
+                            Unidad = "m2",
+                            UnidadMedidaId = unidad.Id,
+                            Cantidad = 4,
+                            ValorMaterialUnitario = 10
+                        }
+                    ]
+                }
+            ]
+        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(creado.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var item = await contexto.Set<PresupuestoItem>().SingleAsync(fila => fila.Capitulo.PresupuestoId == creado.Valor.Id);
+        contexto.AddRange(new Arquitecto { Nombre = "Arq" }, new Revisor { Nombre = "Rev" }, new Contratista { Nombre = "Con" });
+        await contexto.SaveChangesAsync();
+        contexto.Actas.Add(new Acta
+        {
+            FechaInicial = new DateOnly(2026, 4, 1),
+            FechaFinal = new DateOnly(2026, 4, 8),
+            ArquitectoId = contexto.Arquitectos.Select(fila => fila.Id).First(),
+            RevisorId = contexto.Revisores.Select(fila => fila.Id).First(),
+            ContratistaId = contexto.Contratistas.Select(fila => fila.Id).First(),
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new ActaDetalle
+                {
+                    ConstruccionId = obra.Id,
+                    ConceptoId = item.ConceptoId!.Value,
+                    PresupuestoItemId = item.Id,
+                    Cantidad = 1,
+                    Precio = 80,
+                    Descripcion = "Muro",
+                    TipoUsuarioId = SemillaInicial.TipoAdministradorId,
+                    Aprobado = true
+                }
+            ]
+        });
+        await contexto.SaveChangesAsync();
+        var antes = await servicio.SeguimientoAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var copia = await servicio.NuevaVersionAsync(creado.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        await servicio.AprobarAsync(copia.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var despues = await servicio.SeguimientoAsync(copia.Valor.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(80m, antes.Valor!.Ejecutado);
+        Assert.Equal(80m, despues.Valor!.Ejecutado);
+        Assert.Empty(despues.Valor.Retirados);
+        Assert.Empty(despues.Valor.NoPresupuestados);
+    }
 }

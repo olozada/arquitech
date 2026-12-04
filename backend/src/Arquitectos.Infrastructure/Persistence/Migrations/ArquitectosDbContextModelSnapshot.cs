@@ -2242,6 +2242,9 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("ItemOrigenId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Orden")
                         .HasColumnType("int");
 
@@ -2268,6 +2271,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.HasIndex("CapituloId");
 
                     b.HasIndex("ConceptoId");
+
+                    b.HasIndex("ItemOrigenId");
 
                     b.HasIndex("UnidadMedidaId");
 
@@ -5591,6 +5596,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ConceptoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Arquitectos.Domain.Entidades.PresupuestoItem", "ItemOrigen")
+                        .WithMany()
+                        .HasForeignKey("ItemOrigenId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Arquitectos.Domain.Entidades.UnidadMedida", "UnidadMedida")
                         .WithMany()
                         .HasForeignKey("UnidadMedidaId")
@@ -5601,6 +5611,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Navigation("Capitulo");
 
                     b.Navigation("Concepto");
+
+                    b.Navigation("ItemOrigen");
 
                     b.Navigation("UnidadMedida");
                 });

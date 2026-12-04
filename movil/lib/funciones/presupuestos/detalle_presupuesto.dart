@@ -320,6 +320,14 @@ class _EstadoSeguimiento extends State<_PestanaSeguimiento> {
         ],
         const SizedBox(height: 12),
         for (final fila in items) _FilaSeguimiento(fila: fila),
+        if (datos.retirados.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Ejecutado de ítems retirados',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          for (final fila in datos.retirados) _FilaSeguimiento(fila: fila),
+        ],
         if (datos.noPresupuestados.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(

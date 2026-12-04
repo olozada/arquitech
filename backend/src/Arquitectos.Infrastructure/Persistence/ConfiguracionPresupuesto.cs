@@ -177,6 +177,8 @@ public sealed class PresupuestoItemConfiguracion : IEntityTypeConfiguration<Pres
         builder.HasOne(i => i.Apu).WithMany().HasForeignKey(i => i.ApuId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(i => i.Concepto).WithMany().HasForeignKey(i => i.ConceptoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(i => i.UnidadMedida).WithMany().HasForeignKey(i => i.UnidadMedidaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(i => i.ItemOrigen).WithMany().HasForeignKey(i => i.ItemOrigenId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(i => i.ItemOrigenId);
     }
 }
 

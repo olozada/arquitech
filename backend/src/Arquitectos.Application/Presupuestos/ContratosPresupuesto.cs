@@ -460,7 +460,8 @@ public sealed record SeguimientoDto(
     IReadOnlyList<SeguimientoFilaDto> Capitulos,
     IReadOnlyList<SeguimientoFilaDto> Items,
     IReadOnlyList<SeguimientoFilaDto> NoPresupuestados,
-    IReadOnlyList<PuntoEjecucionDto> AcumuladoMensual);
+    IReadOnlyList<PuntoEjecucionDto> AcumuladoMensual,
+    IReadOnlyList<SeguimientoFilaDto> Retirados);
 
 public sealed record ItemActaDto(
     int Id,

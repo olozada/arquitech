@@ -112,6 +112,25 @@ void main() {
           },
         ],
         'noPresupuestados': [],
+        'retirados': [
+          {
+            'itemId': 45,
+            'capitulo': 'Ejecutado de ítems retirados',
+            'codigo': '1.2',
+            'descripcion': 'Retirado',
+            'unidad': 'm³',
+            'cantidadPresupuestada': 0,
+            'cantidadEjecutada': 1,
+            'avanceFisico': 0,
+            'valorPresupuestado': 0,
+            'valorEjecutado': 20,
+            'avanceFinanciero': 0,
+            'saldo': -20,
+            'precioPresupuestado': 0,
+            'precioActas': 20,
+            'proyeccionCierre': 20,
+          },
+        ],
         'acumuladoMensual': [
           {'anio': 2025, 'mes': 9, 'ejecutado': 200, 'acumulado': 200},
           {'anio': 2025, 'mes': 10, 'ejecutado': 300, 'acumulado': 500},
@@ -119,6 +138,12 @@ void main() {
       }),
     );
     expect(seguimiento.ejecutado, 500);
+    expect(seguimiento.retirados.single.valorEjecutado, 20);
+    expect(
+      seguimiento.items.fold<double>(0, (suma, fila) => suma + fila.valorEjecutado) +
+          seguimiento.retirados.fold<double>(0, (suma, fila) => suma + fila.valorEjecutado),
+      500,
+    );
     expect(seguimiento.items.single.avanceFisico, 0.48);
     expect(seguimiento.acumuladoMensual.length, 2);
     expect(seguimiento.acumuladoMensual.last.acumulado, 500);

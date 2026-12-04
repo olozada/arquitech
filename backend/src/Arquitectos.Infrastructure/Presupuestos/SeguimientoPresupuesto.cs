@@ -82,6 +82,53 @@ public sealed partial class PresupuestoServicio
             .Where(detalle => detalle.Aprobado == true && detalle.PresupuestoItemId == null && detalle.ConstruccionId == presupuesto.ConstruccionId)
             .Select(detalle => new { detalle.Concepto.Descripcion, detalle.Cantidad, detalle.Precio, detalle.Subtotal, detalle.Acta.FechaFinal, detalle.NumeroActa })
             .ToListAsync(cancellationToken);
+        var idsActuales = items.Select(item => item.Id).ToList();
+        var origenes = items.Where(item => item.ItemOrigenId != null).Select(item => item.ItemOrigenId!.Value).ToList();
+        var lineasRetiradas = await _context.ActaDetalles.AsNoTracking()
+            .Where(detalle => detalle.Aprobado == true
+                && detalle.PresupuestoItemId != null
+                && detalle.ConstruccionId == presupuesto.ConstruccionId
+                && !idsActuales.Contains(detalle.PresupuestoItemId.Value)
+                && !origenes.Contains(detalle.PresupuestoItemId.Value))
+            .Select(detalle => new
+            {
+                detalle.PresupuestoItemId,
+                detalle.Cantidad,
+                detalle.Subtotal,
+                detalle.Precio,
+                detalle.Acta.FechaFinal,
+                Codigo = detalle.PresupuestoItem!.Codigo,
+                Descripcion = detalle.PresupuestoItem.Descripcion,
+                Unidad = detalle.PresupuestoItem.Unidad
+            })
+            .ToListAsync(cancellationToken);
+        var retirados = lineasRetiradas
+            .GroupBy(linea => linea.PresupuestoItemId!.Value)
+            .Select(grupo =>
+            {
+                var cantidad = grupo.Sum(linea => linea.Cantidad);
+                var valor = grupo.Sum(linea => linea.Subtotal);
+                var primero = grupo.First();
+                return new SeguimientoFilaDto(
+                    grupo.Key,
+                    null,
+                    "Ejecutado de ítems retirados",
+                    primero.Codigo,
+                    primero.Descripcion,
+                    primero.Unidad,
+                    0,
+                    cantidad,
+                    0,
+                    0,
+                    valor,
+                    0,
+                    -valor,
+                    0,
+                    cantidad == 0 ? 0 : valor / cantidad,
+                    valor);
+            })
+            .ToList();
+
         var noPresupuestados = sueltos.Select(linea => new SeguimientoFilaDto(
             null,
             null,
@@ -101,7 +148,9 @@ public sealed partial class PresupuestoServicio
             linea.Subtotal)).ToList();
 
         var meses = ejecutado
-            .GroupBy(linea => (linea.FechaFinal.Year, linea.FechaFinal.Month))
+            .Select(linea => (linea.FechaFinal.Year, linea.FechaFinal.Month, linea.Subtotal))
+            .Concat(lineasRetiradas.Select(linea => (linea.FechaFinal.Year, linea.FechaFinal.Month, linea.Subtotal)))
+            .GroupBy(linea => (linea.Year, linea.Month))
             .OrderBy(grupo => grupo.Key.Year)
             .ThenBy(grupo => grupo.Key.Month)
             .ToList();
@@ -118,13 +167,14 @@ public sealed partial class PresupuestoServicio
             presupuesto.Id,
             presupuesto.Construccion?.Descripcion ?? "",
             CostoDe(presupuesto),
-            filas.Sum(fila => fila.ValorEjecutado),
+            filas.Sum(fila => fila.ValorEjecutado) + retirados.Sum(fila => fila.ValorEjecutado),
             filas.Sum(fila => fila.ProyeccionCierre),
             noPresupuestados.Sum(fila => fila.ValorEjecutado),
             capitulos,
             filas,
             noPresupuestados,
-            puntos));
+            puntos,
+            retirados));
     }
 
 

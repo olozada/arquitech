@@ -307,6 +307,8 @@ public class PresupuestoItem
 
     public int? CantidadOrigenItemId { get; set; }
 
+    public int? ItemOrigenId { get; set; }
+
     public decimal CantidadOrigenFactor { get; set; } = 1;
 
     public decimal ValorMaterialUnitario { get; set; }
@@ -318,6 +320,8 @@ public class PresupuestoItem
     public int Orden { get; set; }
 
     public PresupuestoCapitulo Capitulo { get; set; } = null!;
+
+    public PresupuestoItem? ItemOrigen { get; set; }
 
     public UnidadMedida? UnidadMedida { get; set; }
 

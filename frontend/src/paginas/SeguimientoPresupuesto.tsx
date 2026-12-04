@@ -66,6 +66,12 @@ export function SeguimientoPresupuesto() {
         </Form.Select>
       </Form.Group>
       <Tabla filas={items} />
+      {datos.retirados.length > 0 && (
+        <>
+          <h2 className="h5 mt-4">Ejecutado de ítems retirados</h2>
+          <Tabla filas={datos.retirados} />
+        </>
+      )}
       {datos.noPresupuestados.length > 0 && (
         <>
           <h2 className="h5 mt-4">Ejecutado no presupuestado</h2>

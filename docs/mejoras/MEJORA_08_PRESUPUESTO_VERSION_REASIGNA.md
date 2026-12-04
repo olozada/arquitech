@@ -63,7 +63,7 @@ Incluye las líneas de ítems retirados, con su valor, para que el total ejecuta
 
 ## Criterios de aceptación
 
-- [ ] Aprobar una versión no hace desaparecer lo ejecutado del seguimiento.
-- [ ] Las líneas existentes se pueden editar después de aprobar la v2.
-- [ ] Queda auditoría de la reasignación.
-- [ ] `verificar` en verde.
+- [x] Aprobar una versión no hace desaparecer lo ejecutado del seguimiento.
+- [x] Las líneas existentes se pueden editar después de aprobar la v2.
+- [x] Queda auditoría de la reasignación.
+- [x] `verificar` en verde.

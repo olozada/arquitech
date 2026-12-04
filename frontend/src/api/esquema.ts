@@ -8519,6 +8519,7 @@ export interface components {
             items: components["schemas"]["SeguimientoFilaDto"][];
             noPresupuestados: components["schemas"]["SeguimientoFilaDto"][];
             acumuladoMensual: components["schemas"]["PuntoEjecucionDto"][];
+            retirados: components["schemas"]["SeguimientoFilaDto"][];
         };
         SeguimientoFilaDto: {
             /** Format: int32 */
