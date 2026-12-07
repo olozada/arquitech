@@ -38,6 +38,8 @@ export type Alerta = {
   construccionId: number | null
   construccion: string | null
   impacto: number | null
+  ordenCompraId?: number | null
+  facturaId?: number | null
 }
 
 export type CalidadDatos = {
@@ -89,15 +91,23 @@ export function useDashboard(filtro: FiltroDashboard) {
   })
 }
 
-export function useAlertas(filtro: FiltroDashboard, tipo: string, severidad: string, pagina: number) {
+export function claveAlertas(filtro: FiltroDashboard, tipo: string, severidad: string, pagina: number) {
+  return ['dashboard-alertas', filtro, tipo, severidad, pagina] as const
+}
+
+export async function pedirAlertas(filtro: FiltroDashboard, tipo: string, severidad: string, pagina: number) {
+  return (
+    await cliente.get<PaginaAlertas>('/api/dashboard/alertas', {
+      params: { ...parametrosDe(filtro), tipo: tipo || undefined, severidad: severidad || undefined, pagina },
+    })
+  ).data
+}
+
+export function useAlertas(filtro: FiltroDashboard, tipo: string, severidad: string, pagina: number, activo = true) {
   return useQuery({
-    queryKey: ['dashboard-alertas', filtro, tipo, severidad, pagina],
-    queryFn: async () =>
-      (
-        await cliente.get<PaginaAlertas>('/api/dashboard/alertas', {
-          params: { ...parametrosDe(filtro), tipo: tipo || undefined, severidad: severidad || undefined, pagina },
-        })
-      ).data,
+    queryKey: claveAlertas(filtro, tipo, severidad, pagina),
+    queryFn: () => pedirAlertas(filtro, tipo, severidad, pagina),
+    enabled: activo,
   })
 }
 

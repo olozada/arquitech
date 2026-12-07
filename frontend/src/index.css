@@ -1106,6 +1106,17 @@ table.catalogo-tabla.reporte-items.reporte-ancho {
   vertical-align: top;
 }
 
+.alerta-conteo-compras {
+  margin-left: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.tabla-alertas .alerta-etiqueta {
+  font-weight: 400;
+  white-space: normal;
+}
+
 .tabla-alertas .alerta-tipo,
 .tabla-alertas .alerta-severidad,
 .tabla-alertas .alerta-impacto,

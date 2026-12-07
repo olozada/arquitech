@@ -43,7 +43,7 @@ A13 sobre rechazadas excluye `SoporteRechazo` distinto de `Pendiente` (p. ej. `N
 - `AlertaDto` incluye `OrdenCompraId` y/o `FacturaId` opcionales para enlaces.
 - Una consulta principal por tipo de alerta (sin N+1 por entidad).
 - **Permisos:** solo administrador (`Politicas.Tablero`); prueba en `PoliticasAutorizacionTests`.
-- Frontend `src/dashboard`: grupo «Compras» (pendiente de esta mejora en UI).
+- Frontend `src/dashboard`: grupo «Compras» (A11–A15), con conteo en el encabezado y enlace a la OC o a la factura (`#soporte-rechazo` si A13 es un rechazo sin soporte).
 
 ## Pruebas
 
@@ -60,4 +60,4 @@ A13 sobre rechazadas excluye `SoporteRechazo` distinto de `Pendiente` (p. ej. `N
 - [x] A11–A15 aparecen en el tablero con impacto y referencia (`OrdenCompraId` / `FacturaId`) — `DashboardServicioTests.Compras_*`.
 - [x] Los días son configurables y validados — `OpcionesDashboard` + prueba de validación.
 - [x] `verificar` en verde (backend).
-- [ ] A11–A15 visibles en el panel web con enlace (frontend, fuera de alcance backend).
+- [x] A11–A15 visibles en el panel web con enlace (grupo Compras, etiquetas y enlace a la OC o a la factura; A13 rechazada abre `#soporte-rechazo`). `alertasCompras.test.ts`.

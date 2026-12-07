@@ -99,5 +99,5 @@ Detalle de factura rechazada: bloque "Soporte del rechazo" con el estado (Pendie
 - [x] Ninguna factura rechazada queda sin estado de soporte (backend: `Rechazar_marca_soporte_pendiente`, migración con `SoporteRechazo = Pendiente` en rechazadas existentes).
 - [x] Los saldos de OC reflejan las notas crédito (`Nota_total_cierra_soporte_y_libera_saldo_de_oc`, `Saldos_de_oc_descuentan_nota_parcial`).
 - [x] La web muestra el soporte del rechazo, registra la nota crédito y el reemplazo, filtra las rechazadas sin soporte y, si la nota parcial deja la factura con diferencias, muestra los controles de aprobación. `notaCredito.test.ts`.
-- [x] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte (`DashboardServicioTests.Compras_A13_no_lista_rechazada_con_soporte_cerrado`; UI del tablero pendiente).
+- [x] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte (`DashboardServicioTests.Compras_A13_no_lista_rechazada_con_soporte_cerrado`; en el tablero el enlace abre `#soporte-rechazo`).
 - [x] `verificar -Backend` en verde (build, pruebas, migraciones).

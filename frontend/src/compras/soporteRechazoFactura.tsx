@@ -72,6 +72,10 @@ export function BloqueSoporteRechazo({
     soporteRechazo: factura.soporteRechazo,
     administrador,
   })
+  useEffect(() => {
+    if (typeof document === 'undefined' || window.location.hash !== '#soporte-rechazo') return
+    document.getElementById('soporte-rechazo')?.scrollIntoView({ block: 'start' })
+  }, [factura])
   const [vista, setVista] = useState(vistaInicial)
   const [numero, setNumero] = useState('')
   const [fechaNota, setFechaNota] = useState(hoyIso())
