@@ -170,7 +170,8 @@ public sealed record FacturaDto(
     string? MotivoNoPuedeAprobar = null,
     string? SoporteRechazo = null,
     IReadOnlyList<NotaCreditoResumenDto>? NotasCredito = null,
-    FacturaReemplazoDto? ReemplazadaPor = null);
+    FacturaReemplazoDto? ReemplazadaPor = null,
+    bool NotaCreditoTotalSobreAprobada = false);
 
 public sealed record ItemFacturaInformeDto(
     int? FacturaId,

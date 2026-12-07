@@ -7923,6 +7923,7 @@ export interface components {
             soporteRechazo?: string | null;
             notasCredito?: components["schemas"]["NotaCreditoResumenDto"][] | null;
             reemplazadaPor: components["schemas"]["FacturaReemplazoDto"];
+            notaCreditoTotalSobreAprobada: boolean;
         };
         FacturaReemplazoDto: {
             /** Format: int32 */

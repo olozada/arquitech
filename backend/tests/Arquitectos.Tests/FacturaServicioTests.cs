@@ -326,6 +326,29 @@ public sealed class FacturaServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Aprobar_QuienRegistroLaFactura_TrasNotaDeOtro_Rechaza()
+    {
+        await OtroAdministradorAsync("segundo");
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: true, diferenciaPrecio: 10, numero: "F-NOTA-OTRO");
+        var detalle = await _context.FacturaDetalles.FirstAsync(item => item.FacturaId == creada);
+        var quienNota = await OtroAdministradorAsync("autor-nota");
+        var notas = new NotaCreditoServicio(_context, _servicio);
+        await notas.RegistrarAsync(creada, new RegistrarNotaCreditoSolicitud
+        {
+            Numero = "NC-APR",
+            Fecha = new DateOnly(2026, 12, 6),
+            Subtotal = 50,
+            Iva = 0,
+            Total = 50,
+            Detalles = [new LineaNotaCreditoSolicitud { FacturaDetalleId = detalle.Id, Cantidad = 1, Valor = 50 }]
+        }, quienNota, CancellationToken.None);
+
+        var resultado = await _servicio.AprobarAsync(creada, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoFactura.Invalido, resultado.Estado);
+        Assert.Equal(DiferenciaAprobacionFactura.MensajeMismoResponsable, resultado.Mensaje);
+    }
+
+    [Fact]
     public async Task Rechazar_marca_soporte_pendiente()
     {
         var creada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-PEND");

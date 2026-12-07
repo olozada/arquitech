@@ -109,7 +109,8 @@ public static class SemillaInicial
                 PasswordHash = AdminPasswordHash,
                 TipoUsuarioId = TipoAdministradorId,
                 Activo = true,
-                DebeCambiarContrasena = true
+                DebeCambiarContrasena = true,
+                PuedeAprobarCompras = true
             });
 
         var opciones = OpcionesMenu();

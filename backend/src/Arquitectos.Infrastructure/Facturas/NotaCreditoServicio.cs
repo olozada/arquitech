@@ -142,7 +142,6 @@ public sealed class NotaCreditoServicio : INotaCreditoServicio
             }).ToList()
         };
         _context.NotasCredito.Add(nota);
-        factura.UsuarioRegistroId = usuarioId;
 
         if (esTotal)
         {

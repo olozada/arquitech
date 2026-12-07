@@ -107,11 +107,36 @@ public sealed class NotaCreditoServicioTests : IDisposable
     }
 
     [Fact]
-    public async Task Parcial_en_con_diferencias_respeta_segregacion_MEJORA_09()
+    public async Task Registrar_nota_no_cambia_quien_registro_la_factura()
+    {
+        var escenario = await EscenarioOcFacturadaRechazadaAsync();
+        var original = await _context.Facturas.Where(item => item.Id == escenario.FacturaId)
+            .Select(item => item.UsuarioRegistroId)
+            .SingleAsync();
+        var otro = await OtroAdministradorAsync("nota-registro");
+        var detalle = await _context.FacturaDetalles.SingleAsync(item => item.FacturaId == escenario.FacturaId);
+        await _notas.RegistrarAsync(escenario.FacturaId, new RegistrarNotaCreditoSolicitud
+        {
+            Numero = "NC-REG",
+            Fecha = new DateOnly(2026, 12, 5),
+            Subtotal = 100,
+            Iva = 0,
+            Total = 100,
+            Detalles = [new LineaNotaCreditoSolicitud { FacturaDetalleId = detalle.Id, Cantidad = 1, Valor = 100 }]
+        }, otro, CancellationToken.None);
+
+        Assert.Equal(original, await _context.Facturas.Where(item => item.Id == escenario.FacturaId)
+            .Select(item => item.UsuarioRegistroId)
+            .SingleAsync());
+    }
+
+    [Fact]
+    public async Task Aprobar_QuienRegistroLaNota_Rechaza()
     {
         await OtroAdministradorAsync("segundo");
         var escenario = await EscenarioOcFacturadaRechazadaAsync(cantidad: 10, precio: 600_000, precioOc: 100);
         var detalle = await _context.FacturaDetalles.SingleAsync(item => item.FacturaId == escenario.FacturaId);
+        var quienNota = await OtroAdministradorAsync("quien-nota");
         await _notas.RegistrarAsync(escenario.FacturaId, new RegistrarNotaCreditoSolicitud
         {
             Numero = "NC-SEG",
@@ -120,12 +145,38 @@ public sealed class NotaCreditoServicioTests : IDisposable
             Iva = 0,
             Total = 100_000,
             Detalles = [new LineaNotaCreditoSolicitud { FacturaDetalleId = detalle.Id, Cantidad = 1, Valor = 100_000 }]
-        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        }, quienNota, CancellationToken.None);
 
         var rechazo = await _facturas.AprobarAsync(
-            escenario.FacturaId, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+            escenario.FacturaId, "Se acepta la diferencia", quienNota, CancellationToken.None);
         Assert.Equal(EstadoFactura.Invalido, rechazo.Estado);
         Assert.Equal(DiferenciaAprobacionFactura.MensajeMismoResponsable, rechazo.Mensaje);
+    }
+
+    [Fact]
+    public async Task Nota_total_sobre_aprobada_marca_anulada()
+    {
+        await OtroAdministradorAsync("segundo");
+        var escenario = await EscenarioOcFacturadaRechazadaAsync(cantidad: 10, precio: 100, precioOc: 100);
+        var aprobador = await OtroAdministradorAsync("aprobador");
+        var entidad = await _context.Facturas.SingleAsync(item => item.Id == escenario.FacturaId);
+        entidad.Estado = EstadoConciliacionFactura.ConDiferencias;
+        await _context.SaveChangesAsync();
+        await _facturas.AprobarAsync(escenario.FacturaId, "Se acepta la diferencia", aprobador, CancellationToken.None);
+        var detalle = await _context.FacturaDetalles.SingleAsync(item => item.FacturaId == escenario.FacturaId);
+        await _notas.RegistrarAsync(escenario.FacturaId, new RegistrarNotaCreditoSolicitud
+        {
+            Numero = "NC-TOT-APR",
+            Fecha = new DateOnly(2026, 12, 6),
+            Subtotal = 1000,
+            Iva = 0,
+            Total = 1000,
+            Detalles = [new LineaNotaCreditoSolicitud { FacturaDetalleId = detalle.Id, Cantidad = 10, Valor = 1000 }]
+        }, aprobador, CancellationToken.None);
+
+        var vista = await _facturas.ObtenerAsync(escenario.FacturaId, CancellationToken.None, aprobador);
+        Assert.True(vista.Valor!.NotaCreditoTotalSobreAprobada);
+        Assert.Equal(EstadoConciliacionFactura.Aprobada.ToString(), vista.Valor.Estado);
     }
 
     [Fact]
@@ -372,17 +423,25 @@ public sealed class NotaCreditoServicioTests : IDisposable
         return new DatosSemilla(proveedor.Id, obra.Id, insumo.Id);
     }
 
-    private async Task OtroAdministradorAsync(string usuario)
+    private async Task<int> OtroAdministradorAsync(string usuario)
     {
-        _context.Usuarios.Add(new Usuario
+        var existente = await _context.Usuarios.SingleOrDefaultAsync(item => item.NombreUsuario == usuario);
+        if (existente is not null)
+        {
+            return existente.Id;
+        }
+
+        var entidad = new Usuario
         {
             NombreUsuario = usuario,
             Nombre = usuario,
             PasswordHash = "hash",
             TipoUsuarioId = SemillaInicial.TipoAdministradorId,
             Activo = true
-        });
+        };
+        _context.Usuarios.Add(entidad);
         await _context.SaveChangesAsync();
+        return entidad.Id;
     }
 
     private sealed record DatosSemilla(int ProveedorId, int ObraId, int InsumoId);

@@ -198,6 +198,8 @@ public sealed class UsuarioServicioTests : IDisposable
             PerfilId = contratista.Id
         }, CancellationToken.None);
         var admin = await _context.Usuarios.SingleAsync(item => item.Id == SemillaInicial.UsuarioAdminId);
+        admin.PuedeAprobarCompras = false;
+        await _context.SaveChangesAsync();
         var solicitud = new ActualizarUsuarioSolicitud
         {
             Usuario = admin.NombreUsuario,

@@ -610,6 +610,7 @@ public sealed class FacturaServicio : IFacturaServicio
         FacturaReemplazoDto? reemplazo = factura.ReemplazadaPorFacturaId is int nuevaId
             ? new FacturaReemplazoDto(nuevaId, factura.ReemplazadaPorFactura?.Numero ?? "")
             : null;
+        var anuladaPorNota = await NotaCreditoTotalSobreAprobadaAsync(factura, cancellationToken);
 
         return new FacturaDto(
             factura.Id,
@@ -637,7 +638,32 @@ public sealed class FacturaServicio : IFacturaServicio
             decision.Motivo,
             factura.SoporteRechazo?.ToString(),
             notas,
-            reemplazo);
+            reemplazo,
+            anuladaPorNota);
+    }
+
+    private async Task<bool> NotaCreditoTotalSobreAprobadaAsync(Factura factura, CancellationToken cancellationToken)
+    {
+        if (factura.Estado is not (EstadoConciliacionFactura.Aprobada or EstadoConciliacionFactura.Conciliada))
+        {
+            return false;
+        }
+
+        if (factura.NotasCredito.Count == 0)
+        {
+            return false;
+        }
+
+        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var totalFactura = factura.Total > 0
+            ? factura.Total
+            : factura.Detalles.Sum(detalle =>
+                detalle.Subtotal > 0
+                    ? detalle.Subtotal
+                    : decimal.Round(detalle.Cantidad * detalle.Precio, 2, MidpointRounding.AwayFromZero))
+              + factura.Iva;
+        var totalNotas = factura.NotasCredito.Sum(nota => nota.Total);
+        return Math.Abs(totalNotas - totalFactura) <= redondeo;
     }
 
     private static FacturaDetalle CrearDetalle(LineaFacturaSolicitud linea, IReadOnlyDictionary<int, int?> unidades) =>
@@ -783,6 +809,7 @@ public sealed class FacturaServicio : IFacturaServicio
         _context.Facturas
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.OrdenCompraDetalle)
             .Include(item => item.OrdenesCompra).ThenInclude(item => item.OrdenCompra)
+            .Include(item => item.NotasCredito)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
 
     private async Task<DecisionAprobacion> DecidirAsync(Factura factura, int usuarioId, CancellationToken cancellationToken)
@@ -803,7 +830,8 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var emitio = factura.OrdenesCompra.Any(enlace => enlace.OrdenCompra.EmitidaPorId == usuarioId);
-        if (usuarioId == factura.UsuarioRegistroId || emitio)
+        var registroNota = factura.NotasCredito.Any(nota => nota.UsuarioRegistroId == usuarioId);
+        if (usuarioId == factura.UsuarioRegistroId || emitio || registroNota)
         {
             return new DecisionAprobacion(false, DiferenciaAprobacionFactura.MensajeMismoResponsable, false, diferencia, umbral);
         }

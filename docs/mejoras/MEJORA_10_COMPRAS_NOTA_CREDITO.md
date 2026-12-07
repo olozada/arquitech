@@ -89,8 +89,10 @@ Detalle de factura rechazada: bloque "Soporte del rechazo" con botones Registrar
 
 ## Decisiones (implementación backend)
 
-1. Registrar o aplicar una nota crédito solo un **administrador** (`SoloAdministrador`). Si una nota parcial deja la factura en `ConDiferencias`, la aprobación sigue las reglas de la Mejora 09 (umbral, segregación); quien registró la nota cuenta como quien registró la factura para segregación.
+1. Registrar o aplicar una nota crédito solo un **administrador** (`SoloAdministrador`). La nota **no** cambia `Factura.UsuarioRegistroId`. Si una nota parcial deja la factura en `ConDiferencias`, rigen las reglas de la Mejora 09 (umbral y segregación); además de quien registró la factura y quien emitió las OC, **no puede aprobar quien registró cualquier nota crédito** de esa factura (`NotaCredito.UsuarioRegistroId`).
 2. El contrato C4 (`vw_FacturasElectronicas`) **no** expone tipo de documento ni CUFE de referencia para notas crédito; en esta entrega solo existe la vía digitada (sin proponer notas en pendientes electrónicas).
+3. Una **nota parcial** sobre una factura **Aprobada** o **Conciliada** la vuelve a cruzar con valores netos y puede dejarla otra vez en `ConDiferencias`, con aprobación sujeta a la Mejora 09.
+4. Si una factura **Aprobada** o **Conciliada** acumula notas que igualan su total (tolerancia de redondeo), `FacturaDto.NotaCreditoTotalSobreAprobada` es verdadero para mostrar en web como anulada por nota crédito (sin cambiar el estado histórico a `Rechazada`).
 
 ## Criterios de aceptación
 
