@@ -48,7 +48,7 @@ public static class ReglasAlertasCompras
         DateOnly hoy,
         OpcionesDashboard opciones)
     {
-        var alertas = new List<AlertaDto>();
+        var pendientes = new List<LineaRecibidoSinFacturar>();
         foreach (var linea in lineas)
         {
             var dias = hoy.DayNumber - linea.FechaSoporte.DayNumber;
@@ -57,17 +57,28 @@ public static class ReglasAlertasCompras
                 continue;
             }
 
-            var impacto = linea.CantidadPendiente * linea.PrecioPactado;
+            pendientes.Add(linea);
+        }
+
+        var alertas = new List<AlertaDto>();
+        foreach (var grupo in pendientes.GroupBy(linea => linea.OrdenCompraId))
+        {
+            var lineasOc = grupo.ToList();
+            var referencia = lineasOc.First();
+            var fechaDesde = lineasOc.Min(linea => linea.FechaSoporte);
+            var dias = hoy.DayNumber - fechaDesde.DayNumber;
+            var impacto = lineasOc.Sum(linea => linea.CantidadPendiente * linea.PrecioPactado);
+            var lineasTexto = lineasOc.Count == 1 ? "1 línea pendiente" : $"{lineasOc.Count} líneas pendientes";
             alertas.Add(new AlertaDto(
                 "A12",
                 "Media",
-                $"Recibido sin facturar: OC N° {linea.Numero}",
-                $"{linea.Insumo} en {linea.Construccion}: conforme pendiente de facturar desde {linea.FechaSoporte:yyyy-MM-dd} ({dias} días, ${Dinero(impacto)}).",
+                $"Recibido sin facturar: OC N° {referencia.Numero}",
+                $"{referencia.Construccion}: {lineasTexto} de facturar desde {FechaCorta(fechaDesde)} ({dias} días, ${Dinero(impacto)}).",
                 null,
-                linea.ConstruccionId,
-                linea.Construccion,
+                referencia.ConstruccionId,
+                referencia.Construccion,
                 impacto,
-                linea.OrdenCompraId));
+                referencia.OrdenCompraId));
         }
 
         return alertas;
@@ -126,7 +137,7 @@ public static class ReglasAlertasCompras
                 "A14",
                 "Media",
                 $"OC recibida parcial detenida: N° {oc.Numero}",
-                $"{oc.Construccion}: sin recepción nueva desde {oc.UltimaRecepcion:yyyy-MM-dd} ({dias} días, saldo ${Dinero(oc.SaldoValor)}).",
+                $"{oc.Construccion}: sin recepción nueva desde {FechaCorta(oc.UltimaRecepcion)} ({dias} días, saldo ${Dinero(oc.SaldoValor)}).",
                 null,
                 oc.ConstruccionId,
                 oc.Construccion,
@@ -173,4 +184,6 @@ public static class ReglasAlertasCompras
     }
 
     private static string Dinero(decimal valor) => valor.ToString("N0", CulturaCo);
+
+    private static string FechaCorta(DateOnly fecha) => fecha.ToString("dd/MM/yyyy", CulturaCo);
 }

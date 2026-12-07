@@ -19,7 +19,7 @@
 | A12 | Recibido conforme sin facturar con más de `DiasRecibidoSinFacturar` desde `Recepcion.FechaSoporte` | Media | Cantidad pendiente × precio pactado |
 | A13 | Factura `ConDiferencias` sin decidir hace más de `DiasFacturaSinDecidir` desde `FechaRegistro`, o `Rechazada` con `SoporteRechazo = Pendiente` desde `AprobadaEn` | Alta | Diferencia (`DiferenciaAprobacionFactura`) o total si está rechazada |
 | A14 | OC `RecibidaParcial` sin recepción nueva hace más de `DiasParcialDetenida` (última `FechaSoporte`) | Media | Saldo por recibir × precio pactado |
-| A15 | Línea de recepción con `CantidadRechazada > 0` sin recepción posterior en la misma línea de OC ni `OrdenCompra.ModificadaEn` posterior en `DiasReposicion` | Baja | Cantidad rechazada × precio pactado |
+| A15 | Línea de recepción con `CantidadRechazada > 0` sin recepción posterior (incluida de ajuste) en la misma línea de OC, tras más de `DiasReposicion` días | Baja | Cantidad rechazada × precio pactado |
 
 A13 sobre rechazadas excluye `SoporteRechazo` distinto de `Pendiente` (p. ej. `NotaCreditoTotal`, `Reemplazada`).
 
@@ -44,6 +44,12 @@ A13 sobre rechazadas excluye `SoporteRechazo` distinto de `Pendiente` (p. ej. `N
 - Una consulta principal por tipo de alerta (sin N+1 por entidad).
 - **Permisos:** solo administrador (`Politicas.Tablero`); prueba en `PoliticasAutorizacionTests`.
 - Frontend `src/dashboard`: grupo «Compras» (A11–A15), con conteo en el encabezado y enlace a la OC o a la factura (`#soporte-rechazo` si A13 es un rechazo sin soporte).
+
+## Diferencias
+
+- **A12:** una alerta por OC; el impacto es la suma de las líneas pendientes y el detalle indica cuántas líneas van sin facturar. La fecha del mensaje es la más antigua entre esas líneas, en `dd/MM/yyyy`.
+- **A14:** la fecha de la última recepción en el mensaje usa `dd/MM/yyyy`.
+- **A15:** solo cuenta como reposición una recepción posterior en la **misma** línea de OC; modificar la OC sin nueva recepción en esa línea no cierra la alerta.
 
 ## Pruebas
 

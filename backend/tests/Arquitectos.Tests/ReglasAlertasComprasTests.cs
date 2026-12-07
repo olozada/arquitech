@@ -64,6 +64,26 @@ public sealed class ReglasAlertasComprasTests
         Assert.Equal("A12", alerta.Tipo);
         Assert.Equal(30, alerta.OrdenCompraId);
         Assert.Equal(200m, alerta.Impacto);
+        Assert.Contains("15/05/2026", alerta.Detalle);
+        Assert.Contains("1 línea pendiente", alerta.Detalle);
+    }
+
+    [Fact]
+    public void A12_agrupa_varias_lineas_de_la_misma_oc()
+    {
+        var fecha = Hoy.AddDays(-40);
+        var lineas = new[]
+        {
+            new LineaRecibidoSinFacturar(30, 30, 1, "Obra", 1, "Cemento", 2m, 100m, fecha),
+            new LineaRecibidoSinFacturar(30, 30, 1, "Obra", 2, "Arena", 1m, 50m, fecha.AddDays(-5)),
+        };
+
+        var alerta = Assert.Single(ReglasAlertasCompras.RecibidoSinFacturar(lineas, Hoy, Opciones));
+
+        Assert.Equal(30, alerta.OrdenCompraId);
+        Assert.Equal(250m, alerta.Impacto);
+        Assert.Contains("2 líneas pendientes", alerta.Detalle);
+        Assert.Contains("01/05/2026", alerta.Detalle);
     }
 
     [Fact]
@@ -91,6 +111,7 @@ public sealed class ReglasAlertasComprasTests
 
         Assert.Equal("A14", alerta.Tipo);
         Assert.Equal(5, alerta.OrdenCompraId);
+        Assert.Contains("30/05/2026", alerta.Detalle);
     }
 
     [Fact]

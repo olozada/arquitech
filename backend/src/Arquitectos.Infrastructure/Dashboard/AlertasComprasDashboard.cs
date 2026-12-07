@@ -329,7 +329,6 @@ public sealed partial class DashboardServicio
                 Construccion = detalle.Recepcion.OrdenCompra.Construccion.Descripcion,
                 Insumo = detalle.Insumo.Descripcion,
                 PrecioPactado = detalle.OrdenCompraDetalle!.PrecioPactado,
-                ModificadaEn = detalle.Recepcion.OrdenCompra.ModificadaEn,
                 TieneRecepcionPosterior = detalle.Recepcion.OrdenCompra.Recepciones.Any(recepcion =>
                     recepcion.Detalles.Any(linea =>
                         linea.OrdenCompraDetalleId == detalle.OrdenCompraDetalleId
@@ -348,8 +347,7 @@ public sealed partial class DashboardServicio
             item.CantidadRechazada,
             item.PrecioPactado,
             item.FechaSoporte,
-            item.TieneRecepcionPosterior
-            || (item.ModificadaEn is { } modificado && modificado > item.FechaRegistro))).ToList();
+            item.TieneRecepcionPosterior)).ToList();
         return ReglasAlertasCompras.RechazoSinReposicion(entradas, hoy, _opciones);
     }
 }

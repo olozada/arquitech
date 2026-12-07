@@ -331,6 +331,74 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Compras_A12_agrupa_pendientes_por_oc()
+    {
+        var catalogos = await SembrarAsync();
+        var proveedor = new Proveedor { Nombre = "Prov" };
+        var cemento = new Insumo { Descripcion = "Cemento", Tipo = TipoInsumo.Material };
+        var arena = new Insumo { Descripcion = "Arena", Tipo = TipoInsumo.Material };
+        _context.AddRange(proveedor, cemento, arena);
+        await _context.SaveChangesAsync();
+        var hoy = new DateOnly(2026, 6, 15);
+        _servicio.InstanteUtc = DateTime.SpecifyKind(hoy.ToDateTime(new TimeOnly(12, 0)), DateTimeKind.Utc);
+        var recepcionAntigua = hoy.AddDays(-45);
+        await OrdenConRecepcionesSinFacturarAsync(
+            catalogos.ConstruccionId,
+            proveedor.Id,
+            SemillaInicial.UsuarioAdminId,
+            recepcionAntigua,
+            (cemento.Id, 2m, 100m),
+            (arena.Id, 1m, 80m));
+
+        var alertas = await _servicio.AlertasAsync(
+            new FiltroDashboard { Desde = hoy.AddMonths(-3), Hasta = hoy },
+            "A12",
+            null,
+            1,
+            CancellationToken.None);
+
+        var alerta = Assert.Single(alertas.Alertas);
+        Assert.Equal("A12", alerta.Tipo);
+        Assert.Contains("2 líneas pendientes", alerta.Detalle);
+        Assert.Equal(280m, alerta.Impacto);
+        Assert.NotNull(alerta.OrdenCompraId);
+    }
+
+    [Fact]
+    public async Task Compras_A15_no_cierra_por_modificada_en_sin_recepcion_posterior()
+    {
+        var catalogos = await SembrarAsync();
+        var proveedor = new Proveedor { Nombre = "Prov" };
+        var insumo = new Insumo { Descripcion = "Varilla", Tipo = TipoInsumo.Material };
+        _context.AddRange(proveedor, insumo);
+        await _context.SaveChangesAsync();
+        var hoy = new DateOnly(2026, 6, 15);
+        _servicio.InstanteUtc = DateTime.SpecifyKind(hoy.ToDateTime(new TimeOnly(12, 0)), DateTimeKind.Utc);
+        var rechazo = hoy.AddDays(-20);
+        var orden = await OrdenConRechazoSinReposicionAsync(
+            catalogos.ConstruccionId,
+            proveedor.Id,
+            SemillaInicial.UsuarioAdminId,
+            insumo.Id,
+            rechazo,
+            cantidadRechazada: 3m,
+            precio: 100m);
+        orden.ModificadaEn = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var alertas = await _servicio.AlertasAsync(
+            new FiltroDashboard { Desde = hoy.AddMonths(-2), Hasta = hoy },
+            "A15",
+            null,
+            1,
+            CancellationToken.None);
+
+        var alerta = Assert.Single(alertas.Alertas);
+        Assert.Equal(orden.Id, alerta.OrdenCompraId);
+        Assert.Equal(300m, alerta.Impacto);
+    }
+
+    [Fact]
     public async Task Compras_A13_no_lista_rechazada_con_soporte_cerrado()
     {
         var catalogos = await SembrarAsync();
@@ -483,6 +551,123 @@ public sealed class DashboardServicioTests : IDisposable
             ]
         });
         await _context.SaveChangesAsync();
+    }
+
+    private async Task OrdenConRecepcionesSinFacturarAsync(
+        int obraId,
+        int proveedorId,
+        int usuarioId,
+        DateOnly fechaSoporte,
+        params (int InsumoId, decimal Cantidad, decimal Precio)[] lineas)
+    {
+        var numero = await _context.OrdenesCompra.CountAsync() + 1;
+        var orden = new OrdenCompra
+        {
+            Numero = numero,
+            ProveedorId = proveedorId,
+            ConstruccionId = obraId,
+            Fecha = fechaSoporte,
+            Estado = EstadoOrdenCompra.Recibida,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles = lineas
+                .Select((linea, indice) => new OrdenCompraDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = linea.InsumoId,
+                    Cantidad = linea.Cantidad,
+                    PrecioPactado = linea.Precio,
+                    Descripcion = "Línea " + indice,
+                    Subtotal = linea.Cantidad * linea.Precio
+                })
+                .ToList(),
+            Recepciones =
+            [
+                new Recepcion
+                {
+                    TipoSoporte = TipoSoporteRecepcion.Remision,
+                    NumeroSoporte = "R-A12-" + numero,
+                    FechaSoporte = fechaSoporte,
+                    UsuarioId = usuarioId,
+                    FechaRegistro = DateTime.UtcNow,
+                    Detalles = lineas
+                        .Select(linea => new RecepcionDetalle
+                        {
+                            InsumoId = linea.InsumoId,
+                            CantidadConforme = linea.Cantidad
+                        })
+                        .ToList()
+                }
+            ]
+        };
+        _context.OrdenesCompra.Add(orden);
+        await _context.SaveChangesAsync();
+        var detalles = orden.Detalles.ToList();
+        var recepcionDetalles = orden.Recepciones.Single().Detalles.ToList();
+        for (var indice = 0; indice < detalles.Count; indice++)
+        {
+            recepcionDetalles[indice].OrdenCompraDetalleId = detalles[indice].Id;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task<OrdenCompra> OrdenConRechazoSinReposicionAsync(
+        int obraId,
+        int proveedorId,
+        int usuarioId,
+        int insumoId,
+        DateOnly fechaSoporte,
+        decimal cantidadRechazada,
+        decimal precio)
+    {
+        var numero = await _context.OrdenesCompra.CountAsync() + 1;
+        var orden = new OrdenCompra
+        {
+            Numero = numero,
+            ProveedorId = proveedorId,
+            ConstruccionId = obraId,
+            Fecha = fechaSoporte,
+            Estado = EstadoOrdenCompra.Recibida,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new OrdenCompraDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = insumoId,
+                    Cantidad = 10,
+                    PrecioPactado = precio,
+                    Descripcion = "Varilla",
+                    Subtotal = 10 * precio
+                }
+            ],
+            Recepciones =
+            [
+                new Recepcion
+                {
+                    TipoSoporte = TipoSoporteRecepcion.Remision,
+                    NumeroSoporte = "R-A15-" + numero,
+                    FechaSoporte = fechaSoporte,
+                    UsuarioId = usuarioId,
+                    FechaRegistro = DateTime.SpecifyKind(fechaSoporte.ToDateTime(new TimeOnly(10, 0)), DateTimeKind.Utc),
+                    Detalles =
+                    [
+                        new RecepcionDetalle
+                        {
+                            InsumoId = insumoId,
+                            CantidadConforme = 0,
+                            CantidadRechazada = cantidadRechazada
+                        }
+                    ]
+                }
+            ]
+        };
+        _context.OrdenesCompra.Add(orden);
+        await _context.SaveChangesAsync();
+        var detalle = orden.Detalles.Single();
+        orden.Recepciones.Single().Detalles.Single().OrdenCompraDetalleId = detalle.Id;
+        await _context.SaveChangesAsync();
+        return orden;
     }
 
     private async Task OrdenEmitidaAsync(int obraId, int proveedorId, int numero, DateOnly fechaEntrega, decimal subtotal)
