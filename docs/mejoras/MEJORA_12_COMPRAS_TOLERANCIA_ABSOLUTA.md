@@ -46,3 +46,4 @@ var limite = Math.Max(
 - [ ] La tolerancia absoluta es configurable y se guarda en cada factura cruzada.
 - [ ] Con valor 0 el comportamiento es idéntico al actual.
 - [ ] `verificar` en verde.
+- [x] La web muestra el parámetro con validación 0–100.000, la ayuda junto al porcentaje y el umbral, y en la factura el texto de tolerancia aplicada (solo % si `toleranciaAplicadaValor` es null). `toleranciaPrecio.test.ts`.

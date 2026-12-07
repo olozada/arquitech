@@ -44,6 +44,8 @@ export type Factura = {
   notasCredito?: { id: number; numero: string; fecha: string; total: number; origen?: string }[] | null
   reemplazadaPor?: { id: number; numero: string } | null
   notaCreditoTotalSobreAprobada?: boolean
+  toleranciaAplicada?: number | null
+  toleranciaAplicadaValor?: number | null
 }
 
 export type FacturaResumen = {

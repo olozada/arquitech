@@ -11,6 +11,12 @@ import { esAdministrador } from '../auth/perfiles'
 import type { ItemPresupuestoActa } from '../api/actas'
 import { errorItemPresupuesto, lineasConErrorEmision, obraTieneItems } from '../actas/itemPresupuesto'
 import { NombreParametro } from '../compras/controlesAprobacionFactura'
+import {
+  ayudaParametroCompras,
+  claveToleranciaValor,
+  ordenarParametrosCompras,
+  validarValorParametroCompras,
+} from '../compras/toleranciaPrecio'
 import { claveUmbral } from '../compras/aprobacionFactura'
 import { columnasRecepcion, exigeMotivoPrecio, textoCruce } from '../compras/reglas'
 
@@ -466,26 +472,40 @@ export function ParametrosCompras() {
   })
   const [valores, setValores] = useState<Record<string, string>>({})
   async function guardar(clave: string, rowVersion: string) {
+    const texto = valores[clave] ?? ''
+    const validacion = validarValorParametroCompras(clave, texto)
+    if (validacion) {
+      await Swal.fire({ icon: 'warning', title: 'Valor no válido', text: validacion })
+      return
+    }
+
     try {
-      await cliente.put(`/api/parametros/compras/${clave}`, { valor: Number(valores[clave]), rowVersion })
+      await cliente.put(`/api/parametros/compras/${clave}`, { valor: Number(texto), rowVersion })
       await lista.refetch()
     } catch (error) {
       await Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: mensajeError(error) })
     }
   }
+
+  const filas = ordenarParametrosCompras(lista.data ?? [])
   return (
     <section>
       <h1>Parámetros de compras</h1>
       <Table size="sm">
         <thead><tr><th>Clave</th><th>Descripción</th><th>Valor</th><th>Última modificación</th><th /></tr></thead>
         <tbody>
-          {(lista.data ?? []).map((fila) => (
+          {filas.map((fila) => {
+            const ayuda = ayudaParametroCompras(fila.clave)
+            return (
             <tr key={fila.clave}>
               <td><NombreParametro clave={fila.clave} /></td>
-              <td>{fila.descripcion}</td>
+              <td>
+                {fila.descripcion}
+                {ayuda ? <Form.Text muted>{ayuda}</Form.Text> : null}
+              </td>
               <td>
                 <Form.Control
-                  id={fila.clave === claveUmbral ? 'parametro-umbral' : undefined}
+                  id={fila.clave === claveUmbral ? 'parametro-umbral' : fila.clave === claveToleranciaValor ? 'parametro-tolerancia-valor' : undefined}
                   aria-label={fila.clave === claveUmbral ? 'Umbral de aprobación de diferencias ($)' : fila.clave}
                   value={valores[fila.clave] ?? String(fila.valor)}
                   onChange={(evento) => setValores((actual) => ({ ...actual, [fila.clave]: evento.target.value }))}
@@ -494,7 +514,8 @@ export function ParametrosCompras() {
               <td>{fila.modificadoPor ?? ''} {fila.modificadoEn ? fecha(fila.modificadoEn) : ''}</td>
               <td><Button type="button" size="sm" onClick={() => void guardar(fila.clave, fila.rowVersion)}>Guardar</Button></td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </Table>
     </section>

@@ -2,13 +2,13 @@ import { Button, Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import { dinero } from '../actas/formato'
 import {
   decisionAprobacion,
-  etiquetaParametro,
   etiquetaSinSegregacion,
   textoFiltroSinSegregacion,
   textoPuedeAprobarCompras,
   mostrarInterruptorAprobador,
   type FacturaAprobacion,
 } from './aprobacionFactura'
+import { etiquetaParametroCompras } from './toleranciaPrecio'
 
 export function PanelAprobacionFactura({
   factura,
@@ -101,5 +101,5 @@ export function InterruptorAprobador({
 }
 
 export function NombreParametro({ clave }: { clave: string }) {
-  return <span>{etiquetaParametro(clave)}</span>
+  return <span>{etiquetaParametroCompras(clave)}</span>
 }

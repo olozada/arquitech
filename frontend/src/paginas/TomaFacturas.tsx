@@ -23,6 +23,7 @@ import {
 } from '../compras/notaCredito'
 import { BloqueSoporteRechazo } from '../compras/soporteRechazoFactura'
 import { textoCruce } from '../compras/reglas'
+import { textoToleranciaAplicada } from '../compras/toleranciaPrecio'
 
 type LineaLocal = LineaFacturaSolicitud & { clave: string; construccion: string; insumo: string; unidad: string; resultadoCruce?: string | null }
 
@@ -96,6 +97,7 @@ export function TomaFacturas() {
     enabled: proveedorId > 0,
     queryFn: async () => (await cliente.get<PrecioProveedor[]>(`/api/proveedores/${proveedorId}/materiales`)).data,
   })
+  const toleranciaAplicada = editando && factura.data ? textoToleranciaAplicada(factura.data) : null
   const vistaSoporte = bloqueSoporte({
     estado: factura.data?.estado,
     soporteRechazo: factura.data?.soporteRechazo,
@@ -495,6 +497,7 @@ export function TomaFacturas() {
             alRechazar={() => void decidir('rechazar')}
           />
         )}
+        {toleranciaAplicada ? <p className="mb-1">{toleranciaAplicada}</p> : null}
         <p className="total-acta">
           Estado: {etiquetaEstadoFactura(editando ? factura.data?.estado ?? estadoFactura : estadoFactura, factura.data?.soporteRechazo, factura.data?.notaCreditoTotalSobreAprobada)} · Suma de líneas: {dinero(total, 2)} · Diferencia contra el subtotal:{' '}
           <span className={Math.abs(total - (Number(subtotalDocumento) || 0)) > (parametros.data?.find((item) => item.clave === 'ToleranciaRedondeo')?.valor ?? 100) ? 'text-danger' : undefined}>

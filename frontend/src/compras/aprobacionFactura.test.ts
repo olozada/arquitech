@@ -10,6 +10,7 @@ import {
   textoErrorAprobacion,
   textoFiltroSinSegregacion,
 } from './aprobacionFactura'
+import { claveToleranciaPct, etiquetaToleranciaPct, etiquetaToleranciaValor } from './toleranciaPrecio'
 
 describe('aprobación de facturas', () => {
   it('deshabilita Aprobar y muestra el motivo', () => {
@@ -87,7 +88,8 @@ describe('aprobación de facturas', () => {
 
   it('nombra el umbral junto a las tolerancias', () => {
     expect(renderToStaticMarkup(createElement(NombreParametro, { clave: claveUmbral }))).toContain(etiquetaUmbral)
-    expect(renderToStaticMarkup(createElement(NombreParametro, { clave: 'ToleranciaPrecioLinea' }))).toContain('ToleranciaPrecioLinea')
+    expect(renderToStaticMarkup(createElement(NombreParametro, { clave: claveToleranciaPct }))).toContain(etiquetaToleranciaPct)
+    expect(renderToStaticMarkup(createElement(NombreParametro, { clave: 'ToleranciaPrecioValor' }))).toContain(etiquetaToleranciaValor)
   })
 
   it('usa el mensaje del servidor cuando rechaza la aprobación', () => {
