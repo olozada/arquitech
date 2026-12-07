@@ -155,7 +155,7 @@ export function ListadoFacturas() {
                   <td>{factura.proveedor}</td>
                   <td>{factura.ordenCompra ?? ''}</td>
                   <td>{factura.estado ?? ''}</td>
-                  <td>{textoColumnaSoporte(factura.soporteRechazo, sinSoporte)}</td>
+                  <td>{textoColumnaSoporte(factura.soporteRechazo, sinSoporte, factura.notaCreditoTotalSobreAprobada === true)}</td>
                   <td>{factura.origen ?? ''}</td>
                   <td>{factura.observacion ?? ''}</td>
                   <td className="text-end text-nowrap">{dinero(factura.total)}</td>

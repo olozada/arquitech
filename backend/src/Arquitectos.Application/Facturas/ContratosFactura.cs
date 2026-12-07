@@ -56,7 +56,8 @@ public sealed record FacturaResumenDto(
     decimal Total,
     string Estado = "Aprobada",
     string Origen = "Manual",
-    string? SoporteRechazo = null);
+    string? SoporteRechazo = null,
+    bool NotaCreditoTotalSobreAprobada = false);
 
 public sealed record ConsultaFacturasDto(
     IReadOnlyList<FacturaResumenDto> Items,

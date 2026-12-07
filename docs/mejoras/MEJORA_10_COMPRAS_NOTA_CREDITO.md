@@ -77,7 +77,7 @@ public class NotaCreditoDetalle
 
 ## 4. Frontend
 
-Detalle de factura rechazada: bloque "Soporte del rechazo" con el estado (Pendiente, Nota crédito total, parcial o Reemplazada) y las acciones Registrar nota crédito / Marcar reemplazo. La nota pide número, fecha, CUFE opcional y, por línea, cantidad y valor sin superar lo facturado; los totales se calculan en el cliente. Al guardar se muestra el estado nuevo (Conciliada, Con diferencias o Rechazada · Nota crédito total). Si queda Con diferencias, siguen los controles de aprobación de la Mejora 09. El reemplazo elige otra factura del mismo proveedor y las mismas órdenes de compra. Los mensajes de conflicto (número, CUFE) y de nota que supera lo facturado se ven en el formulario. Listado: filtro "Rechazadas sin soporte" (`soporteRechazo = 1`) y columna de soporte.
+Detalle de factura rechazada: bloque "Soporte del rechazo" con el estado (Pendiente, Nota crédito total, parcial o Reemplazada) y las acciones Registrar nota crédito / Marcar reemplazo. La nota pide número, fecha, CUFE opcional y, por línea, cantidad y valor sin superar lo facturado; los totales se calculan en el cliente. Al guardar se muestra el estado nuevo (Conciliada, Con diferencias o Rechazada · Nota crédito total). Si queda Con diferencias, siguen los controles de aprobación de la Mejora 09. El reemplazo elige otra factura del mismo proveedor y las mismas órdenes de compra. Los mensajes de conflicto (número, CUFE) y de nota que supera lo facturado se ven en el formulario. Listado: filtro "Rechazadas sin soporte" (`soporteRechazo = 1`) y columna de soporte. Si `notaCreditoTotalSobreAprobada`, la columna dice «Anulada por nota crédito».
 
 ## 5. Migración
 

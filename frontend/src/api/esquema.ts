@@ -7944,6 +7944,7 @@ export interface components {
             estado: string;
             origen: string;
             soporteRechazo?: string | null;
+            notaCreditoTotalSobreAprobada: boolean;
         };
         FilaComparacionCargue: {
             codigo: string;

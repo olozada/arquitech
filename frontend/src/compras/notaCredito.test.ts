@@ -269,6 +269,8 @@ describe('filtro del listado', () => {
     expect(textoColumnaSoporte('NotaCreditoTotal', false)).toBe('Nota crédito total')
     expect(textoColumnaSoporte(null, true)).toBe('Pendiente')
     expect(textoColumnaSoporte(undefined, false)).toBe('')
+    expect(textoColumnaSoporte(null, false, true)).toBe('Anulada por nota crédito')
+    expect(textoColumnaSoporte('Pendiente', true, true)).toBe('Anulada por nota crédito')
     expect(renderToStaticMarkup(createElement(FiltroSinSoporte, { activo: true, alCambiar: () => undefined }))).toContain(
       'Rechazadas sin soporte',
     )

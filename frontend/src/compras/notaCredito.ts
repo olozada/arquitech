@@ -119,7 +119,15 @@ export function paramsSoportePendiente(activo: boolean) {
   return activo ? { soporteRechazo: valorFiltroSoportePendiente } : {}
 }
 
-export function textoColumnaSoporte(soporte: string | null | undefined, filtroPendiente: boolean) {
+export function textoColumnaSoporte(
+  soporte: string | null | undefined,
+  filtroPendiente: boolean,
+  anuladaPorNota = false,
+) {
+  if (anuladaPorNota) {
+    return 'Anulada por nota crédito'
+  }
+
   return etiquetaSoporte(soporte) || (filtroPendiente ? 'Pendiente' : '')
 }
 

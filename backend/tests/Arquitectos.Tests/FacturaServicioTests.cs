@@ -384,6 +384,55 @@ public sealed class FacturaServicioTests : IDisposable
         Assert.Equal(EstadoFactura.Ok, listado.Estado);
         var item = Assert.Single(listado.Valor!.Items);
         Assert.Equal(nameof(SoporteRechazo.Pendiente), item.SoporteRechazo);
+        Assert.False(item.NotaCreditoTotalSobreAprobada);
+    }
+
+    [Fact]
+    public async Task Consultar_Nota_Total_Sobre_Aprobada_Marca_Anulada()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-ANUL");
+        await _servicio.AprobarAsync(creada, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == creada);
+        var total = factura.Total > 0 ? factura.Total : 250m;
+        _context.NotasCredito.Add(new NotaCredito
+        {
+            FacturaId = factura.Id,
+            ProveedorId = factura.ProveedorId,
+            Numero = "NC-ANUL",
+            Fecha = new DateOnly(2026, 12, 6),
+            Origen = OrigenFactura.Manual,
+            Subtotal = total,
+            Iva = 0,
+            Total = total,
+            FechaRegistro = DateTime.UtcNow,
+            UsuarioRegistroId = SemillaInicial.UsuarioAdminId,
+        });
+        var parcialId = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-PARCIAL");
+        await _servicio.AprobarAsync(parcialId, "Se acepta la diferencia", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var parcial = await _context.Facturas.SingleAsync(item => item.Id == parcialId);
+        _context.NotasCredito.Add(new NotaCredito
+        {
+            FacturaId = parcial.Id,
+            ProveedorId = parcial.ProveedorId,
+            Numero = "NC-PARCIAL",
+            Fecha = new DateOnly(2026, 12, 6),
+            Origen = OrigenFactura.Manual,
+            Subtotal = 10,
+            Iva = 0,
+            Total = 10,
+            FechaRegistro = DateTime.UtcNow,
+            UsuarioRegistroId = SemillaInicial.UsuarioAdminId,
+        });
+        await _context.SaveChangesAsync();
+
+        var listado = await _servicio.ConsultarAsync(
+            null, null, null, null, "F-ANUL", null, 1, 20, CancellationToken.None);
+        var item = Assert.Single(listado.Valor!.Items);
+        Assert.True(item.NotaCreditoTotalSobreAprobada);
+
+        var sinCierre = await _servicio.ConsultarAsync(
+            null, null, null, null, "F-PARCIAL", null, 1, 20, CancellationToken.None);
+        Assert.False(Assert.Single(sinCierre.Valor!.Items).NotaCreditoTotalSobreAprobada);
     }
 
     public void Dispose()

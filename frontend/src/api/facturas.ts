@@ -58,6 +58,7 @@ export type FacturaResumen = {
   origen?: string
   soporteRechazo?: string | null
   ordenesCompraIds?: number[] | null
+  notaCreditoTotalSobreAprobada?: boolean
 }
 
 export type ConsultaFacturas = {

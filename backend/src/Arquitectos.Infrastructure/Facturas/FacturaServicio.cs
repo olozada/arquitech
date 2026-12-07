@@ -50,6 +50,7 @@ public sealed class FacturaServicio : IFacturaServicio
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
             .SumAsync(detalle => (decimal?)detalle.Subtotal, cancellationToken) ?? 0;
+        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
         var filas = await consulta
             .OrderByDescending(factura => factura.Fecha)
             .ThenByDescending(factura => factura.Id)
@@ -65,8 +66,13 @@ public sealed class FacturaServicio : IFacturaServicio
                 factura.Observacion,
                 Total = factura.Detalles.Sum(detalle => detalle.Subtotal),
                 Estado = factura.Estado.ToString(),
+                EstadoValor = factura.Estado,
                 Origen = factura.Origen.ToString(),
                 factura.SoporteRechazo,
+                TotalDocumento = factura.Total,
+                TotalConIva = factura.Detalles.Sum(detalle => detalle.Subtotal) + factura.Iva,
+                TieneNotas = factura.NotasCredito.Any(),
+                TotalNotas = factura.NotasCredito.Sum(nota => (decimal?)nota.Total) ?? 0m,
             })
             .ToListAsync(cancellationToken);
         var items = filas
@@ -80,7 +86,14 @@ public sealed class FacturaServicio : IFacturaServicio
                 factura.Total,
                 factura.Estado,
                 factura.Origen,
-                factura.SoporteRechazo?.ToString()))
+                factura.SoporteRechazo?.ToString(),
+                EsNotaTotalSobreAprobada(
+                    factura.EstadoValor,
+                    factura.TieneNotas,
+                    factura.TotalDocumento,
+                    factura.TotalConIva,
+                    factura.TotalNotas,
+                    redondeo)))
             .ToList();
 
         return ResultadoFactura<ConsultaFacturasDto>.Ok(
@@ -671,14 +684,34 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
-        var totalFactura = factura.Total > 0
-            ? factura.Total
-            : factura.Detalles.Sum(detalle =>
-                detalle.Subtotal > 0
-                    ? detalle.Subtotal
-                    : decimal.Round(detalle.Cantidad * detalle.Precio, 2, MidpointRounding.AwayFromZero))
-              + factura.Iva;
-        var totalNotas = factura.NotasCredito.Sum(nota => nota.Total);
+        var totalLineas = factura.Detalles.Sum(detalle =>
+            detalle.Subtotal > 0
+                ? detalle.Subtotal
+                : decimal.Round(detalle.Cantidad * detalle.Precio, 2, MidpointRounding.AwayFromZero))
+            + factura.Iva;
+        return EsNotaTotalSobreAprobada(
+            factura.Estado,
+            factura.NotasCredito.Count > 0,
+            factura.Total,
+            totalLineas,
+            factura.NotasCredito.Sum(nota => nota.Total),
+            redondeo);
+    }
+
+    private static bool EsNotaTotalSobreAprobada(
+        EstadoConciliacionFactura estado,
+        bool tieneNotas,
+        decimal totalDocumento,
+        decimal totalLineasConIva,
+        decimal totalNotas,
+        decimal redondeo)
+    {
+        if (estado is not (EstadoConciliacionFactura.Aprobada or EstadoConciliacionFactura.Conciliada) || !tieneNotas)
+        {
+            return false;
+        }
+
+        var totalFactura = totalDocumento > 0 ? totalDocumento : totalLineasConIva;
         return Math.Abs(totalNotas - totalFactura) <= redondeo;
     }
 
