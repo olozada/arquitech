@@ -28,6 +28,8 @@ public class Factura
 
     public decimal? ToleranciaAplicada { get; set; }
 
+    public decimal? ToleranciaAplicadaValor { get; set; }
+
     public string? JustificacionAprobacion { get; set; }
 
     public int? AprobadaPorId { get; set; }

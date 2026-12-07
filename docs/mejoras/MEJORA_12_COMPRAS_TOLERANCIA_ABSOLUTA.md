@@ -7,17 +7,13 @@
 | --- | --- | --- |
 | Baja | La línea solo tolera un porcentaje (`toleranciaPrecioPct`, hoy 0). La tolerancia de redondeo existe pero solo para los **totales** del documento | `Application/Compras/CruceFactura.cs`, `Infrastructure/Compras/ParametroComprasServicio.cs`, `FacturaServicio.cs` (llamada al cruce), pantalla de parámetros |
 
-## Hoy
+## Decisiones de implementación
 
-```csharp
-// CruceFactura
-var limite = Math.Abs(loc.PrecioPactado) * toleranciaPrecioPct / 100m;
-// ParametroComprasServicio.ToleranciasAsync → (Precio, Redondeo); Redondeo se usa solo en TotalCuadra
-```
+1. **Valor inicial** de `ToleranciaPrecioValor` = `0` (comportamiento idéntico al actual hasta que el administrador lo cambie).
+2. El **límite por línea** es el mayor entre porcentaje y valor absoluto: `max(|PrecioPactado| × pct/100, ToleranciaPrecioValor)`.
+3. Las **facturas ya cruzadas** no cambian hasta que se vuelvan a cruzar (`ToleranciaAplicada` y `ToleranciaAplicadaValor` se fijan en cada ejecución de cruce).
 
-## Debe ser
-
-Nuevo parámetro `ToleranciaPrecioValor` (pesos por unidad, inicial `0`, rango 0–100.000). El límite por línea es el **mayor** de los dos:
+## Comportamiento
 
 ```csharp
 var limite = Math.Max(
@@ -26,24 +22,30 @@ var limite = Math.Max(
 ```
 
 - `ToleranciasAsync` devuelve `(Precio, PrecioValor, Redondeo)`.
-- La factura guarda la tolerancia usada: hoy `ToleranciaAplicada` es un decimal; agregar `ToleranciaAplicadaValor` para que el cruce sea reproducible.
-- Pantalla de parámetros: campo nuevo con ayuda "Diferencia de precio por unidad que se acepta sin revisión, además del porcentaje".
-- Antes de fijar el valor en producción: correr en QA el cruce de las facturas electrónicas existentes con valores 0, 1, 10 y 100 y anotar cuántas cambian de estado (tabla en `docs/GUIA_QA_COMPRAS.md`).
+- `Factura.ToleranciaAplicada` (porcentaje) y `Factura.ToleranciaAplicadaValor` (pesos/unidad).
+- Pantalla de parámetros: ayuda «Diferencia de precio por unidad que se acepta sin revisión, además del porcentaje».
+- QA: `docs/GUIA_QA_COMPRAS.md` (sección «Tolerancia absoluta»).
 
 ## Migración
 
-`ToleranciaPrecioValor`: fila de parámetro en la semilla y columna `Facturas.ToleranciaAplicadaValor decimal(18,2) NULL`.
+`ToleranciaPrecioValor`: fila de parámetro y columna `Facturas.ToleranciaAplicadaValor decimal(18,2) NULL` (migración `ToleranciaPrecioValor`).
 
-## Pruebas (`CruceFacturaTests`)
+## Pruebas
 
-- Diferencia de $0,40 con 0 % y $1 → `Ok`.
-- Diferencia de $5 con 0 % y $1 → `DiferenciaPrecio`.
-- 1 % sobre $1.000 y valor $5 → límite $10.
-- Facturas ya cruzadas no cambian hasta que se vuelvan a cruzar.
+| Caso | Prueba |
+| --- | --- |
+| $0,40 con 0 % y $1 → Ok | `CruceFacturaTests.Diferencia_de_cuarenta_centavos_con_un_peso_tolerado_QuedaOk` |
+| $5 con 0 % y $1 → DiferenciaPrecio | `CruceFacturaTests.Diferencia_de_cinco_pesos_con_tolerancia_de_uno_MarcaDiferenciaPrecio` |
+| 1 % / $1.000 y $5 → límite $10 | `CruceFacturaTests.UnPorCiento_sobre_mil_supera_tolerancia_absoluta_de_cinco` |
+| 0 % y 0 valor | `CruceFacturaTests.Cero_por_ciento_y_cero_valor_se_comporta_como_antes` |
+| Persistencia en cruce | `FacturaServicioTests.CruzarAsync_guarda_tolerancia_aplicada_y_valor` |
+| Re-cruce nota parcial | `NotaCreditoServicioTests.Nota_parcial_re_cruce_guarda_tolerancia_valor_vigente` |
+| Parámetro inválido | `ParametroComprasServicioTests.ToleranciaPrecioValor_rechaza_valores_fuera_de_rango` |
+| Sin re-cruce automático | `ParametroComprasServicioTests.Una_factura_conciliada_no_cambia_al_mover_la_tolerancia` |
 
 ## Criterios de aceptación
 
-- [ ] La tolerancia absoluta es configurable y se guarda en cada factura cruzada.
-- [ ] Con valor 0 el comportamiento es idéntico al actual.
-- [ ] `verificar` en verde.
+- [x] La tolerancia absoluta es configurable y se guarda en cada factura cruzada (backend).
+- [x] Con valor 0 el comportamiento es idéntico al actual (backend).
+- [x] `verificar` en verde (backend).
 - [x] La web muestra el parámetro con validación 0–100.000, la ayuda junto al porcentaje y el umbral, y en la factura el texto de tolerancia aplicada (solo % si `toleranciaAplicadaValor` es null). `toleranciaPrecio.test.ts`.

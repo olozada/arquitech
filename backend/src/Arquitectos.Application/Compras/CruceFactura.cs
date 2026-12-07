@@ -37,6 +37,7 @@ public static class CruceFactura
         decimal ivaDocumento,
         decimal totalDocumento,
         decimal toleranciaPrecioPct,
+        decimal toleranciaPrecioValor,
         decimal toleranciaRedondeo)
     {
         var disponible = oc.ToDictionary(
@@ -58,7 +59,9 @@ public static class CruceFactura
             }
 
             var diferenciaPrecio = lineaFactura.Precio - lineaOc.PrecioPactado;
-            var limite = Math.Abs(lineaOc.PrecioPactado) * toleranciaPrecioPct / 100m;
+            var limite = Math.Max(
+                Math.Abs(lineaOc.PrecioPactado) * toleranciaPrecioPct / 100m,
+                toleranciaPrecioValor);
             var resto = disponible[lineaOc.OrdenCompraDetalleId];
             var diferenciaCantidad = lineaFactura.Cantidad - resto;
             disponible[lineaOc.OrdenCompraDetalleId] = resto - lineaFactura.Cantidad;

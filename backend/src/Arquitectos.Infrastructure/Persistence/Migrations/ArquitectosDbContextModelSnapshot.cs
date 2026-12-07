@@ -825,6 +825,10 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal?>("ToleranciaAplicadaValor")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -2141,6 +2145,13 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         {
                             Clave = "ToleranciaPrecioLinea",
                             Descripcion = "Porcentaje de diferencia permitido entre el precio facturado y el pactado, por línea",
+                            RowVersion = new byte[0],
+                            Valor = 0m
+                        },
+                        new
+                        {
+                            Clave = "ToleranciaPrecioValor",
+                            Descripcion = "Diferencia de precio por unidad que se acepta sin revisión, además del porcentaje",
                             RowVersion = new byte[0],
                             Valor = 0m
                         },

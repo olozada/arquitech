@@ -2,8 +2,10 @@ using System.Text.Json;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Facturas;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Facturas;
 using Arquitectos.Infrastructure.Persistence;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
@@ -26,6 +28,92 @@ public sealed class FacturaServicioTests : IDisposable
         _context = new ArquitectosDbContext(opciones);
         _context.Database.EnsureCreated();
         _servicio = new FacturaServicio(_context);
+    }
+
+    [Fact]
+    public async Task CruzarAsync_guarda_tolerancia_aplicada_y_valor()
+    {
+        var catalogos = await SembrarAsync("CRU");
+        var ordenes = new OrdenCompraServicio(_context);
+        var orden = await ordenes.CrearAsync(new OrdenCompraSolicitud
+        {
+            ProveedorId = catalogos.ProveedorId,
+            ConstruccionId = catalogos.ConstruccionId,
+            Fecha = new DateOnly(2026, 12, 1),
+            Detalles =
+            [
+                new LineaOrdenCompraSolicitud
+                {
+                    ConstruccionId = catalogos.ConstruccionId,
+                    InsumoId = catalogos.CementoId,
+                    Cantidad = 1,
+                    PrecioPactado = 1000,
+                    MotivoPrecio = "Precio pactado en obra",
+                    Descripcion = "Cemento"
+                }
+            ]
+        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoCompra.Ok, orden.Estado);
+        await ordenes.EmitirAsync(orden.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var recepciones = new RecepcionServicio(_context);
+        await recepciones.RegistrarAsync(
+            orden.Valor.Id,
+            new RecepcionSolicitud
+            {
+                TipoSoporte = TipoSoporteRecepcion.Remision,
+                NumeroSoporte = "R-CRU",
+                FechaSoporte = new DateOnly(2026, 12, 2),
+                Detalles =
+                [
+                    new LineaRecepcionSolicitud
+                    {
+                        OrdenCompraDetalleId = orden.Valor.Detalles[0].Id,
+                        InsumoId = catalogos.CementoId,
+                        CantidadConforme = 1
+                    }
+                ]
+            },
+            SemillaInicial.UsuarioAdminId,
+            null,
+            null,
+            string.Empty,
+            CancellationToken.None);
+
+        var parametros = new ParametroComprasServicio(_context, new MemoryCache(new MemoryCacheOptions()));
+        var toleranciaValor = (await parametros.ListarAsync(CancellationToken.None))
+            .Single(item => item.Clave == LecturaParametrosCompras.ToleranciaPrecioValor);
+        await parametros.GuardarAsync(toleranciaValor.Clave, 1, toleranciaValor.RowVersion, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var factura = await _servicio.CrearAsync(new CrearFacturaSolicitud
+        {
+            Numero = "F-CRU",
+            Fecha = new DateOnly(2026, 12, 3),
+            ProveedorId = catalogos.ProveedorId,
+            Subtotal = 1000.40m,
+            Iva = 0,
+            Total = 1000.40m,
+            OrdenesCompraIds = [orden.Valor.Id],
+            Detalles =
+            [
+                new LineaFacturaSolicitud
+                {
+                    ConstruccionId = catalogos.ConstruccionId,
+                    InsumoId = catalogos.CementoId,
+                    OrdenCompraDetalleId = orden.Valor.Detalles[0].Id,
+                    Cantidad = 1,
+                    Precio = 1000.40m,
+                    Descripcion = "Cemento"
+                }
+            ]
+        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        Assert.Equal(EstadoFactura.Ok, factura.Estado);
+        Assert.Equal(EstadoConciliacionFactura.Conciliada.ToString(), factura.Valor!.Estado);
+        Assert.Equal(0m, factura.Valor.ToleranciaAplicada);
+        Assert.Equal(1m, factura.Valor.ToleranciaAplicadaValor);
+
+        var persistida = await _context.Facturas.SingleAsync(item => item.Id == factura.Valor.Id);
+        Assert.Equal(1m, persistida.ToleranciaAplicadaValor);
     }
 
     [Fact]

@@ -7928,6 +7928,10 @@ export interface components {
             notasCredito?: components["schemas"]["NotaCreditoResumenDto"][] | null;
             reemplazadaPor: components["schemas"]["FacturaReemplazoDto"];
             notaCreditoTotalSobreAprobada: boolean;
+            /** Format: double */
+            toleranciaAplicada?: number | null;
+            /** Format: double */
+            toleranciaAplicadaValor?: number | null;
         };
         FacturaReemplazoDto: {
             /** Format: int32 */

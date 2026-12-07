@@ -48,11 +48,7 @@ public sealed class ParametroComprasServicio : IParametroComprasServicio
             return ResultadoCompra<ParametroComprasDto>.Conflicto("Otra persona modificó este parámetro.");
         }
 
-        var error = clave == LecturaParametrosCompras.UmbralAprobacionDiferencia
-            ? valor < 0 ? "El umbral no puede ser negativo." : null
-            : clave is LecturaParametrosCompras.ToleranciaPrecio or LecturaParametrosCompras.ToleranciaRedondeo
-                ? valor is < 0 or > 100 ? "La tolerancia debe estar entre 0 y 100." : null
-                : valor is < 1 or > 365 ? "Los días deben estar entre 1 y 365." : null;
+        var error = ValidarValor(clave, valor);
         if (error is not null)
         {
             return ResultadoCompra<ParametroComprasDto>.Invalido(error);
@@ -67,9 +63,9 @@ public sealed class ParametroComprasServicio : IParametroComprasServicio
         return ResultadoCompra<ParametroComprasDto>.Ok(lista.Single(item => item.Clave == clave));
     }
 
-    public async Task<(decimal Precio, decimal Redondeo)> ToleranciasAsync(CancellationToken cancellationToken)
+    public async Task<(decimal Precio, decimal PrecioValor, decimal Redondeo)> ToleranciasAsync(CancellationToken cancellationToken)
     {
-        if (_cache.TryGetValue(Cache, out (decimal Precio, decimal Redondeo) guardado))
+        if (_cache.TryGetValue(Cache, out (decimal Precio, decimal PrecioValor, decimal Redondeo) guardado))
         {
             return guardado;
         }
@@ -78,4 +74,15 @@ public sealed class ParametroComprasServicio : IParametroComprasServicio
         _cache.Set(Cache, valor, TimeSpan.FromMinutes(10));
         return valor;
     }
+
+    private static string? ValidarValor(string clave, decimal valor) => clave switch
+    {
+        LecturaParametrosCompras.UmbralAprobacionDiferencia when valor < 0 => "El umbral no puede ser negativo.",
+        LecturaParametrosCompras.ToleranciaPrecio or LecturaParametrosCompras.ToleranciaRedondeo
+            when valor is < 0 or > 100 => "La tolerancia debe estar entre 0 y 100.",
+        LecturaParametrosCompras.ToleranciaPrecioValor
+            when valor is < 0 or > 100_000 => "La tolerancia en pesos debe estar entre 0 y 100.000.",
+        "DiasOcSinRecibir" or "DiasRecibidoSinFacturar" when valor is < 1 or > 365 => "Los días deben estar entre 1 y 365.",
+        _ => null
+    };
 }

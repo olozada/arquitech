@@ -496,7 +496,7 @@ public static class CruceFactura
 
 Reglas adicionales:
 
-- El cruce lee `ToleranciaPrecioLinea` y `ToleranciaRedondeo` **vigentes** de `ParametroCompras` y guarda el valor usado en `Factura.ToleranciaAplicada`.
+- El cruce lee `ToleranciaPrecioLinea`, `ToleranciaPrecioValor` y `ToleranciaRedondeo` **vigentes** de `ParametroCompras` y guarda el porcentaje y el valor en pesos por unidad aplicados en `Factura.ToleranciaAplicada` y `Factura.ToleranciaAplicadaValor`. El límite por línea es `max(|PrecioPactado| × pct/100, ToleranciaPrecioValor)` (`CruceFactura`). Una factura ya conciliada o con diferencias no se recalcula al cambiar los parámetros; solo al volver a cruzar.
 - Una factura `Conciliada`, `Aprobada` o `Rechazada` **no se recalcula** cuando cambian los parámetros. `POST /api/facturas/{id}/cruce` solo aplica a `PendienteCruce | ConDiferencias`.
 - **Aprobar con diferencias** (`ConDiferencias → Aprobada`): justificación obligatoria (mín. 10 caracteres), guarda `AprobadaPorId`, `AprobadaEn`. La diferencia (`DiferenciaAprobacionFactura`) suma `|DiferenciaPrecio × Cantidad|` y `|DiferenciaCantidad × PrecioPactado|`. Una línea `NoPedido` suma su valor completo. `FacturadoSinRecibir` usa la cantidad no recibida por el mayor entre el precio pactado y el facturado. Si el subtotal no cuadra con las líneas, o el total no cuadra con subtotal más IVA, fuera de `ToleranciaRedondeo`, se suma ese descuadre. Si hay más de un administrador activo, no aprueba quien registró la factura ni quien emitió una OC ligada, y si la diferencia es mayor o igual que `UmbralAprobacionDiferencia` solo aprueba quien tiene `Usuario.PuedeAprobarCompras`. Con un solo administrador activo se permite y queda `AprobacionSinSegregacion`. La auditoría es `AccionAuditoria.Aprobar` sobre `Factura`, con diferencia, umbral, justificación y si fue sin segregación. `FacturaDto` trae la diferencia, el nombre de quien registró, la marca y `PuedeAprobar` / `MotivoNoPuedeAprobar` del usuario que consulta.
 - **Rechazar** (`ConDiferencias → Rechazada`): motivo obligatorio. Cualquier administrador puede rechazar. Queda `SoporteRechazo = Pendiente` y en auditoría (`AccionAuditoria.Rechazar`) con la diferencia. Mientras está `Rechazada` con soporte `Pendiente`, las cantidades siguen contando como facturadas en los saldos de la OC hasta que llegue nota crédito total, reemplazo o una nota parcial que la saque de `Rechazada`.
@@ -527,6 +527,7 @@ GET  /api/facturas?soporteRechazo=1      rechazadas pendientes de soporte
 | --- | --- | --- |
 | `ToleranciaPrecioLinea` | `0` | % de diferencia permitida entre precio facturado y pactado, por línea |
 | `ToleranciaRedondeo` | `100` | Pesos de diferencia permitida en subtotal y total del documento |
+| `ToleranciaPrecioValor` | `0` | Pesos de diferencia de precio por unidad aceptados sin revisión, además del porcentaje (rango 0–100.000) |
 | `UmbralAprobacionDiferencia` | `500000` | Pesos de diferencia desde los cuales solo aprueba un usuario con `PuedeAprobarCompras` |
 
 Los plazos de las alertas de compras en el tablero (A11–A15, ver `docs/mejoras/MEJORA_11_COMPRAS_ALERTAS.md`) **no** están en esta tabla: se configuran en `OpcionesDashboard` / sección `Dashboard` de `appsettings` (`DiasOcSinRecepcion`, `DiasEntregaSinFecha`, `DiasRecibidoSinFacturar`, `DiasFacturaSinDecidir`, `DiasParcialDetenida`, `DiasReposicion`).

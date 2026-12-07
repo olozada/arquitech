@@ -60,8 +60,8 @@ public static class FacturaCruceEjecutor
         var iva = ivaNeta ?? factura.Iva;
         var total = totalNeta ?? factura.Total;
 
-        var (tolerancia, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(context, cancellationToken);
-        var cruce = CruceFactura.Cruzar(oc, lineas, subtotal, iva, total, tolerancia, redondeo);
+        var (tolerancia, toleranciaValor, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(context, cancellationToken);
+        var cruce = CruceFactura.Cruzar(oc, lineas, subtotal, iva, total, tolerancia, toleranciaValor, redondeo);
         foreach (var resultado in cruce.Lineas)
         {
             var detalle = lista[resultado.Indice];
@@ -73,6 +73,7 @@ public static class FacturaCruceEjecutor
 
         factura.Estado = cruce.Estado;
         factura.ToleranciaAplicada = tolerancia;
+        factura.ToleranciaAplicadaValor = toleranciaValor;
         if (factura.Estado != EstadoConciliacionFactura.Rechazada)
         {
             factura.SoporteRechazo = null;

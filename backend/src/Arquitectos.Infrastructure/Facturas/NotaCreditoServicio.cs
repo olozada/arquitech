@@ -113,7 +113,7 @@ public sealed class NotaCreditoServicio : INotaCreditoServicio
             }
         }
 
-        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var (_, _, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
         var totalFactura = factura.Total > 0
             ? factura.Total
             : factura.Detalles.Sum(SubtotalLinea) + factura.Iva;

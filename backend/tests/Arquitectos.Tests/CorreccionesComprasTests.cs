@@ -239,7 +239,7 @@ public sealed class CorreccionesComprasTests : IDisposable
             new LineaFacturaCruce(indice, detalle.InsumoId, detalle.OrdenCompraDetalleId, detalle.Cantidad, detalle.Precio)).ToList();
         var oc = lineas.Where(linea => linea.OrdenCompraDetalleId is not null).Select(linea =>
             new LineaOcCruce(linea.OrdenCompraDetalleId!.Value, linea.InsumoId, linea.Precio, linea.Cantidad, 0)).ToList();
-        return CruceFactura.Cruzar(oc, lineas, factura.Subtotal, factura.Iva, factura.Total, 0, 100);
+        return CruceFactura.Cruzar(oc, lineas, factura.Subtotal, factura.Iva, factura.Total, 0, 0, 100);
     }
 
     private async Task<int> UsuarioAsync(int obraId, string nombre = "almacen")

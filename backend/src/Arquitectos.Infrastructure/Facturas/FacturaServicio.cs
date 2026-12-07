@@ -50,7 +50,7 @@ public sealed class FacturaServicio : IFacturaServicio
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
             .SumAsync(detalle => (decimal?)detalle.Subtotal, cancellationToken) ?? 0;
-        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var (_, _, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
         var filas = await consulta
             .OrderByDescending(factura => factura.Fecha)
             .ThenByDescending(factura => factura.Id)
@@ -668,7 +668,9 @@ public sealed class FacturaServicio : IFacturaServicio
             factura.SoporteRechazo?.ToString(),
             notas,
             reemplazo,
-            anuladaPorNota);
+            anuladaPorNota,
+            factura.ToleranciaAplicada,
+            factura.ToleranciaAplicadaValor);
     }
 
     private async Task<bool> NotaCreditoTotalSobreAprobadaAsync(Factura factura, CancellationToken cancellationToken)
@@ -683,7 +685,7 @@ public sealed class FacturaServicio : IFacturaServicio
             return false;
         }
 
-        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var (_, _, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
         var totalLineas = factura.Detalles.Sum(detalle =>
             detalle.Subtotal > 0
                 ? detalle.Subtotal
@@ -904,7 +906,7 @@ public sealed class FacturaServicio : IFacturaServicio
 
     private async Task<decimal> DiferenciaDeAsync(Factura factura, CancellationToken cancellationToken)
     {
-        var (_, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
+        var (_, _, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
         return DiferenciaAprobacionFactura.Calcular(
             factura.Detalles.Select(detalle => new LineaDiferenciaAprobacion(
                 detalle.Cantidad,

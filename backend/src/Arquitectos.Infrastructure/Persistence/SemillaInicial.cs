@@ -153,6 +153,12 @@ public static class SemillaInicial
             },
             new ParametroCompras
             {
+                Clave = "ToleranciaPrecioValor",
+                Valor = 0,
+                Descripcion = "Diferencia de precio por unidad que se acepta sin revisión, además del porcentaje"
+            },
+            new ParametroCompras
+            {
                 Clave = "ToleranciaRedondeo",
                 Valor = 100,
                 Descripcion = "Pesos de diferencia permitidos en el subtotal y el total del documento"

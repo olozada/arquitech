@@ -163,6 +163,22 @@ Una factura electrónica no se digita: subtotal, IVA y total vienen de la vista.
 
 Si la vista está vacía en el ambiente, este caso se anota como bloqueado. No se inventan filas en la base del sitio.
 
+## Tolerancia absoluta por línea
+
+Antes de subir `ToleranciaPrecioValor` en producción, en **QA** (base con facturas electrónicas reales ya importadas):
+
+1. Anote cuántas facturas electrónicas hay en cada estado (`PendienteCruce`, `ConDiferencias`, `Conciliada`, etc.).
+2. Con `ToleranciaPrecioValor` = **0** (y el porcentaje actual), ejecute **Cruce** en lote o una a una sobre las pendientes y anote el estado resultante.
+3. Repita el cruce (solo sobre las que sigan en `PendienteCruce` o `ConDiferencias` y permitan re-cruce) con valores **1**, **10** y **100**.
+4. No cambie manualmente facturas ya `Conciliada` / `Aprobada` / `Rechazada`; deben permanecer igual sin re-cruce.
+
+| `ToleranciaPrecioValor` | Total facturas electrónicas cruzadas | Pasaron a Conciliada | Pasaron a ConDiferencias | Sin cambio de estado |
+| --- | --- | --- | --- | --- |
+| 0 | | | | |
+| 1 | | | | |
+| 10 | | | | |
+| 100 | | | | |
+
 ## Caso 10 – Lo que no debe volver a cambiar
 
 - Una factura conciliada, aprobada o rechazada no se edita.

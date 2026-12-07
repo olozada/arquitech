@@ -62,6 +62,28 @@ public sealed class NotaCreditoServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Nota_parcial_re_cruce_guarda_tolerancia_valor_vigente()
+    {
+        var param = await _context.ParametrosCompras.SingleAsync(item => item.Clave == LecturaParametrosCompras.ToleranciaPrecioValor);
+        param.Valor = 2;
+        await _context.SaveChangesAsync();
+        var escenario = await EscenarioOcFacturadaRechazadaAsync(cantidad: 10, precio: 100, precioOc: 100);
+        var detalle = await _context.FacturaDetalles.SingleAsync(item => item.FacturaId == escenario.FacturaId);
+        await _notas.RegistrarAsync(escenario.FacturaId, new RegistrarNotaCreditoSolicitud
+        {
+            Numero = "NC-TOL",
+            Fecha = new DateOnly(2026, 12, 5),
+            Subtotal = 200,
+            Iva = 0,
+            Total = 200,
+            Detalles = [new LineaNotaCreditoSolicitud { FacturaDetalleId = detalle.Id, Cantidad = 2, Valor = 200 }]
+        }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == escenario.FacturaId);
+        Assert.Equal(2m, factura.ToleranciaAplicadaValor);
+    }
+
+    [Fact]
     public async Task Nota_parcial_re_cruza_a_conciliada()
     {
         var escenario = await EscenarioOcFacturadaRechazadaAsync(cantidad: 10, precio: 100, precioOc: 100);

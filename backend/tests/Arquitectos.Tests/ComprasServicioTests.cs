@@ -406,6 +406,19 @@ public sealed class ParametroComprasTests : IDisposable
     }
 
     [Fact]
+    public async Task ToleranciaPrecioValor_rechaza_valores_fuera_de_rango()
+    {
+        var lista = await _servicio.ListarAsync(CancellationToken.None);
+        var fila = lista.Single(item => item.Clave == LecturaParametrosCompras.ToleranciaPrecioValor);
+
+        var invalido = await _servicio.GuardarAsync(fila.Clave, 100_001, fila.RowVersion, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoCompra.Invalido, invalido.Estado);
+
+        var guardado = await _servicio.GuardarAsync(fila.Clave, 1, fila.RowVersion, SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        Assert.Equal(EstadoCompra.Ok, guardado.Estado);
+    }
+
+    [Fact]
     public async Task Una_factura_conciliada_no_cambia_al_mover_la_tolerancia()
     {
         var facturas = new FacturaServicio(_context);

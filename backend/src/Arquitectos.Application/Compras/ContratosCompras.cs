@@ -330,7 +330,7 @@ public interface IParametroComprasServicio
 
     Task<ResultadoCompra<ParametroComprasDto>> GuardarAsync(string clave, decimal valor, string rowVersion, int usuarioId, CancellationToken cancellationToken);
 
-    Task<(decimal Precio, decimal Redondeo)> ToleranciasAsync(CancellationToken cancellationToken);
+    Task<(decimal Precio, decimal PrecioValor, decimal Redondeo)> ToleranciasAsync(CancellationToken cancellationToken);
 }
 
 public interface IFacturaElectronicaServicio

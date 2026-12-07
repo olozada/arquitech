@@ -20,6 +20,7 @@ public sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.Property(f => f.Total).HasPrecision(18, 2);
         builder.Property(f => f.Estado).HasConversion<int>().HasDefaultValue(EstadoConciliacionFactura.PendienteCruce);
         builder.Property(f => f.ToleranciaAplicada).HasPrecision(18, 4);
+        builder.Property(f => f.ToleranciaAplicadaValor).HasPrecision(18, 2);
         builder.Property(f => f.JustificacionAprobacion).HasMaxLength(500);
         builder.Property(f => f.AprobacionSinSegregacion).HasDefaultValue(false);
         builder.Property(f => f.SoporteRechazo).HasConversion<byte>();
