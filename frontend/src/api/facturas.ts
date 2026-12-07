@@ -40,6 +40,10 @@ export type Factura = {
   aprobacionSinSegregacion?: boolean
   puedeAprobar?: boolean
   motivoNoPuedeAprobar?: string | null
+  soporteRechazo?: string | null
+  notasCredito?: { id: number; numero: string; fecha: string; total: number; origen?: string }[] | null
+  reemplazadaPor?: { id: number; numero: string } | null
+  notaCreditoTotalSobreAprobada?: boolean
 }
 
 export type FacturaResumen = {
@@ -52,6 +56,8 @@ export type FacturaResumen = {
   total: number
   estado?: string
   origen?: string
+  soporteRechazo?: string | null
+  ordenesCompraIds?: number[] | null
 }
 
 export type ConsultaFacturas = {

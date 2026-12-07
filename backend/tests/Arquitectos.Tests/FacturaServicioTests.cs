@@ -373,6 +373,19 @@ public sealed class FacturaServicioTests : IDisposable
         Assert.DoesNotContain(listado.Valor.Items, item => item.Id == otra);
     }
 
+    [Fact]
+    public async Task Consultar_Rechazada_Pendiente_Trae_Soporte()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-SOP");
+        await _servicio.RechazarAsync(creada, "No corresponde", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var listado = await _servicio.ConsultarAsync(
+            null, null, null, null, "F-SOP", null, 1, 20, CancellationToken.None, null, null, (byte)SoporteRechazo.Pendiente);
+
+        Assert.Equal(EstadoFactura.Ok, listado.Estado);
+        var item = Assert.Single(listado.Valor!.Items);
+        Assert.Equal(nameof(SoporteRechazo.Pendiente), item.SoporteRechazo);
+    }
+
     public void Dispose()
     {
         _context.Dispose();

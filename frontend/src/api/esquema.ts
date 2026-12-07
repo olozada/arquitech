@@ -7943,6 +7943,7 @@ export interface components {
             total: number;
             estado: string;
             origen: string;
+            soporteRechazo?: string | null;
         };
         FilaComparacionCargue: {
             codigo: string;

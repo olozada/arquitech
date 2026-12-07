@@ -55,7 +55,8 @@ public sealed record FacturaResumenDto(
     string? Observacion,
     decimal Total,
     string Estado = "Aprobada",
-    string Origen = "Manual");
+    string Origen = "Manual",
+    string? SoporteRechazo = null);
 
 public sealed record ConsultaFacturasDto(
     IReadOnlyList<FacturaResumenDto> Items,

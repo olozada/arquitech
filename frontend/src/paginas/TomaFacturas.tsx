@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Col, Form, Row, Table } from 'react-bootstrap'
 import Swal from 'sweetalert2'
 import { Selector } from '../actas/SelectorCatalogo'
 import { useCatalogo } from '../actas/useCatalogo'
 import { dinero, numero as leerNumero } from '../actas/formato'
 import { cliente, mensajeError } from '../api/cliente'
-import type { Factura, FacturaSolicitud, LineaFacturaSolicitud } from '../api/facturas'
+import type { Factura, FacturaResumen, FacturaSolicitud, LineaFacturaSolicitud } from '../api/facturas'
 import { listarTodo } from '../api/pagina'
 import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
 import { PanelAprobacionFactura } from '../compras/controlesAprobacionFactura'
 import { textoErrorAprobacion } from '../compras/aprobacionFactura'
+import {
+  bloqueSoporte,
+  candidatasReemplazo,
+  etiquetaEstadoFactura,
+  mensajeNotaCredito,
+  type CandidataReemplazo,
+  type SolicitudNotaCredito,
+} from '../compras/notaCredito'
+import { BloqueSoporteRechazo } from '../compras/soporteRechazoFactura'
 import { textoCruce } from '../compras/reglas'
 
 type LineaLocal = LineaFacturaSolicitud & { clave: string; construccion: string; insumo: string; unidad: string; resultadoCruce?: string | null }
@@ -27,6 +36,7 @@ export function TomaFacturas() {
   const editando = Number.isInteger(facturaId) && facturaId > 0
   const { sesion } = useSesion()
   const administrador = esAdministrador(sesion?.tipoUsuario)
+  const consultas = useQueryClient()
   const navegar = useNavigate()
   const proveedores = useCatalogo('proveedores')
   const construcciones = useCatalogo('construcciones')
@@ -63,6 +73,9 @@ export function TomaFacturas() {
   const [lineas, setLineas] = useState<LineaLocal[]>([])
   const [rowVersion, setRowVersion] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [errorSoporte, setErrorSoporte] = useState<string | null>(null)
+  const [cicloSoporte, setCicloSoporte] = useState(0)
+  const [pedirReemplazo, setPedirReemplazo] = useState(false)
   const [linea, setLinea] = useState(lineaVacia)
   const parametros = useQuery({
     queryKey: ['parametros-compras'],
@@ -82,6 +95,24 @@ export function TomaFacturas() {
     queryKey: ['proveedor-materiales', proveedorId, 'agregados'],
     enabled: proveedorId > 0,
     queryFn: async () => (await cliente.get<PrecioProveedor[]>(`/api/proveedores/${proveedorId}/materiales`)).data,
+  })
+  const vistaSoporte = bloqueSoporte({
+    estado: factura.data?.estado,
+    soporteRechazo: factura.data?.soporteRechazo,
+    administrador,
+  })
+  const notasCredito = useQuery({
+    queryKey: ['notas-credito', facturaId],
+    enabled: editando && vistaSoporte.puedeRegistrar,
+    queryFn: async () =>
+      (await cliente.get<{ detalles: { facturaDetalleId: number; cantidad: number; valor: number }[] }[]>(
+        `/api/facturas/${facturaId}/notas-credito`,
+      )).data,
+  })
+  const candidatas = useQuery({
+    queryKey: ['facturas-reemplazo', facturaId, proveedorId, ordenesIds.join(',')],
+    enabled: editando && pedirReemplazo && proveedorId > 0,
+    queryFn: () => facturasParaReemplazo(facturaId, proveedorId, ordenesIds, ordenCompra),
   })
   useEffect(() => {
     const cargada = factura.data
@@ -254,6 +285,45 @@ export function TomaFacturas() {
     }
   }
 
+  async function registrarNota(solicitud: SolicitudNotaCredito) {
+    setGuardando(true)
+    setErrorSoporte(null)
+    try {
+      await cliente.post(`/api/facturas/${facturaId}/notas-credito`, solicitud)
+      const actualizada = await factura.refetch()
+      await consultas.invalidateQueries({ queryKey: ['facturas'] })
+      await consultas.invalidateQueries({ queryKey: ['notas-credito', facturaId] })
+      setCicloSoporte((valor) => valor + 1)
+      const texto = etiquetaEstadoFactura(
+        actualizada.data?.estado,
+        actualizada.data?.soporteRechazo,
+        actualizada.data?.notaCreditoTotalSobreAprobada,
+      )
+      await Swal.fire({ icon: 'success', title: 'Nota crédito registrada', text: `La factura quedó en ${texto}.` })
+    } catch (error) {
+      setErrorSoporte(mensajeNotaCredito(error) ?? mensajeError(error))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function marcarReemplazo(facturaNuevaId: number) {
+    setGuardando(true)
+    setErrorSoporte(null)
+    try {
+      await cliente.post(`/api/facturas/${facturaId}/reemplazar`, { facturaNuevaId })
+      const actualizada = await factura.refetch()
+      await consultas.invalidateQueries({ queryKey: ['facturas'] })
+      setCicloSoporte((valor) => valor + 1)
+      const texto = etiquetaEstadoFactura(actualizada.data?.estado, actualizada.data?.soporteRechazo)
+      await Swal.fire({ icon: 'success', title: 'Factura reemplazada', text: `La factura quedó en ${texto}.` })
+    } catch (error) {
+      setErrorSoporte(mensajeNotaCredito(error) ?? mensajeError(error))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   if (editando && factura.isPending) {
     return <p>Cargando factura…</p>
   }
@@ -401,6 +471,22 @@ export function TomaFacturas() {
           </Table>
         )}
         {editando && factura.data && (
+          <BloqueSoporteRechazo
+            factura={factura.data}
+            administrador={administrador}
+            guardando={guardando}
+            error={errorSoporte}
+            notas={notasCredito.data ?? []}
+            candidatas={candidatas.data ?? []}
+            cargandoCandidatas={candidatas.isFetching}
+            ciclo={cicloSoporte}
+            alRegistrar={(solicitud) => void registrarNota(solicitud)}
+            alReemplazar={(idNueva) => void marcarReemplazo(idNueva)}
+            alAbrirReemplazo={() => setPedirReemplazo(true)}
+            alLimpiarError={() => setErrorSoporte(null)}
+          />
+        )}
+        {editando && factura.data && (
           <PanelAprobacionFactura
             factura={factura.data}
             administrador={administrador}
@@ -410,7 +496,7 @@ export function TomaFacturas() {
           />
         )}
         <p className="total-acta">
-          Estado: {estadoFactura || 'Pendiente'} · Suma de líneas: {dinero(total, 2)} · Diferencia contra el subtotal:{' '}
+          Estado: {etiquetaEstadoFactura(editando ? factura.data?.estado ?? estadoFactura : estadoFactura, factura.data?.soporteRechazo, factura.data?.notaCreditoTotalSobreAprobada)} · Suma de líneas: {dinero(total, 2)} · Diferencia contra el subtotal:{' '}
           <span className={Math.abs(total - (Number(subtotalDocumento) || 0)) > (parametros.data?.find((item) => item.clave === 'ToleranciaRedondeo')?.valor ?? 100) ? 'text-danger' : undefined}>
             {dinero(total - (Number(subtotalDocumento) || 0), 2)}
           </span>
@@ -439,6 +525,29 @@ export function TomaFacturas() {
 
 function lineaVacia() {
   return { construccionId: '', insumoId: '', unidadMedidaId: '', cantidad: '', precio: '0', descripcion: '' }
+}
+
+async function facturasParaReemplazo(
+  idFactura: number,
+  idProveedor: number,
+  ordenes: number[],
+  ordenCompraTexto: string,
+): Promise<CandidataReemplazo[]> {
+  const items = await listarTodo<FacturaResumen>('/api/facturas', { proveedorId: idProveedor })
+  if (ordenes.length === 0) {
+    return candidatasReemplazo(idFactura, ordenes, ordenCompraTexto, items)
+  }
+
+  const conOrdenes = await Promise.all(items.filter((item) => item.id !== idFactura).map(async (item) => {
+    const { data } = await cliente.get<Factura>(`/api/facturas/${item.id}`)
+    return {
+      id: data.id,
+      numero: data.numero,
+      ordenCompra: data.ordenCompra,
+      ordenesCompraIds: data.ordenesCompraIds ?? [],
+    }
+  }))
+  return candidatasReemplazo(idFactura, ordenes, ordenCompraTexto, conOrdenes)
 }
 
 async function abrirPdf(id: number) {

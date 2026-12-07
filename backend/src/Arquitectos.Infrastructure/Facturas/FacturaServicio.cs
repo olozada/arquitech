@@ -50,22 +50,38 @@ public sealed class FacturaServicio : IFacturaServicio
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
             .SumAsync(detalle => (decimal?)detalle.Subtotal, cancellationToken) ?? 0;
-        var items = await consulta
+        var filas = await consulta
             .OrderByDescending(factura => factura.Fecha)
             .ThenByDescending(factura => factura.Id)
             .Skip((paginaNormal - 1) * tamanoNormal)
             .Take(tamanoNormal)
+            .Select(factura => new
+            {
+                factura.Id,
+                factura.Numero,
+                factura.Fecha,
+                Proveedor = factura.Proveedor.Nombre,
+                factura.OrdenCompra,
+                factura.Observacion,
+                Total = factura.Detalles.Sum(detalle => detalle.Subtotal),
+                Estado = factura.Estado.ToString(),
+                Origen = factura.Origen.ToString(),
+                factura.SoporteRechazo,
+            })
+            .ToListAsync(cancellationToken);
+        var items = filas
             .Select(factura => new FacturaResumenDto(
                 factura.Id,
                 factura.Numero,
                 factura.Fecha,
-                factura.Proveedor.Nombre,
+                factura.Proveedor,
                 factura.OrdenCompra,
                 factura.Observacion,
-                factura.Detalles.Sum(detalle => detalle.Subtotal),
-                factura.Estado.ToString(),
-                factura.Origen.ToString()))
-            .ToListAsync(cancellationToken);
+                factura.Total,
+                factura.Estado,
+                factura.Origen,
+                factura.SoporteRechazo?.ToString()))
+            .ToList();
 
         return ResultadoFactura<ConsultaFacturasDto>.Ok(
             new ConsultaFacturasDto(items, total, paginaNormal, tamanoNormal, totalGeneral));

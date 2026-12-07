@@ -77,7 +77,7 @@ public class NotaCreditoDetalle
 
 ## 4. Frontend
 
-Detalle de factura rechazada: bloque "Soporte del rechazo" con botones Registrar nota crédito / Marcar reemplazo. Listado: filtro "Rechazadas sin soporte".
+Detalle de factura rechazada: bloque "Soporte del rechazo" con el estado (Pendiente, Nota crédito total, parcial o Reemplazada) y las acciones Registrar nota crédito / Marcar reemplazo. La nota pide número, fecha, CUFE opcional y, por línea, cantidad y valor sin superar lo facturado; los totales se calculan en el cliente. Al guardar se muestra el estado nuevo (Conciliada, Con diferencias o Rechazada · Nota crédito total). Si queda Con diferencias, siguen los controles de aprobación de la Mejora 09. El reemplazo elige otra factura del mismo proveedor y las mismas órdenes de compra. Los mensajes de conflicto (número, CUFE) y de nota que supera lo facturado se ven en el formulario. Listado: filtro "Rechazadas sin soporte" (`soporteRechazo = 1`) y columna de soporte.
 
 ## 5. Migración
 
@@ -98,5 +98,6 @@ Detalle de factura rechazada: bloque "Soporte del rechazo" con botones Registrar
 
 - [x] Ninguna factura rechazada queda sin estado de soporte (backend: `Rechazar_marca_soporte_pendiente`, migración con `SoporteRechazo = Pendiente` en rechazadas existentes).
 - [x] Los saldos de OC reflejan las notas crédito (`Nota_total_cierra_soporte_y_libera_saldo_de_oc`, `Saldos_de_oc_descuentan_nota_parcial`).
+- [x] La web muestra el soporte del rechazo, registra la nota crédito y el reemplazo, filtra las rechazadas sin soporte y, si la nota parcial deja la factura con diferencias, muestra los controles de aprobación. `notaCredito.test.ts`.
 - [ ] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte (Mejora 11, frontend).
 - [x] `verificar -Backend` en verde (build, pruebas, migraciones).

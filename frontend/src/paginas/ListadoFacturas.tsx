@@ -11,6 +11,8 @@ import { useSesion } from '../auth/contextoSesion'
 import { esAdministrador } from '../auth/perfiles'
 import { FiltroSinSegregacion } from '../compras/controlesAprobacionFactura'
 import { paramsSinSegregacion } from '../compras/aprobacionFactura'
+import { textoColumnaSoporte, paramsSoportePendiente } from '../compras/notaCredito'
+import { FiltroSinSoporte } from '../compras/soporteRechazoFactura'
 import { Paginador } from '../componentes/Paginador'
 
 export function ListadoFacturas() {
@@ -22,9 +24,10 @@ export function ListadoFacturas() {
   const [hasta, setHasta] = useState('')
   const [pagina, setPagina] = useState(1)
   const [sinSegregacion, setSinSegregacion] = useState(false)
+  const [sinSoporte, setSinSoporte] = useState(false)
   const fechasInvalidas = Boolean(desde && hasta && hasta < desde)
   const listado = useQuery({
-    queryKey: ['facturas', numero, proveedor, desde, hasta, sinSegregacion, pagina],
+    queryKey: ['facturas', numero, proveedor, desde, hasta, sinSegregacion, sinSoporte, pagina],
     queryFn: async () =>
       (await cliente.get<ConsultaFacturas>('/api/facturas', {
         params: {
@@ -35,11 +38,12 @@ export function ListadoFacturas() {
           pagina,
           tamano: tamanoListado,
           ...paramsSinSegregacion(sinSegregacion),
+          ...paramsSoportePendiente(sinSoporte),
         },
       })).data,
   })
   const facturas = listado.data?.items ?? []
-  const hayFiltro = Boolean(numero.trim() || proveedor.trim() || desde || hasta || sinSegregacion)
+  const hayFiltro = Boolean(numero.trim() || proveedor.trim() || desde || hasta || sinSegregacion || sinSoporte)
 
   async function eliminar(id: number) {
     const confirmacion = await Swal.fire({
@@ -99,8 +103,9 @@ export function ListadoFacturas() {
             </Form.Group>
           </Col>
         </Row>
-        <div className="mt-3">
+        <div className="mt-3 d-flex flex-column gap-2">
           <FiltroSinSegregacion activo={sinSegregacion} alCambiar={(valor) => { setPagina(1); setSinSegregacion(valor) }} />
+          <FiltroSinSoporte activo={sinSoporte} alCambiar={(valor) => { setPagina(1); setSinSoporte(valor) }} />
         </div>
         <div className="catalogo-acciones mt-3">
           <Button
@@ -114,6 +119,7 @@ export function ListadoFacturas() {
               setDesde('')
               setHasta('')
               setSinSegregacion(false)
+              setSinSoporte(false)
             }}
           >
             Limpiar
@@ -134,6 +140,7 @@ export function ListadoFacturas() {
                 <th>Proveedor</th>
                 <th>Orden de compra</th>
                 <th>Estado</th>
+                <th>Soporte</th>
                 <th>Origen</th>
                 <th>Comentarios</th>
                 <th className="text-end">Total</th>
@@ -148,6 +155,7 @@ export function ListadoFacturas() {
                   <td>{factura.proveedor}</td>
                   <td>{factura.ordenCompra ?? ''}</td>
                   <td>{factura.estado ?? ''}</td>
+                  <td>{textoColumnaSoporte(factura.soporteRechazo, sinSoporte)}</td>
                   <td>{factura.origen ?? ''}</td>
                   <td>{factura.observacion ?? ''}</td>
                   <td className="text-end text-nowrap">{dinero(factura.total)}</td>
