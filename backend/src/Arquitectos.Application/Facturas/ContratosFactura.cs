@@ -82,6 +82,68 @@ public sealed record LineaFacturaDto(
     decimal? DiferenciaPrecio = null,
     decimal? DiferenciaCantidad = null);
 
+public sealed record NotaCreditoResumenDto(
+    int Id,
+    string Numero,
+    DateOnly Fecha,
+    decimal Total,
+    string Origen);
+
+public sealed record FacturaReemplazoDto(int Id, string Numero);
+
+public sealed record NotaCreditoDto(
+    int Id,
+    string Numero,
+    DateOnly Fecha,
+    string? Cufe,
+    string Origen,
+    decimal Subtotal,
+    decimal Iva,
+    decimal Total,
+    DateTime FechaRegistro,
+    int UsuarioRegistroId,
+    IReadOnlyList<LineaNotaCreditoDto> Detalles,
+    string RowVersion);
+
+public sealed record LineaNotaCreditoDto(
+    int Id,
+    int FacturaDetalleId,
+    decimal Cantidad,
+    decimal Valor);
+
+public sealed class RegistrarNotaCreditoSolicitud
+{
+    public string Numero { get; set; } = "";
+
+    public DateOnly Fecha { get; set; }
+
+    public string? Cufe { get; set; }
+
+    public OrigenFactura Origen { get; set; } = OrigenFactura.Manual;
+
+    public decimal Subtotal { get; set; }
+
+    public decimal Iva { get; set; }
+
+    public decimal Total { get; set; }
+
+    public List<LineaNotaCreditoSolicitud> Detalles { get; set; } = [];
+}
+
+public sealed class LineaNotaCreditoSolicitud
+{
+    public int FacturaDetalleId { get; set; }
+
+    public decimal Cantidad { get; set; }
+
+    public decimal Valor { get; set; }
+}
+
+public sealed class ReemplazarFacturaSolicitud
+{
+    public int FacturaNuevaId { get; set; }
+}
+
 public sealed record FacturaDto(
     int Id,
     string Numero,
@@ -105,7 +167,10 @@ public sealed record FacturaDto(
     string? UsuarioRegistro = null,
     bool AprobacionSinSegregacion = false,
     bool PuedeAprobar = false,
-    string? MotivoNoPuedeAprobar = null);
+    string? MotivoNoPuedeAprobar = null,
+    string? SoporteRechazo = null,
+    IReadOnlyList<NotaCreditoResumenDto>? NotasCredito = null,
+    FacturaReemplazoDto? ReemplazadaPor = null);
 
 public sealed record ItemFacturaInformeDto(
     int? FacturaId,

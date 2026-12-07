@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<IOperacionesLineaActa, OperacionesLineaActa>();
         services.AddScoped<IActaServicio, ActaServicio>();
         services.AddScoped<IFacturaServicio, FacturaServicio>();
+        services.AddScoped<INotaCreditoServicio, NotaCreditoServicio>();
         services.AddScoped<IOrdenCompraServicio, OrdenCompraServicio>();
         services.AddScoped<IRecepcionServicio, RecepcionServicio>();
         services.AddScoped<IParametroComprasServicio, ParametroComprasServicio>();

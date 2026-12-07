@@ -326,6 +326,16 @@ public sealed class FacturaServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Rechazar_marca_soporte_pendiente()
+    {
+        var creada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-PEND");
+        await _servicio.RechazarAsync(creada, "No corresponde", SemillaInicial.UsuarioAdminId, CancellationToken.None);
+        var factura = await _context.Facturas.SingleAsync(item => item.Id == creada);
+        Assert.Equal(EstadoConciliacionFactura.Rechazada, factura.Estado);
+        Assert.Equal(SoporteRechazo.Pendiente, factura.SoporteRechazo);
+    }
+
+    [Fact]
     public async Task Consultar_SinSegregacion_Filtra()
     {
         var marcada = await FacturaConDiferenciasAsync(segundoAdministrador: false, numero: "F-SEG-1");

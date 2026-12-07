@@ -22,6 +22,7 @@ public sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.Property(f => f.ToleranciaAplicada).HasPrecision(18, 4);
         builder.Property(f => f.JustificacionAprobacion).HasMaxLength(500);
         builder.Property(f => f.AprobacionSinSegregacion).HasDefaultValue(false);
+        builder.Property(f => f.SoporteRechazo).HasConversion<byte>();
         builder.Property(f => f.AprobadaEn).HasColumnType("datetime2");
         builder.Property(f => f.Observacion).HasMaxLength(1000);
         builder.HasIndex(f => f.Cufe).IsUnique().HasFilter("[Cufe] IS NOT NULL");
@@ -42,6 +43,10 @@ public sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.HasOne(f => f.UsuarioRegistro)
             .WithMany()
             .HasForeignKey(f => f.UsuarioRegistroId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(f => f.ReemplazadaPorFactura)
+            .WithMany()
+            .HasForeignKey(f => f.ReemplazadaPorFacturaId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

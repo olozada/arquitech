@@ -2792,6 +2792,7 @@ export interface paths {
                     tamano?: number;
                     estado?: number;
                     sinSegregacion?: boolean;
+                    soporteRechazo?: number;
                 };
                 header?: never;
                 path?: never;
@@ -2951,6 +2952,107 @@ export interface paths {
                     "application/json": components["schemas"]["JustificacionFactura"];
                     "text/json": components["schemas"]["JustificacionFactura"];
                     "application/*+json": components["schemas"]["JustificacionFactura"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/notas-credito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegistrarNotaCreditoSolicitud"];
+                    "text/json": components["schemas"]["RegistrarNotaCreditoSolicitud"];
+                    "application/*+json": components["schemas"]["RegistrarNotaCreditoSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facturas/{id}/reemplazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReemplazarFacturaSolicitud"];
+                    "text/json": components["schemas"]["ReemplazarFacturaSolicitud"];
+                    "application/*+json": components["schemas"]["ReemplazarFacturaSolicitud"];
                 };
             };
             responses: {
@@ -7818,6 +7920,14 @@ export interface components {
             aprobacionSinSegregacion: boolean;
             puedeAprobar: boolean;
             motivoNoPuedeAprobar?: string | null;
+            soporteRechazo?: string | null;
+            notasCredito?: components["schemas"]["NotaCreditoResumenDto"][] | null;
+            reemplazadaPor: components["schemas"]["FacturaReemplazoDto"];
+        };
+        FacturaReemplazoDto: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
         };
         FacturaResumenDto: {
             /** Format: int32 */
@@ -8358,6 +8468,14 @@ export interface components {
             noPresupuestado: boolean;
             motivoNoPresupuestado?: string | null;
         };
+        LineaNotaCreditoSolicitud: {
+            /** Format: int32 */
+            facturaDetalleId: number;
+            /** Format: double */
+            cantidad: number;
+            /** Format: double */
+            valor: number;
+        };
         LineaOrdenCompraSolicitud: {
             /** Format: int32 */
             construccionId: number;
@@ -8522,6 +8640,16 @@ export interface components {
         };
         NombrePlantillaSolicitud: {
             nombre: string;
+        };
+        NotaCreditoResumenDto: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: double */
+            total: number;
+            origen: string;
         };
         OfertaPricing: {
             enterprise?: string | null;
@@ -8883,6 +9011,10 @@ export interface components {
             idCliente?: string | null;
             detalles: components["schemas"]["LineaRecepcionSolicitud"][];
         };
+        ReemplazarFacturaSolicitud: {
+            /** Format: int32 */
+            facturaNuevaId: number;
+        };
         ReferenciaPrecioDto: {
             /** Format: double */
             precioPresupuesto?: number | null;
@@ -8894,6 +9026,20 @@ export interface components {
             referencia?: number | null;
             /** Format: double */
             umbralPct: number;
+        };
+        RegistrarNotaCreditoSolicitud: {
+            numero: string;
+            /** Format: date */
+            fecha: string;
+            cufe?: string | null;
+            origen: components["schemas"]["OrigenFactura"];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            iva: number;
+            /** Format: double */
+            total: number;
+            detalles: components["schemas"]["LineaNotaCreditoSolicitud"][];
         };
         RenombrarCotizacionPricingSolicitud: {
             nombre: string;

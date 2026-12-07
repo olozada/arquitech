@@ -13,7 +13,8 @@ public interface IFacturaServicio
         int tamano,
         CancellationToken cancellationToken,
         int? estado = null,
-        bool? sinSegregacion = null);
+        bool? sinSegregacion = null,
+        byte? soporteRechazo = null);
 
     Task<ResultadoFactura<FacturaDto>> ObtenerAsync(int id, CancellationToken cancellationToken, int? usuarioId = null);
 

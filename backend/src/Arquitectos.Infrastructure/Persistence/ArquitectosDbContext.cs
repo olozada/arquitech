@@ -275,6 +275,10 @@ public class ArquitectosDbContext : DbContext
 
     public DbSet<FacturaDetalle> FacturaDetalles => Set<FacturaDetalle>();
 
+    public DbSet<NotaCredito> NotasCredito => Set<NotaCredito>();
+
+    public DbSet<NotaCreditoDetalle> NotaCreditoDetalles => Set<NotaCreditoDetalle>();
+
     public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
 
     public DbSet<OperacionMovil> OperacionesMovil => Set<OperacionMovil>();

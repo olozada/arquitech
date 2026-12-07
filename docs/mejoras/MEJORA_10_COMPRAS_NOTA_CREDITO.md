@@ -87,9 +87,14 @@ Detalle de factura rechazada: bloque "Soporte del rechazo" con botones Registrar
 
 `FacturaServicioTests`: rechazar marca pendiente; nota total cierra y libera saldo de OC; nota parcial re-cruza a Conciliada y a ConDiferencias; reemplazo; número y CUFE duplicados → conflicto. `CruceFacturaTests`: cruce con valores netos.
 
+## Decisiones (implementación backend)
+
+1. Registrar o aplicar una nota crédito solo un **administrador** (`SoloAdministrador`). Si una nota parcial deja la factura en `ConDiferencias`, la aprobación sigue las reglas de la Mejora 09 (umbral, segregación); quien registró la nota cuenta como quien registró la factura para segregación.
+2. El contrato C4 (`vw_FacturasElectronicas`) **no** expone tipo de documento ni CUFE de referencia para notas crédito; en esta entrega solo existe la vía digitada (sin proponer notas en pendientes electrónicas).
+
 ## Criterios de aceptación
 
-- [ ] Ninguna factura rechazada queda sin estado de soporte.
-- [ ] Los saldos de OC reflejan las notas crédito.
-- [ ] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte.
-- [ ] `verificar` en verde.
+- [x] Ninguna factura rechazada queda sin estado de soporte (backend: `Rechazar_marca_soporte_pendiente`, migración con `SoporteRechazo = Pendiente` en rechazadas existentes).
+- [x] Los saldos de OC reflejan las notas crédito (`Nota_total_cierra_soporte_y_libera_saldo_de_oc`, `Saldos_de_oc_descuentan_nota_parcial`).
+- [ ] La alerta A13 de la Mejora 11 lista las rechazadas sin soporte (Mejora 11, frontend).
+- [x] `verificar -Backend` en verde (build, pruebas, migraciones).

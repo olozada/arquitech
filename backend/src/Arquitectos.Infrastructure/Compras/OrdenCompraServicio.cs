@@ -511,21 +511,18 @@ public sealed class OrdenCompraServicio : IOrdenCompraServicio
                 Rechazado = grupo.Sum(item => item.CantidadRechazada)
             })
             .ToListAsync(cancellationToken);
-        var facturado = await _context.FacturaDetalles.AsNoTracking()
-            .Where(item => item.OrdenCompraDetalleId != null
-                && item.OrdenCompraDetalle!.OrdenCompraId == id
-                && item.Factura.Estado != EstadoConciliacionFactura.Rechazada)
-            .GroupBy(item => item.OrdenCompraDetalleId!.Value)
-            .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.Cantidad) })
-            .ToListAsync(cancellationToken);
+        var facturado = await FacturadoOrdenCompraConsulta.CantidadesNetasPorDetalleAsync(
+            _context,
+            detalles.Select(item => item.Id).ToArray(),
+            null,
+            cancellationToken);
 
         return detalles.Select(detalle =>
         {
             var rec = recepcion.FirstOrDefault(item => item.Id == detalle.Id);
-            var fac = facturado.FirstOrDefault(item => item.Id == detalle.Id);
             var conforme = rec?.Conforme ?? 0;
             var rechazado = rec?.Rechazado ?? 0;
-            var ya = fac?.Cantidad ?? 0;
+            var ya = facturado.TryGetValue(detalle.Id, out var cantidad) ? cantidad : 0;
             return new SaldoLineaDto(
                 detalle.Id,
                 detalle.InsumoId,

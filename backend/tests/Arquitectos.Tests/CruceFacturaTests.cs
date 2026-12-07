@@ -114,6 +114,18 @@ public class CruceFacturaTests
     }
 
     [Fact]
+    public void Cruce_con_valores_netos_de_nota_credito()
+    {
+        var resultado = CruceFactura.Cruzar(
+            [new LineaOcCruce(1, 10, 100, 10, 0)],
+            [new LineaFacturaCruce(0, 10, 1, 8, 100)],
+            800, 0, 800, 0, 100);
+
+        Assert.Equal(EstadoConciliacionFactura.Conciliada, resultado.Estado);
+        Assert.Equal(ResultadoCruceLinea.Ok, resultado.Lineas[0].Resultado);
+    }
+
+    [Fact]
     public void RedondeoDentroDeTolerancia_Cuadra()
     {
         var resultado = CruceFactura.Cruzar(

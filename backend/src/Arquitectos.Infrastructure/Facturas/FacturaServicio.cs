@@ -36,7 +36,8 @@ public sealed class FacturaServicio : IFacturaServicio
         int tamano,
         CancellationToken cancellationToken,
         int? estado = null,
-        bool? sinSegregacion = null)
+        bool? sinSegregacion = null,
+        byte? soporteRechazo = null)
     {
         if (desde is not null && hasta is not null && hasta < desde)
         {
@@ -44,7 +45,7 @@ public sealed class FacturaServicio : IFacturaServicio
         }
 
         var (paginaNormal, tamanoNormal) = Paginacion.Normalizar(pagina, tamano);
-        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor, estado, sinSegregacion);
+        var consulta = Filtrar(desde, hasta, proveedorId, construccionId, numero, nombreProveedor, estado, sinSegregacion, soporteRechazo);
         var total = await consulta.CountAsync(cancellationToken);
         var totalGeneral = await consulta
             .SelectMany(factura => factura.Detalles)
@@ -353,13 +354,20 @@ public sealed class FacturaServicio : IFacturaServicio
         string? numero,
         string? nombreProveedor,
         int? estado = null,
-        bool? sinSegregacion = null)
+        bool? sinSegregacion = null,
+        byte? soporteRechazo = null)
     {
         var consulta = _context.Facturas.AsNoTracking();
         if (estado is > 0)
         {
             var valor = (EstadoConciliacionFactura)estado.Value;
             consulta = consulta.Where(factura => factura.Estado == valor);
+        }
+
+        if (soporteRechazo is > 0)
+        {
+            var valor = (SoporteRechazo)soporteRechazo.Value;
+            consulta = consulta.Where(factura => factura.SoporteRechazo == valor);
         }
 
         if (sinSegregacion == true)
@@ -556,6 +564,8 @@ public sealed class FacturaServicio : IFacturaServicio
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.UnidadMedida)
             .Include(item => item.Detalles).ThenInclude(detalle => detalle.OrdenCompraDetalle)
             .Include(item => item.OrdenesCompra).ThenInclude(item => item.OrdenCompra)
+            .Include(item => item.NotasCredito)
+            .Include(item => item.ReemplazadaPorFactura)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (factura is null)
         {
@@ -588,6 +598,19 @@ public sealed class FacturaServicio : IFacturaServicio
             ? await DecidirAsync(factura, actual, cancellationToken)
             : new DecisionAprobacion(false, null, factura.AprobacionSinSegregacion, await DiferenciaDeAsync(factura, cancellationToken), 0);
 
+        var notas = factura.NotasCredito
+            .OrderByDescending(item => item.FechaRegistro)
+            .Select(item => new NotaCreditoResumenDto(
+                item.Id,
+                item.Numero,
+                item.Fecha,
+                item.Total,
+                item.Origen.ToString()))
+            .ToList();
+        FacturaReemplazoDto? reemplazo = factura.ReemplazadaPorFacturaId is int nuevaId
+            ? new FacturaReemplazoDto(nuevaId, factura.ReemplazadaPorFactura?.Numero ?? "")
+            : null;
+
         return new FacturaDto(
             factura.Id,
             factura.Numero,
@@ -611,7 +634,10 @@ public sealed class FacturaServicio : IFacturaServicio
             factura.UsuarioRegistro?.Nombre,
             factura.AprobacionSinSegregacion,
             decision.Puede,
-            decision.Motivo);
+            decision.Motivo,
+            factura.SoporteRechazo?.ToString(),
+            notas,
+            reemplazo);
     }
 
     private static FacturaDetalle CrearDetalle(LineaFacturaSolicitud linea, IReadOnlyDictionary<int, int?> unidades) =>
@@ -641,17 +667,15 @@ public sealed class FacturaServicio : IFacturaServicio
                 .GroupBy(item => item.OrdenCompraDetalleId!.Value)
                 .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.CantidadConforme) })
                 .ToListAsync(cancellationToken);
-            var facturado = await _context.FacturaDetalles.AsNoTracking()
-                .Where(item => item.OrdenCompraDetalleId != null
-                    && item.OrdenCompraDetalle!.OrdenCompraId == ordenId
-                    && item.Factura.Estado != EstadoConciliacionFactura.Rechazada)
-                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
-                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.Cantidad) })
-                .ToListAsync(cancellationToken);
+            var facturado = await FacturadoOrdenCompraConsulta.CantidadesNetasPorDetalleAsync(
+                _context,
+                detalles.Select(item => item.Id).ToArray(),
+                null,
+                cancellationToken);
             foreach (var detalle in detalles)
             {
                 var conforme = recibido.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0;
-                var ya = facturado.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0;
+                var ya = facturado.TryGetValue(detalle.Id, out var cantidad) ? cantidad : 0;
                 var pendiente = conforme - ya;
                 if (pendiente <= 0)
                 {
@@ -745,6 +769,7 @@ public sealed class FacturaServicio : IFacturaServicio
         var diferencia = await DiferenciaDeAsync(factura, cancellationToken);
         var umbral = await LecturaParametrosCompras.UmbralAprobacionAsync(_context, cancellationToken);
         factura.Estado = EstadoConciliacionFactura.Rechazada;
+        factura.SoporteRechazo = SoporteRechazo.Pendiente;
         factura.JustificacionAprobacion = texto;
         factura.AprobadaPorId = usuarioId;
         factura.AprobadaEn = DateTime.UtcNow;
@@ -895,55 +920,8 @@ public sealed class FacturaServicio : IFacturaServicio
         return null;
     }
 
-    private async Task EjecutarCruceAsync(Factura factura, CancellationToken cancellationToken)
-    {
-        var ids = factura.OrdenesCompra.Select(item => item.OrdenCompraId).ToArray();
-        var detalles = ids.Length == 0
-            ? []
-            : await _context.OrdenCompraDetalles.AsNoTracking()
-                .Where(item => ids.Contains(item.OrdenCompraId))
-                .ToListAsync(cancellationToken);
-        var detalleIds = detalles.Select(item => item.Id).ToArray();
-        var recibido = detalleIds.Length == 0
-            ? []
-            : await _context.RecepcionDetalles.AsNoTracking()
-                .Where(item => item.OrdenCompraDetalleId != null && detalleIds.Contains(item.OrdenCompraDetalleId.Value))
-                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
-                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.CantidadConforme) })
-                .ToListAsync(cancellationToken);
-        var facturado = detalleIds.Length == 0
-            ? []
-            : await _context.FacturaDetalles.AsNoTracking()
-                .Where(item => item.OrdenCompraDetalleId != null
-                    && detalleIds.Contains(item.OrdenCompraDetalleId.Value)
-                    && item.FacturaId != factura.Id
-                    && item.Factura.Estado != EstadoConciliacionFactura.Rechazada)
-                .GroupBy(item => item.OrdenCompraDetalleId!.Value)
-                .Select(grupo => new { Id = grupo.Key, Cantidad = grupo.Sum(item => item.Cantidad) })
-                .ToListAsync(cancellationToken);
-        var oc = detalles.Select(detalle => new LineaOcCruce(
-            detalle.Id,
-            detalle.InsumoId,
-            detalle.PrecioPactado,
-            recibido.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0,
-            facturado.FirstOrDefault(item => item.Id == detalle.Id)?.Cantidad ?? 0)).ToList();
-        var lineas = factura.Detalles.Select((detalle, indice) => new LineaFacturaCruce(
-            indice, detalle.InsumoId, detalle.OrdenCompraDetalleId, detalle.Cantidad, detalle.Precio)).ToList();
-        var (tolerancia, redondeo) = await LecturaParametrosCompras.ToleranciasAsync(_context, cancellationToken);
-        var cruce = CruceFactura.Cruzar(oc, lineas, factura.Subtotal, factura.Iva, factura.Total, tolerancia, redondeo);
-        var lista = factura.Detalles.ToList();
-        foreach (var resultado in cruce.Lineas)
-        {
-            var detalle = lista[resultado.Indice];
-            detalle.OrdenCompraDetalleId = resultado.OrdenCompraDetalleId;
-            detalle.ResultadoCruce = resultado.Resultado;
-            detalle.DiferenciaPrecio = resultado.DiferenciaPrecio;
-            detalle.DiferenciaCantidad = resultado.DiferenciaCantidad;
-        }
-
-        factura.Estado = cruce.Estado;
-        factura.ToleranciaAplicada = tolerancia;
-    }
+    private Task EjecutarCruceAsync(Factura factura, CancellationToken cancellationToken) =>
+        FacturaCruceEjecutor.EjecutarAsync(_context, factura, null, cancellationToken);
 
     private static string? ValidarForma(CrearFacturaSolicitud solicitud)
     {

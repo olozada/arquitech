@@ -14,11 +14,16 @@ namespace Arquitectos.Api.Controllers;
 public sealed class FacturasController : ControllerBase
 {
     private readonly IFacturaServicio _servicio;
+    private readonly INotaCreditoServicio _notasCredito;
     private readonly IValidator<CrearFacturaSolicitud> _validador;
 
-    public FacturasController(IFacturaServicio servicio, IValidator<CrearFacturaSolicitud> validador)
+    public FacturasController(
+        IFacturaServicio servicio,
+        INotaCreditoServicio notasCredito,
+        IValidator<CrearFacturaSolicitud> validador)
     {
         _servicio = servicio;
+        _notasCredito = notasCredito;
         _validador = validador;
     }
 
@@ -35,10 +40,22 @@ public sealed class FacturasController : ControllerBase
         [FromQuery] int tamano = 20,
         [FromQuery] int? estado = null,
         [FromQuery] bool? sinSegregacion = null,
+        [FromQuery] byte? soporteRechazo = null,
         CancellationToken cancellationToken = default)
     {
         var resultado = await _servicio.ConsultarAsync(
-            desde, hasta, proveedorId, construccionId, numero, nombreProveedor, pagina, tamano, cancellationToken, estado, sinSegregacion);
+            desde,
+            hasta,
+            proveedorId,
+            construccionId,
+            numero,
+            nombreProveedor,
+            pagina,
+            tamano,
+            cancellationToken,
+            estado,
+            sinSegregacion,
+            soporteRechazo);
         return Traducir(resultado);
     }
 
@@ -68,6 +85,36 @@ public sealed class FacturasController : ControllerBase
         }
 
         return Traducir(await _servicio.AprobarAsync(id, solicitud.Justificacion, usuarioId, cancellationToken));
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpGet("{id:int}/notas-credito")]
+    public async Task<IActionResult> ListarNotasCredito(int id, CancellationToken cancellationToken) =>
+        Traducir(await _notasCredito.ListarAsync(id, cancellationToken));
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpPost("{id:int}/notas-credito")]
+    public async Task<IActionResult> RegistrarNotaCredito(
+        int id, RegistrarNotaCreditoSolicitud solicitud, CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        return Traducir(await _notasCredito.RegistrarAsync(id, solicitud, usuarioId, cancellationToken));
+    }
+
+    [Authorize(Policy = Politicas.SoloAdministrador)]
+    [HttpPost("{id:int}/reemplazar")]
+    public async Task<IActionResult> Reemplazar(int id, ReemplazarFacturaSolicitud solicitud, CancellationToken cancellationToken)
+    {
+        if (LeerUsuarioId() is not int usuarioId)
+        {
+            return Unauthorized();
+        }
+
+        return Traducir(await _notasCredito.ReemplazarAsync(id, solicitud.FacturaNuevaId, usuarioId, cancellationToken));
     }
 
     [Authorize(Policy = Politicas.SoloAdministrador)]

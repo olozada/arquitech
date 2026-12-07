@@ -158,6 +158,8 @@ La tabla la arma otro componente. Arquitectos solo depende de dos vistas.
 | | `Subtotal`, `Iva`, `Total` | `decimal(18,2)` | No |
 | | `OrdenCompraReferida` | `varchar(40)` | Sí |
 | `vw_FacturasElectronicasDetalle` | `Referencia` | `varchar(100)` | No |
+
+**Notas crédito electrónicas (fuera de C4 hoy):** la vista no expone tipo de documento ni CUFE de factura referenciada. Arquitectos no propone notas crédito en `GET /api/facturas-electronicas/pendientes`; solo la captura manual vía `POST /api/facturas/{id}/notas-credito`. Cuando el otro componente publique columnas compatibles (tipo + referencia), se podrá extender C4 sin romper consumidores.
 | | `Linea` | `int` | No |
 | | `CodigoProducto` | `varchar(60)` | No |
 | | `Descripcion` | `varchar(500)` | No |

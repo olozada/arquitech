@@ -13,5 +13,8 @@
   { "metodo": "GET", "ruta": "api/actas/referencia-precio", "politica": "TomaActas", "obra": true, "precios": "si" },
   { "metodo": "POST", "ruta": "api/actas/{numero}/enviar-revision", "politica": "TomaActas", "obra": true, "precios": "si" },
   { "metodo": "POST", "ruta": "api/actas/{numero}/devolver", "politica": "RevisionActas", "obra": true, "precios": "no" },
-  { "metodo": "POST", "ruta": "api/actas/{numero}/terminar-revision", "politica": "RevisionActas", "obra": true, "precios": "no" }
+  { "metodo": "POST", "ruta": "api/actas/{numero}/terminar-revision", "politica": "RevisionActas", "obra": true, "precios": "no" },
+  { "metodo": "GET", "ruta": "api/facturas/{id}/notas-credito", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/facturas/{id}/notas-credito", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/facturas/{id}/reemplazar", "politica": "SoloAdministrador", "obra": false, "precios": "si" }
 ]

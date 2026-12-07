@@ -46,7 +46,15 @@ public class Factura
 
     public bool AprobacionSinSegregacion { get; set; }
 
+    public SoporteRechazo? SoporteRechazo { get; set; }
+
+    public int? ReemplazadaPorFacturaId { get; set; }
+
     public Proveedor Proveedor { get; set; } = null!;
+
+    public Factura? ReemplazadaPorFactura { get; set; }
+
+    public ICollection<NotaCredito> NotasCredito { get; set; } = [];
 
     public Usuario? UsuarioRegistro { get; set; }
 

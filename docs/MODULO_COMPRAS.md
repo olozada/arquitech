@@ -499,8 +499,9 @@ Reglas adicionales:
 - El cruce lee `ToleranciaPrecioLinea` y `ToleranciaRedondeo` **vigentes** de `ParametroCompras` y guarda el valor usado en `Factura.ToleranciaAplicada`.
 - Una factura `Conciliada`, `Aprobada` o `Rechazada` **no se recalcula** cuando cambian los parámetros. `POST /api/facturas/{id}/cruce` solo aplica a `PendienteCruce | ConDiferencias`.
 - **Aprobar con diferencias** (`ConDiferencias → Aprobada`): justificación obligatoria (mín. 10 caracteres), guarda `AprobadaPorId`, `AprobadaEn`. La diferencia (`DiferenciaAprobacionFactura`) suma `|DiferenciaPrecio × Cantidad|` y `|DiferenciaCantidad × PrecioPactado|`. Una línea `NoPedido` suma su valor completo. `FacturadoSinRecibir` usa la cantidad no recibida por el mayor entre el precio pactado y el facturado. Si el subtotal no cuadra con las líneas, o el total no cuadra con subtotal más IVA, fuera de `ToleranciaRedondeo`, se suma ese descuadre. Si hay más de un administrador activo, no aprueba quien registró la factura ni quien emitió una OC ligada, y si la diferencia es mayor o igual que `UmbralAprobacionDiferencia` solo aprueba quien tiene `Usuario.PuedeAprobarCompras`. Con un solo administrador activo se permite y queda `AprobacionSinSegregacion`. La auditoría es `AccionAuditoria.Aprobar` sobre `Factura`, con diferencia, umbral, justificación y si fue sin segregación. `FacturaDto` trae la diferencia, el nombre de quien registró, la marca y `PuedeAprobar` / `MotivoNoPuedeAprobar` del usuario que consulta.
-- **Rechazar** (`ConDiferencias → Rechazada`): motivo obligatorio. Cualquier administrador puede rechazar. Queda en auditoría (`AccionAuditoria.Rechazar`) con la diferencia. Las cantidades de esa factura dejan de contar como facturadas.
-- `FacturadoEnOtrasFacturas` excluye facturas `Rechazada`.
+- **Rechazar** (`ConDiferencias → Rechazada`): motivo obligatorio. Cualquier administrador puede rechazar. Queda `SoporteRechazo = Pendiente` y en auditoría (`AccionAuditoria.Rechazar`) con la diferencia. Mientras está `Rechazada` con soporte `Pendiente`, las cantidades siguen contando como facturadas en los saldos de la OC hasta que llegue nota crédito total, reemplazo o una nota parcial que la saque de `Rechazada`.
+- **Nota crédito** (solo administrador): `POST/GET /api/facturas/{id}/notas-credito`. Tablas `NotasCredito` / `NotaCreditoDetalles`. Único `(ProveedorId, Numero)` y `Cufe` si viene. **Total** → `SoporteRechazo = NotaCreditoTotal` y libera saldo de la OC. **Parcial** → re-cruce con cantidades/valores netos; puede volver a `Conciliada` o `ConDiferencias` (si queda con diferencias, rigen las mismas reglas de aprobación de la §8; quien registró la nota cuenta como quien registró la factura). **Reemplazo** → `POST /api/facturas/{id}/reemplazar` con otra factura del mismo proveedor y las mismas OC (`SoporteRechazo = Reemplazada`, `ReemplazadaPorFacturaId`). Los saldos de OC y la precarga de factura descuentan las notas crédito registradas.
+- `FacturadoEnOtrasFacturas` usa cantidades netas (facturado menos notas crédito), con la regla de rechazo pendiente arriba.
 - Tablero e informes de facturas (`InformesActa`, `MetricasDashboard`, `ReporteFacturas`, seguimiento de presupuesto) solo suman facturas `Conciliada | Aprobada` (las históricas migran como `Aprobada`).
 
 Endpoints (en `FacturasController`):
@@ -509,7 +510,11 @@ Endpoints (en `FacturasController`):
 POST /api/facturas/{id}/cruce        (SoloAdministrador)
 POST /api/facturas/{id}/aprobar      (SoloAdministrador) { justificacion }
 POST /api/facturas/{id}/rechazar     (SoloAdministrador) { motivo }
+POST /api/facturas/{id}/notas-credito   (SoloAdministrador)
+GET  /api/facturas/{id}/notas-credito   (SoloAdministrador)
+POST /api/facturas/{id}/reemplazar      (SoloAdministrador) { facturaNuevaId }
 GET  /api/facturas?sinSegregacion=true   filtra las aprobadas sin segregación
+GET  /api/facturas?soporteRechazo=1      rechazadas pendientes de soporte
 ```
 
 ---
