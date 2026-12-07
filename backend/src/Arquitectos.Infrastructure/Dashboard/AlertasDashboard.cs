@@ -83,7 +83,8 @@ public sealed partial class DashboardServicio : IDashboardServicio
             .Concat(ReglasAlertas.ObrasSinActividad(obras, hoy, _opciones))
             .Concat(ReglasAlertas.ActasTardias(actas, _opciones))
             .Concat(await AlertasPresupuestoAsync(filtro, desde, hasta, cancellationToken))
-            .Concat(await DobleCobroMaterialAsync(filtro, desde, hasta, cancellationToken));
+            .Concat(await DobleCobroMaterialAsync(filtro, desde, hasta, cancellationToken))
+            .Concat(await AlertasComprasAsync(filtro, hoy, cancellationToken));
 
         return ReglasAlertas.Ordenar(alertas).Take(_opciones.MaxAlertas).ToList();
     }

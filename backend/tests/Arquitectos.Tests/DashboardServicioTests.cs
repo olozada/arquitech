@@ -307,6 +307,90 @@ public sealed class DashboardServicioTests : IDisposable
     }
 
     [Fact]
+    public async Task Compras_A11_respeta_filtro_de_obra_y_ObrasPermitidas()
+    {
+        var catalogos = await SembrarAsync();
+        var proveedor = new Proveedor { Nombre = "Prov" };
+        _context.Add(proveedor);
+        await _context.SaveChangesAsync();
+        var hoy = new DateOnly(2026, 6, 15);
+        _servicio.InstanteUtc = DateTime.SpecifyKind(hoy.ToDateTime(new TimeOnly(12, 0)), DateTimeKind.Utc);
+        await OrdenEmitidaAsync(catalogos.ConstruccionId, proveedor.Id, 1, hoy.AddDays(-20), subtotal: 100m);
+        await OrdenEmitidaAsync(catalogos.OtraConstruccionId, proveedor.Id, 2, hoy.AddDays(-20), subtotal: 200m);
+
+        var filtro = new FiltroDashboard { Desde = hoy.AddMonths(-1), Hasta = hoy, ConstruccionId = catalogos.ConstruccionId };
+        var obra = await _servicio.AlertasAsync(filtro, "A11", null, 1, CancellationToken.None);
+        var alerta = Assert.Single(obra.Alertas);
+        Assert.Equal(100m, alerta.Impacto);
+        Assert.Equal(1, alerta.OrdenCompraId);
+
+        _servicio.ObrasPermitidasPrueba = [catalogos.ConstruccionId];
+        var restringido = await _servicio.AlertasAsync(filtro with { ConstruccionId = null }, "A11", null, 1, CancellationToken.None);
+        Assert.Single(restringido.Alertas);
+        Assert.Equal(catalogos.ConstruccionId, restringido.Alertas[0].ConstruccionId);
+    }
+
+    [Fact]
+    public async Task Compras_A13_no_lista_rechazada_con_soporte_cerrado()
+    {
+        var catalogos = await SembrarAsync();
+        var proveedor = new Proveedor { Nombre = "Prov" };
+        var insumo = new Insumo { Descripcion = "Cemento", Tipo = TipoInsumo.Material };
+        _context.AddRange(proveedor, insumo);
+        await _context.SaveChangesAsync();
+        var hoy = new DateOnly(2026, 6, 15);
+        _servicio.InstanteUtc = DateTime.SpecifyKind(hoy.ToDateTime(new TimeOnly(12, 0)), DateTimeKind.Utc);
+        var pendiente = FacturaAlerta(catalogos.ConstruccionId, insumo.Id, proveedor.Id, SoporteRechazo.Pendiente, hoy.AddDays(-10));
+        var cerrada = FacturaAlerta(catalogos.ConstruccionId, insumo.Id, proveedor.Id, SoporteRechazo.NotaCreditoTotal, hoy.AddDays(-10));
+        _context.AddRange(pendiente, cerrada);
+        await _context.SaveChangesAsync();
+
+        var alertas = await _servicio.AlertasAsync(
+            new FiltroDashboard { Desde = hoy.AddMonths(-1), Hasta = hoy },
+            "A13",
+            null,
+            1,
+            CancellationToken.None);
+
+        var alerta = Assert.Single(alertas.Alertas);
+        Assert.Equal(pendiente.Id, alerta.FacturaId);
+    }
+
+    [Fact]
+    public async Task MaxAlertas_incluye_compras_y_ordena_por_severidad()
+    {
+        var catalogos = await SembrarAsync();
+        var proveedor = new Proveedor { Nombre = "Prov" };
+        _context.Add(proveedor);
+        await _context.SaveChangesAsync();
+        var hoy = new DateOnly(2026, 6, 15);
+        var servicio = new DashboardServicio(
+            _context,
+            Options.Create(new OpcionesDashboard { MaxAlertas = 2 }),
+            new MemoryCache(new MemoryCacheOptions { SizeLimit = 200 }))
+        {
+            InstanteUtc = DateTime.SpecifyKind(hoy.ToDateTime(new TimeOnly(12, 0)), DateTimeKind.Utc)
+        };
+        var insumo = new Insumo { Descripcion = "Varilla", Tipo = TipoInsumo.Material };
+        _context.Add(insumo);
+        await _context.SaveChangesAsync();
+        await OrdenEmitidaAsync(catalogos.ConstruccionId, proveedor.Id, 1, hoy.AddDays(-30), subtotal: 10m);
+        var facturaAlta = FacturaAlerta(
+            catalogos.ConstruccionId,
+            insumo.Id,
+            proveedor.Id,
+            fechaRegistro: hoy.AddDays(-10),
+            estado: EstadoConciliacionFactura.ConDiferencias);
+        _context.Add(facturaAlta);
+        await _context.SaveChangesAsync();
+
+        var tablero = await servicio.ObtenerAsync(new FiltroDashboard { Desde = hoy.AddMonths(-1), Hasta = hoy }, CancellationToken.None);
+
+        Assert.Equal(2, tablero.AlertasTop.Count);
+        Assert.Equal("Alta", tablero.AlertasTop[0].Severidad);
+    }
+
+    [Fact]
     public void Rechaza_un_rango_invertido()
     {
         var validador = new FiltroDashboardValidador();
@@ -399,6 +483,85 @@ public sealed class DashboardServicioTests : IDisposable
             ]
         });
         await _context.SaveChangesAsync();
+    }
+
+    private async Task OrdenEmitidaAsync(int obraId, int proveedorId, int numero, DateOnly fechaEntrega, decimal subtotal)
+    {
+        _context.OrdenesCompra.Add(new OrdenCompra
+        {
+            Numero = numero,
+            ProveedorId = proveedorId,
+            ConstruccionId = obraId,
+            Fecha = fechaEntrega,
+            FechaEntrega = fechaEntrega,
+            Estado = EstadoOrdenCompra.Emitida,
+            EmitidaEn = DateTime.UtcNow,
+            FechaRegistro = DateTime.UtcNow,
+            Detalles =
+            [
+                new OrdenCompraDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = await InsumoIdAsync(),
+                    Cantidad = 1,
+                    PrecioPactado = subtotal,
+                    Descripcion = "Material",
+                    Subtotal = subtotal
+                }
+            ]
+        });
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task<int> InsumoIdAsync()
+    {
+        var existente = await _context.Set<Insumo>().Select(item => item.Id).FirstOrDefaultAsync();
+        if (existente != 0)
+        {
+            return existente;
+        }
+
+        var insumo = new Insumo { Descripcion = "Genérico", Tipo = TipoInsumo.Material };
+        _context.Add(insumo);
+        await _context.SaveChangesAsync();
+        return insumo.Id;
+    }
+
+    private static Factura FacturaAlerta(
+        int obraId,
+        int insumoId,
+        int proveedorId,
+        SoporteRechazo? soporte = null,
+        DateOnly? fechaRegistro = null,
+        EstadoConciliacionFactura estado = EstadoConciliacionFactura.Rechazada)
+    {
+        var fecha = fechaRegistro ?? new DateOnly(2026, 6, 1);
+        var registro = DateTime.SpecifyKind(fecha.ToDateTime(new TimeOnly(8, 0)), DateTimeKind.Utc);
+        return new Factura
+        {
+            Numero = "F-" + Guid.NewGuid().ToString("N")[..6],
+            Fecha = fecha,
+            ProveedorId = proveedorId,
+            Subtotal = 100m,
+            Iva = 0,
+            Total = 100m,
+            Estado = estado,
+            SoporteRechazo = soporte,
+            FechaRegistro = registro,
+            AprobadaEn = estado == EstadoConciliacionFactura.Rechazada ? registro.AddDays(1) : null,
+            Detalles =
+            [
+                new FacturaDetalle
+                {
+                    ConstruccionId = obraId,
+                    InsumoId = insumoId,
+                    Cantidad = 1,
+                    Precio = 100m,
+                    Descripcion = "Línea",
+                    Subtotal = 100m
+                }
+            ]
+        };
     }
 
     private static FiltroDashboard FiltroMarzo() => new()

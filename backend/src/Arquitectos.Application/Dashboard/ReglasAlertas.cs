@@ -276,8 +276,16 @@ public static class ReglasAlertas
 
     public static IReadOnlyList<AlertaDto> Ordenar(IEnumerable<AlertaDto> alertas) =>
         alertas
-            .OrderByDescending(alerta => alerta.Impacto ?? decimal.MinValue)
+            .OrderByDescending(alerta => PesoSeveridad(alerta.Severidad))
+            .ThenByDescending(alerta => alerta.Impacto ?? decimal.MinValue)
             .ThenBy(alerta => alerta.Tipo)
             .ThenBy(alerta => alerta.NumeroActa)
             .ToList();
+
+    private static int PesoSeveridad(string severidad) => severidad switch
+    {
+        "Alta" => 3,
+        "Media" => 2,
+        _ => 1
+    };
 }

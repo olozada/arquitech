@@ -29,7 +29,9 @@ public sealed record AlertaDto(
     int? NumeroActa,
     int? ConstruccionId,
     string? Construccion,
-    decimal? Impacto);
+    decimal? Impacto,
+    int? OrdenCompraId = null,
+    int? FacturaId = null);
 
 public sealed record CalidadDatosDto(
     decimal PctMaterialesConPrecio,
@@ -99,6 +101,55 @@ public sealed record CobroMaterial(
     bool EsMaterial);
 
 public sealed record RecepcionConforme(int ConstruccionId, int InsumoId, decimal Valor);
+
+public sealed record OcEmitidaSinRecepcion(
+    int OrdenCompraId,
+    int Numero,
+    int ConstruccionId,
+    string Construccion,
+    string Proveedor,
+    decimal Subtotal,
+    DateOnly? FechaEntrega,
+    DateOnly? EmitidaEnLocal);
+
+public sealed record LineaRecibidoSinFacturar(
+    int OrdenCompraId,
+    int Numero,
+    int ConstruccionId,
+    string Construccion,
+    int OrdenCompraDetalleId,
+    string Insumo,
+    decimal CantidadPendiente,
+    decimal PrecioPactado,
+    DateOnly FechaSoporte);
+
+public sealed record FacturaPendienteDecision(
+    int FacturaId,
+    string Numero,
+    int ConstruccionId,
+    string Construccion,
+    bool EsRechazadaPendienteSoporte,
+    DateOnly FechaReferencia,
+    decimal Impacto);
+
+public sealed record OcParcialDetenida(
+    int OrdenCompraId,
+    int Numero,
+    int ConstruccionId,
+    string Construccion,
+    DateOnly UltimaRecepcion,
+    decimal SaldoValor);
+
+public sealed record LineaRechazoSinReposicion(
+    int OrdenCompraId,
+    int Numero,
+    int ConstruccionId,
+    string Construccion,
+    string Insumo,
+    decimal CantidadRechazada,
+    decimal PrecioPactado,
+    DateOnly FechaSoporte,
+    bool TieneReposicionOAjuste);
 
 public sealed record ActaRegistro(
     int NumeroActa,

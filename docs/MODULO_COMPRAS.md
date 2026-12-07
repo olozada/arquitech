@@ -527,9 +527,9 @@ GET  /api/facturas?soporteRechazo=1      rechazadas pendientes de soporte
 | --- | --- | --- |
 | `ToleranciaPrecioLinea` | `0` | % de diferencia permitida entre precio facturado y pactado, por línea |
 | `ToleranciaRedondeo` | `100` | Pesos de diferencia permitida en subtotal y total del documento |
-| `DiasOcSinRecibir` | `15` | Alerta del tablero |
-| `DiasRecibidoSinFacturar` | `30` | Alerta del tablero |
 | `UmbralAprobacionDiferencia` | `500000` | Pesos de diferencia desde los cuales solo aprueba un usuario con `PuedeAprobarCompras` |
+
+Los plazos de las alertas de compras en el tablero (A11–A15, ver `docs/mejoras/MEJORA_11_COMPRAS_ALERTAS.md`) **no** están en esta tabla: se configuran en `OpcionesDashboard` / sección `Dashboard` de `appsettings` (`DiasOcSinRecepcion`, `DiasEntregaSinFecha`, `DiasRecibidoSinFacturar`, `DiasFacturaSinDecidir`, `DiasParcialDetenida`, `DiasReposicion`).
 
 - Servicio `ParametroComprasServicio` con caché en memoria invalidada al guardar.
 - Validación: tolerancias entre 0 y 100; días entre 1 y 365; `UmbralAprobacionDiferencia` mayor o igual que 0. Concurrencia con `RowVersion`.

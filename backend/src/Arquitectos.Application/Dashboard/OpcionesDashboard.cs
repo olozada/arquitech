@@ -30,6 +30,24 @@ public sealed class OpcionesDashboard
     [Range(1, 1000)]
     public int MaxAlertas { get; set; } = 100;
 
+    [Range(1, 365)]
+    public int DiasOcSinRecepcion { get; set; } = 7;
+
+    [Range(1, 365)]
+    public int DiasEntregaSinFecha { get; set; } = 15;
+
+    [Range(1, 365)]
+    public int DiasRecibidoSinFacturar { get; set; } = 30;
+
+    [Range(1, 365)]
+    public int DiasFacturaSinDecidir { get; set; } = 5;
+
+    [Range(1, 365)]
+    public int DiasParcialDetenida { get; set; } = 15;
+
+    [Range(1, 365)]
+    public int DiasReposicion { get; set; } = 10;
+
     public decimal UmbralFraccion => UmbralDesvioPrecioPct / 100m;
 
     public decimal UmbralFraccionPresupuesto => UmbralDesvioPresupuestoPct / 100m;

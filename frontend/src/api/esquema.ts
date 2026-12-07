@@ -7520,6 +7520,10 @@ export interface components {
             construccion?: string | null;
             /** Format: double */
             impacto?: number | null;
+            /** Format: int32 */
+            ordenCompraId?: number | null;
+            /** Format: int32 */
+            facturaId?: number | null;
         };
         ApuSolicitud: {
             codigo?: string | null;
