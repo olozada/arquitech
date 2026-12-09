@@ -18,15 +18,23 @@
 | — | La foto pendiente sobrevive al reemplazo del paquete y a 5 intentos aparece en Pendientes | `adjuntos_pendientes` | ✅ `adjunto_reintentos_test.dart`: «la foto pendiente sobrevive al paquete y a los 5 intentos queda en Pendientes» |
 | 01–08 | Acta que cambió de etapa, línea reasignada o justificación exigida quedan en Pendientes con el mensaje del servidor | `sincronizador_movil.dart` | ✅ `sincronizador_movil_test.dart`: «rechazo por etapa fuera de Borrador queda en Pendientes» (mejora 03), «EditarLinea en conflicto por reasignación queda en Pendientes» (mejora 08), «rechazo por justificación queda en Pendientes con el mensaje del servidor» (mejora 04) |
 
+## Servidor (idempotencia bajo concurrencia)
+
+| Requisito | Prueba (`Arquitectos.Tests`) |
+| --- | --- |
+| Dos lotes simultáneos del mismo dispositivo con la misma `IdOperacion`: la operación se aplica una sola vez y ambos lotes reciben el mismo resultado (`LineaId`, estado) | ✅ `SincronizadorMovilConcurrenciaTests.Dos_lotes_paralelos_misma_id_operacion_aplican_una_vez_y_devuelven_el_mismo_resultado` |
+
 ## Pasos
 
 1. Buscar cada prueba. Si existe y pasa, marcar la fila con ✅ en este archivo.
 2. Si no existe, escribirla. Si falla, corregir el código según `AUDITORIA_MOVIL.md` (sección indicada) **sin** cambiar el contrato del servidor.
-3. Prueba de integración contra la API de desarrollo (`SincronizacionMovilTests` en backend ya cubre el lado servidor): revisar que exista `SincronizadorMovilConcurrenciaTests` para dos lotes simultáneos del mismo dispositivo.
+3. Prueba de integración contra la API de desarrollo (`SincronizacionMovilTests` en backend ya cubre el lado servidor): revisar que exista `SincronizadorMovilConcurrenciaTests` para dos lotes simultáneos del mismo dispositivo — ✅ ver tabla **Servidor** arriba.
 4. Actualizar `docs/MOVIL.md` con una sección "Garantías de la cola" que liste estas cinco reglas.
 
 ## Criterios de aceptación
 
 - [x] Las cinco pruebas existen y pasan (`dart format . && flutter analyze && flutter test`). La sexta fila cita pruebas que ya estaban en `sincronizador_movil_test.dart`.
 - [x] `docs/MOVIL.md` documenta las garantías.
-- [x] No hizo falta corregir código de producción: C2, A1 y A2 ya estaban implementados. La suite de `movil/` quedó en verde (`movil/test/ultimo_flutter_test.txt`). `SincronizadorMovilConcurrenciaTests` ya cubre dos lotes simultáneos del mismo dispositivo en el backend.
+- [x] No hizo falta corregir código de producción: C2, A1 y A2 ya estaban implementados. La suite de `movil/` quedó en verde (`movil/test/ultimo_flutter_test.txt`).
+- [x] Concurrencia de sincronización en el servidor verificada — `SincronizadorMovilConcurrenciaTests.Dos_lotes_paralelos_misma_id_operacion_aplican_una_vez_y_devuelven_el_mismo_resultado`.
+- [x] `verificar` backend en verde (parte servidor).
