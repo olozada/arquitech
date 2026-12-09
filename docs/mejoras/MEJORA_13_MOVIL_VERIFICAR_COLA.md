@@ -9,13 +9,14 @@
 
 ## Qué verificar
 
-| # | Requisito (de `AUDITORIA_MOVIL.md`) | Dónde mirar | Prueba que debe existir (`movil/test`) |
+| # | Requisito (de `AUDITORIA_MOVIL.md`) | Dónde mirar | Prueba |
 | --- | --- | --- | --- |
-| C2 | `sincronizar()` corta si un lote no reduce las pendientes; máximo 2 llamadas sin avance; muestra aviso | `lib/app/controlador.dart`, `lib/sincronizacion/` | `sincronizador_sin_avance_test.dart`: cliente simulado que nunca devuelve resultado |
-| A1 | Al abrir la app, `outbox.estado = 'enviando'` → `'pendiente'` (`ColaMovil.recuperarEnviando`) | arranque de la app / controlador de sesión | `cola_recupera_enviando_test.dart` y una edición sobre un `AgregarLinea` recuperado que **sí** compacta |
-| A2 | Por operación: (1) `pendientes.insertar` con `INSERT OR REPLACE` por `id_operacion`; (2) en transacción: quitar de outbox + aplicar local | `_procesarResultados` | `procesar_resultados_falla_intermedia_test.dart`: excepción entre (1) y (2); al reintentar queda **un** registro en pendientes |
-| — | Una `RegistrarRecepcion` nunca se compacta ni se fusiona | cola | `cola_recepcion_no_compacta_test.dart` |
-| — | La foto pendiente sobrevive al reemplazo del paquete y a 5 intentos aparece en Pendientes | `adjuntos_pendientes` | `adjunto_reintentos_test.dart` |
+| C2 | `sincronizar()` corta si un lote no reduce las pendientes; máximo 2 llamadas sin avance; muestra aviso | `lib/app/controlador_sincronizacion.dart` | ✅ `controlador_sincronizacion_test.dart`: «servidor sin resultado corta el bucle y deja la operación pendiente» |
+| A1 | Al abrir la app, `outbox.estado = 'enviando'` → `'pendiente'` y la edición de ese `AgregarLinea` se compacta | `ControladorAplicacion.iniciar` + `ColaMovil.recuperarEnviando` | ✅ `cola_recupera_enviando_test.dart`: «al iniciar, enviando vuelve a pendiente y la edición se compacta». También `cola_movil_test.dart`: «recuperar enviando fusiona la edición en AgregarLinea» |
+| A2 | Por operación: (1) `pendientes.insertar` con `INSERT OR REPLACE` por `id_operacion`; (2) en transacción: quitar de outbox + aplicar local | `_procesarResultados` | ✅ `procesar_resultados_falla_intermedia_test.dart`: «un corte entre pendientes y la outbox no duplica el rechazo» |
+| — | Una `RegistrarRecepcion` nunca se compacta ni se fusiona | `ColaMovil.encolarRecepcion` | ✅ `cola_recepcion_no_compacta_test.dart`: «dos recepciones quedan como dos operaciones». También `recepciones_local_test.dart` (dos guardados, dos filas en outbox) |
+| — | La foto pendiente sobrevive al reemplazo del paquete y a 5 intentos aparece en Pendientes | `adjuntos_pendientes` | ✅ `adjunto_reintentos_test.dart`: «la foto pendiente sobrevive al paquete y a los 5 intentos queda en Pendientes» |
+| 01–08 | Acta que cambió de etapa, línea reasignada o justificación exigida quedan en Pendientes con el mensaje del servidor | `sincronizador_movil.dart` | ✅ `sincronizador_movil_test.dart`: «rechazo por etapa fuera de Borrador queda en Pendientes» (mejora 03), «EditarLinea en conflicto por reasignación queda en Pendientes» (mejora 08), «rechazo por justificación queda en Pendientes con el mensaje del servidor» (mejora 04) |
 
 ## Pasos
 
@@ -26,6 +27,6 @@
 
 ## Criterios de aceptación
 
-- [ ] Las cinco pruebas existen y pasan (`dart format . && flutter analyze && flutter test`).
-- [ ] `docs/MOVIL.md` documenta las garantías.
-- [ ] Si se corrigió código, `verificar` en verde.
+- [x] Las cinco pruebas existen y pasan (`dart format . && flutter analyze && flutter test`). La sexta fila cita pruebas que ya estaban en `sincronizador_movil_test.dart`.
+- [x] `docs/MOVIL.md` documenta las garantías.
+- [x] No hizo falta corregir código de producción: C2, A1 y A2 ya estaban implementados. La suite de `movil/` quedó en verde (`movil/test/ultimo_flutter_test.txt`). `SincronizadorMovilConcurrenciaTests` ya cubre dos lotes simultáneos del mismo dispositivo en el backend.
