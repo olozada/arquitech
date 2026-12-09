@@ -29,6 +29,7 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
     private readonly CupoGeneracionMovil _cupo;
     private readonly ILogger<GeneradorPaqueteMovil> _logger;
     private readonly IReferenciaPrecioServicio _referencias;
+    private readonly ArchivosPaqueteMovil _archivos;
 
     public GeneradorPaqueteMovil(
         ArquitectosDbContext context,
@@ -37,7 +38,8 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         TimeProvider reloj,
         CupoGeneracionMovil cupo,
         ILogger<GeneradorPaqueteMovil> logger,
-        IReferenciaPrecioServicio referencias)
+        IReferenciaPrecioServicio referencias,
+        ArchivosPaqueteMovil archivos)
     {
         _context = context;
         _presupuestos = presupuestos;
@@ -46,13 +48,14 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         _reloj = reloj;
         _cupo = cupo;
         _logger = logger;
+        _archivos = archivos;
     }
 
     public async Task<ResultadoPaquete> GenerarAsync(int usuarioId, long? sesionId, CancellationToken cancellationToken)
     {
         await _cupo.EsperarAsync(cancellationToken);
         var cronometro = Stopwatch.StartNew();
-        var sqlite = Path.Combine(ArchivosPaqueteMovil.Directorio(), $"{Guid.NewGuid():N}.sqlite");
+        var sqlite = Path.Combine(_archivos.Directorio(), $"{Guid.NewGuid():N}.sqlite");
         var comprimido = sqlite + ".gz";
         FileStream? entrega = null;
         try
@@ -97,10 +100,10 @@ public sealed class GeneradorPaqueteMovil : IGeneradorPaqueteMovil
         }
         finally
         {
-            ArchivosPaqueteMovil.Borrar(sqlite);
+            _archivos.Borrar(sqlite);
             if (entrega is null)
             {
-                ArchivosPaqueteMovil.Borrar(comprimido);
+                _archivos.Borrar(comprimido);
             }
 
             _cupo.Liberar();

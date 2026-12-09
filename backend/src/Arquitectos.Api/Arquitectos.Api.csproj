@@ -44,6 +44,8 @@
     <Content Remove="logs\**\*" />
     <None Remove="logs\**\*" />
     <Compile Remove="logs\**\*" />
+    <Content Remove="datos\**" />
+    <None Remove="datos\**" />
   </ItemGroup>
 
   <ItemGroup>

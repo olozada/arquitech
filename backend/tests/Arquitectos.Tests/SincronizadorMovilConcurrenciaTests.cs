@@ -86,7 +86,7 @@ public sealed class SincronizadorMovilConcurrenciaTests : IAsyncLifetime
         _sincronizador = new SincronizadorMovil(
             _contexto,
             operaciones,
-            new RecepcionServicio(_contexto),
+            PruebasAlmacenamiento.Recepciones(_contexto),
             Options.Create(new OpcionesMovil { VersionEsquema = 1, MaxOperacionesLote = 500 }),
             TimeProvider.System,
             NullLogger<SincronizadorMovil>.Instance);

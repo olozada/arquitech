@@ -58,14 +58,13 @@ public sealed class OrdenCompraServicioTests : IDisposable
         var datos = await SembrarAsync();
         var creada = await _servicio.CrearAsync(Solicitud(datos, 100), SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await _servicio.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         var parcial = await recepciones.RegistrarAsync(
             creada.Valor.Id,
             Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, 4, 0),
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         Assert.Equal(EstadoCompra.Ok, parcial.Estado);
         Assert.Equal(EstadoOrdenCompra.RecibidaParcial, await EstadoAsync(creada.Valor.Id));
@@ -79,7 +78,6 @@ public sealed class OrdenCompraServicioTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         Assert.Equal(EstadoOrdenCompra.Recibida, await EstadoAsync(creada.Valor.Id));
     }
@@ -282,7 +280,7 @@ public sealed class RecepcionServicioTests : IDisposable
             Detalles = [new LineaOrdenCompraSolicitud { InsumoId = insumo.Id, Cantidad = 2, PrecioPactado = 10, Descripcion = "Varilla" }]
         }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await ordenes.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var servicio = new RecepcionServicio(_context);
+        var servicio = PruebasAlmacenamiento.Recepciones(_context);
         var prohibida = await servicio.RegistrarAsync(
             creada.Valor.Id,
             new RecepcionSolicitud
@@ -295,7 +293,6 @@ public sealed class RecepcionServicioTests : IDisposable
             almacenista.Id,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         Assert.Equal(EstadoCompra.Prohibido, prohibida.Estado);
 
@@ -322,7 +319,6 @@ public sealed class RecepcionServicioTests : IDisposable
             almacenista.Id,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         Assert.Equal(EstadoCompra.Invalido, sinMotivo.Estado);
 
@@ -334,7 +330,7 @@ public sealed class RecepcionServicioTests : IDisposable
             FechaSoporte = new DateOnly(2026, 12, 2),
             IdCliente = idCliente,
             Detalles = [new LineaRecepcionSolicitud { OrdenCompraDetalleId = creada.Valor.Detalles[0].Id, InsumoId = insumo.Id, CantidadConforme = 1 }]
-        }, almacenista.Id, null, null, Path.GetTempPath(), CancellationToken.None);
+        }, almacenista.Id, null, null, CancellationToken.None);
         var repetida = await servicio.RegistrarAsync(creada.Valor.Id, new RecepcionSolicitud
         {
             TipoSoporte = TipoSoporteRecepcion.Remision,
@@ -342,7 +338,7 @@ public sealed class RecepcionServicioTests : IDisposable
             FechaSoporte = new DateOnly(2026, 12, 2),
             IdCliente = idCliente,
             Detalles = [new LineaRecepcionSolicitud { OrdenCompraDetalleId = creada.Valor.Detalles[0].Id, InsumoId = insumo.Id, CantidadConforme = 1 }]
-        }, almacenista.Id, null, null, Path.GetTempPath(), CancellationToken.None);
+        }, almacenista.Id, null, null, CancellationToken.None);
         Assert.Equal(primera.Valor!.Id, repetida.Valor!.Id);
         Assert.Equal(1, await _context.Recepciones.CountAsync());
 

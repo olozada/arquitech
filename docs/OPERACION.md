@@ -220,6 +220,29 @@ DROP DATABASE [ARQUITECTOS_RESTAURACION];
 - Copiar `D:\Respaldos\ARQUITECTOS` fuera del servidor.
 - Restaurar en `ARQUITECTOS_RESTAURACION`, revisar los conteos y borrar esa base.
 
+## Archivos de la aplicación (fuera del sitio IIS)
+
+Desde la mejora 16, los adjuntos de recepciones, los Excel originales de importación MPSI y los temporales de paquetes móvil **no** viven en la carpeta publicada de la API. La ruta se configura con `Almacenamiento:RutaBase`. En el servidor use una carpeta absoluta, por ejemplo `D:\ArquitectosDatos`, mediante la variable de entorno del grupo de aplicaciones **`Almacenamiento__RutaBase`**. No la escriba en `appsettings.Production.json`.
+
+En desarrollo puede quedar `datos` relativa al directorio de la API.
+
+### Antes de publicar la versión que usa ruta externa
+
+1. Cree la carpeta destino (p. ej. `D:\ArquitectosDatos`).
+2. Conceda **modificar** al usuario del grupo de aplicaciones de IIS sobre esa carpeta.
+3. Copie el contenido actual sin borrar el origen:
+
+```powershell
+.\mover_datos_publicacion.ps1 -Destino D:\ArquitectosDatos -Origen C:\ruta\al\sitio\api\datos
+```
+
+4. Defina `Almacenamiento__RutaBase` en IIS y publique la API.
+5. Verifique `/api/health/ready` (incluye comprobación de almacenamiento escribible).
+
+### Respaldo
+
+Incluya `Almacenamiento:RutaBase` en el **respaldo de archivos** del servidor (junto con la base de datos). Si solo se respalda la carpeta del sitio, se pierden adjuntos e importaciones MPSI.
+
 ## Iconos del menú
 
 La migración `IconosLucide` cambia `MenuOpciones.Icono`: deja de guardar la clase de Font Awesome y guarda el nombre del ícono de Lucide. Aplique `backend/scripts/actualizar_local.sql` junto con la publicación del frontend nuevo. El frontend nuevo todavía dibuja el ícono si la columna conserva la clase anterior. El frontend publicado no entiende los nombres de Lucide, así que no aplique esa parte del script antes de copiar el frontend.

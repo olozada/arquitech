@@ -358,7 +358,7 @@ public sealed class NotaCreditoServicioTests : IDisposable
         }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await _ordenes.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         var ordenDto = creada.Valor;
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         await recepciones.RegistrarAsync(
             ordenDto.Id,
             new RecepcionSolicitud
@@ -379,7 +379,6 @@ public sealed class NotaCreditoServicioTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         var total = cantidad * precio;
         var factura = await _facturas.CrearAsync(new CrearFacturaSolicitud

@@ -19,6 +19,7 @@ public sealed class ConfiguracionConexionTests : IDisposable
     private readonly string _api;
     private readonly string? _cadenaAnterior;
     private readonly string? _jwtAnterior;
+    private readonly string? _almacenamientoAnterior;
 
     public ConfiguracionConexionTests()
     {
@@ -36,6 +37,7 @@ public sealed class ConfiguracionConexionTests : IDisposable
             """);
         _cadenaAnterior = Environment.GetEnvironmentVariable("ConnectionStrings__Arquitectos");
         _jwtAnterior = Environment.GetEnvironmentVariable("Jwt__Key");
+        _almacenamientoAnterior = Environment.GetEnvironmentVariable("Almacenamiento__RutaBase");
     }
 
     [Fact]
@@ -43,6 +45,7 @@ public sealed class ConfiguracionConexionTests : IDisposable
     {
         Environment.SetEnvironmentVariable("Jwt__Key", new string('k', 40));
         Environment.SetEnvironmentVariable("ConnectionStrings__Arquitectos", Cadena("DESDE_VARIABLE"));
+        AlmacenamientoProduccionExterno();
 
         using var fabrica = Fabrica(Environments.Production);
         using var cliente = fabrica.CreateClient();
@@ -158,10 +161,18 @@ public sealed class ConfiguracionConexionTests : IDisposable
     {
         Environment.SetEnvironmentVariable("ConnectionStrings__Arquitectos", _cadenaAnterior);
         Environment.SetEnvironmentVariable("Jwt__Key", _jwtAnterior);
+        Environment.SetEnvironmentVariable("Almacenamiento__RutaBase", _almacenamientoAnterior);
         if (Directory.Exists(_base))
         {
             Directory.Delete(_base, recursive: true);
         }
+    }
+
+    private static void AlmacenamientoProduccionExterno()
+    {
+        var externa = Path.Combine(Path.GetTempPath(), "arq-prod-alm-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(externa);
+        Environment.SetEnvironmentVariable("Almacenamiento__RutaBase", externa);
     }
 
     private WebApplicationFactory<Program> Fabrica(string entorno) =>

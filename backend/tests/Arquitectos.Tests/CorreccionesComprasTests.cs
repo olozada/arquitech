@@ -84,7 +84,7 @@ public sealed class CorreccionesComprasTests : IDisposable
         await ordenes.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         var ajeno = await UsuarioAsync(otra.Id);
         var propio = await UsuarioAsync(datos.ObraId, "propio");
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         await using var png = new MemoryStream([1, 2, 3]);
         var recibida = await recepciones.RegistrarAsync(
             creada.Valor.Id,
@@ -92,7 +92,6 @@ public sealed class CorreccionesComprasTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             png,
             "soporte.png",
-            Path.GetTempPath(),
             CancellationToken.None);
 
         foreach (var servicio in new Func<Task<EstadoCompra>>[]
@@ -122,7 +121,7 @@ public sealed class CorreccionesComprasTests : IDisposable
         var ordenes = new OrdenCompraServicio(_context);
         var creada = await ordenes.CrearAsync(Orden(datos, 1_000, 1_000), SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await ordenes.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         await recepciones.RegistrarAsync(
             creada.Valor.Id,
             new RecepcionSolicitud
@@ -135,7 +134,6 @@ public sealed class CorreccionesComprasTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
 
         var facturas = new FacturaServicio(_context);
@@ -162,7 +160,6 @@ public sealed class CorreccionesComprasTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            Path.GetTempPath(),
             CancellationToken.None);
         var cercana = await facturas.CrearAsync(
             FacturaDeOrden(datos, otra.Valor, 1_000_050, 1_000_050, "F-2"),
@@ -189,16 +186,16 @@ public sealed class CorreccionesComprasTests : IDisposable
         var propio = await UsuarioAsync(datos.ObraId);
         var otro = await UsuarioAsync(datos.ObraId, "otro");
         var ajeno = await UsuarioAsync(otra.Id, "ajeno");
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         var idCliente = Guid.NewGuid();
         var primera = await recepciones.RegistrarAsync(
-            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente), propio, null, null, Path.GetTempPath(), CancellationToken.None);
+            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente), propio, null, null, CancellationToken.None);
         var repetida = await recepciones.RegistrarAsync(
-            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "4"), propio, null, null, Path.GetTempPath(), CancellationToken.None);
+            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "4"), propio, null, null, CancellationToken.None);
         var conflicto = await recepciones.RegistrarAsync(
-            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "5"), otro, null, null, Path.GetTempPath(), CancellationToken.None);
+            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "5"), otro, null, null, CancellationToken.None);
         var prohibida = await recepciones.RegistrarAsync(
-            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "6"), ajeno, null, null, Path.GetTempPath(), CancellationToken.None);
+            creada.Valor.Id, Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId, idCliente, "6"), ajeno, null, null, CancellationToken.None);
 
         Assert.Equal(primera.Valor!.Id, repetida.Valor!.Id);
         Assert.Equal(1, await _context.Recepciones.CountAsync());
@@ -214,14 +211,13 @@ public sealed class CorreccionesComprasTests : IDisposable
         var creada = await ordenes.CrearAsync(Orden(datos, 10, 2), SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await ordenes.EmitirAsync(creada.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         await using var archivo = new MemoryStream([1, 2, 3]);
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         var resultado = await recepciones.RegistrarAsync(
             creada.Valor.Id,
             Recepcion(creada.Valor.Detalles[0].Id, datos.InsumoId),
             SemillaInicial.UsuarioAdminId,
             archivo,
             "virus.exe",
-            Path.GetTempPath(),
             CancellationToken.None);
 
         Assert.Equal(EstadoCompra.Invalido, resultado.Estado);

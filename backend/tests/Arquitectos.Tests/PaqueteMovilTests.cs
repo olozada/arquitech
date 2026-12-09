@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Data.Common;
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Presupuestos;
 using Arquitectos.Application.Usuarios;
@@ -116,7 +117,8 @@ public sealed class PaqueteMovilTests : IAsyncLifetime
     [Fact]
     public async Task Cada_perfil_recibe_solo_sus_actas_y_el_arquitecto_sus_presupuestos()
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), "arquitectos-movil");
+        using var alcanceRutas = _fabrica.Services.CreateScope();
+        var carpeta = alcanceRutas.ServiceProvider.GetRequiredService<IRutasAlmacenamiento>().PaquetesMovil();
         var antes = Directory.Exists(carpeta) ? Directory.GetFiles(carpeta).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
         var dispositivoArquitecto = Guid.NewGuid();
         var dispositivoAjeno = Guid.NewGuid();

@@ -2,11 +2,11 @@ using Microsoft.Extensions.Hosting;
 
 namespace Arquitectos.Infrastructure.Movil;
 
-public sealed class LimpiezaPaquetesMovil : IHostedService
+public sealed class LimpiezaPaquetesMovil(ArchivosPaqueteMovil archivos) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        ArchivosPaqueteMovil.LimpiarHuerfanos(TimeSpan.FromHours(1));
+        archivos.LimpiarHuerfanos(TimeSpan.FromHours(1));
         return Task.CompletedTask;
     }
 

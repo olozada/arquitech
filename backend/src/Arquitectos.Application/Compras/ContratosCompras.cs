@@ -313,7 +313,7 @@ public interface IRecepcionServicio
     Task<ResultadoCompra<IReadOnlyList<RecepcionDto>>> ListarAsync(int ordenId, int usuarioId, CancellationToken cancellationToken);
 
     Task<ResultadoCompra<RecepcionDto>> RegistrarAsync(
-        int ordenId, RecepcionSolicitud solicitud, int usuarioId, Stream? adjunto, string? nombreAdjunto, string carpeta, CancellationToken cancellationToken);
+        int ordenId, RecepcionSolicitud solicitud, int usuarioId, Stream? adjunto, string? nombreAdjunto, CancellationToken cancellationToken);
 
     Task<ResultadoCompra<RecepcionDto>> AjustarAsync(
         int recepcionId, RecepcionSolicitud solicitud, int usuarioId, CancellationToken cancellationToken);
@@ -321,7 +321,7 @@ public interface IRecepcionServicio
     Task<ResultadoCompra<(byte[] Contenido, string Tipo, string Nombre)>> AdjuntoAsync(int id, int usuarioId, CancellationToken cancellationToken);
 
     Task<ResultadoCompra<bool>> AdjuntarAsync(
-        Guid idCliente, int usuarioId, Stream adjunto, string nombre, string carpeta, CancellationToken cancellationToken);
+        Guid idCliente, int usuarioId, Stream adjunto, string nombre, CancellationToken cancellationToken);
 }
 
 public interface IParametroComprasServicio

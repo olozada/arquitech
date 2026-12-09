@@ -15,13 +15,11 @@ public sealed class OrdenesCompraController : ControllerBase
 {
     private readonly IOrdenCompraServicio _servicio;
     private readonly IRecepcionServicio _recepciones;
-    private readonly IWebHostEnvironment _entorno;
 
-    public OrdenesCompraController(IOrdenCompraServicio servicio, IRecepcionServicio recepciones, IWebHostEnvironment entorno)
+    public OrdenesCompraController(IOrdenCompraServicio servicio, IRecepcionServicio recepciones)
     {
         _servicio = servicio;
         _recepciones = recepciones;
-        _entorno = entorno;
     }
 
     [Authorize(Policy = Politicas.ConsultaCompras)]
@@ -182,8 +180,7 @@ public sealed class OrdenesCompraController : ControllerBase
             stream = adjunto.OpenReadStream();
         }
 
-        var carpeta = Path.Combine(_entorno.ContentRootPath, "datos", "recepciones");
-        var resultado = await _recepciones.RegistrarAsync(id, solicitud, usuarioId, stream, adjunto?.FileName, carpeta, cancellationToken);
+        var resultado = await _recepciones.RegistrarAsync(id, solicitud, usuarioId, stream, adjunto?.FileName, cancellationToken);
         if (stream is not null)
         {
             await stream.DisposeAsync();

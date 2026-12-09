@@ -22,11 +22,17 @@ El agente **prepara**; una persona publica. No copies archivos al servidor ni ej
    cd frontend && npm run build   # base /Web/
    ```
 5. **Móvil:** si cambió la versión mínima de app o el esquema del paquete, avisa que hay que publicar la app antes o al mismo tiempo que la API.
-6. **Entrega:** una lista de pasos para quien publica:
-   - respaldo de la base;
+6. **Almacenamiento de archivos (`Almacenamiento:RutaBase`):**
+   - Comprobar que la carpeta configurada en `Almacenamiento__RutaBase` existe y es **absoluta** (fuera de la carpeta publicada de la API).
+   - Comprobar que el usuario del grupo de aplicaciones de IIS tiene permiso de **escritura** en esa carpeta.
+   - Si el sitio aún tiene `datos\` junto a la API, ejecutar `mover_datos_publicacion.ps1` **antes** de copiar la nueva API (ver `docs/OPERACION.md`).
+   - Confirmar que esa carpeta entra en el **respaldo de archivos** del servidor.
+7. **Entrega:** una lista de pasos para quien publica:
+   - respaldo de la base **y** de `Almacenamiento:RutaBase`;
    - scripts SQL en orden;
+   - migrar `datos\` si aplica;
    - detener el sitio;
-   - copiar `api` y `dist` conservando `appsettings.Production.json`;
+   - copiar `api` y `dist` conservando `appsettings.Production.json` (no sobrescribir `Almacenamiento__RutaBase` en IIS);
    - iniciar el sitio;
    - verificar `/api/health/ready` y el ingreso.
 

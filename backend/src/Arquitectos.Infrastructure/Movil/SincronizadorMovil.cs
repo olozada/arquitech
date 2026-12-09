@@ -344,7 +344,7 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
             }).ToList()
         };
         var resultado = await _recepciones.RegistrarAsync(
-            pedido.OrdenCompraId, solicitud, actor.UsuarioId, null, null, "", cancellationToken);
+            pedido.OrdenCompraId, solicitud, actor.UsuarioId, null, null, cancellationToken);
         _logger.LogInformation(
             "Recepción móvil {IdCliente} de la orden {OrdenId} para el usuario {UsuarioId}. Líneas {Lineas}. Cantidades conforme {Conforme}.",
             pedido.IdCliente,

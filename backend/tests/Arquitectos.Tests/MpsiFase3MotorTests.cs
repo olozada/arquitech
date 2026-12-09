@@ -218,7 +218,7 @@ public class MpsiFase3MotorTests
         var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
         using var contexto = new ArquitectosDbContext(opciones);
         contexto.Database.EnsureCreated();
-        var servicio = new ImportacionMpsiServicio(contexto, new OpcionesMpsi());
+        var servicio = PruebasAlmacenamiento.Mpsi(contexto);
         var id = await servicio.IniciarCorridaAsync(7, "lote", CancellationToken.None);
         var corrida = contexto.Set<MatchRun>().Single(item => item.Id == id);
         var estado = contexto.Set<CatalogState>().Single();

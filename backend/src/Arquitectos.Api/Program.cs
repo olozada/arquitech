@@ -7,7 +7,9 @@ using Arquitectos.Api.Configuracion;
 using Arquitectos.Infrastructure.Seguridad;
 using Arquitectos.Application;
 using Arquitectos.Application.Auth;
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Infrastructure;
+using Arquitectos.Infrastructure.Almacenamiento;
 using Arquitectos.Infrastructure.Configuration;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -87,6 +89,9 @@ try
             "ConnectionStrings:Arquitectos no está configurada. En IIS defínela como variable de entorno ConnectionStrings__Arquitectos.");
     }
 
+    var rutaAlmacenamiento = builder.Configuration.GetSection(OpcionesAlmacenamiento.Seccion).Get<OpcionesAlmacenamiento>()?.RutaBase ?? "datos";
+    RutasAlmacenamiento.ValidarAlInicio(rutaAlmacenamiento, builder.Environment);
+
     var cultura = new CultureInfo("es-CO");
     builder.Services.Configure<RequestLocalizationOptions>(opciones =>
     {
@@ -104,7 +109,8 @@ try
             builder.Configuration.GetConnectionString("Arquitectos")!,
             healthQuery: "SELECT 1;",
             name: "sqlserver",
-            timeout: TimeSpan.FromSeconds(3));
+            timeout: TimeSpan.FromSeconds(3))
+        .AddCheck<AlmacenamientoHealthCheck>("almacenamiento");
 
     builder.Services
         .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

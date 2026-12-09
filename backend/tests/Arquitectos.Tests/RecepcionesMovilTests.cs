@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
@@ -201,6 +202,12 @@ public sealed class RecepcionesMovilTests : IAsyncLifetime
         }
 
         Assert.False(string.IsNullOrWhiteSpace(ruta));
+        using (var alcanceRutas = _fabrica.Services.CreateScope())
+        {
+            var baseAlm = alcanceRutas.ServiceProvider.GetRequiredService<IRutasAlmacenamiento>().RutaBaseResuelta;
+            Assert.StartsWith(baseAlm, Path.GetFullPath(ruta!), StringComparison.OrdinalIgnoreCase);
+        }
+
         var bytes = await File.ReadAllBytesAsync(ruta!);
         var ajena = await SubirAsync(tokenArquitecto, idCliente, [9], "otro.jpg");
         var inexistente = await SubirAsync(tokenAlmacen, Guid.NewGuid(), [9], "nada.jpg");

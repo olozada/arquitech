@@ -1,17 +1,17 @@
+using Arquitectos.Application.Almacenamiento;
+
 namespace Arquitectos.Infrastructure.Movil;
 
-internal static class ArchivosPaqueteMovil
+public sealed class ArchivosPaqueteMovil(IRutasAlmacenamiento rutas)
 {
-    public const string Carpeta = "arquitectos-movil";
-
-    public static string Directorio()
+    public string Directorio()
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), Carpeta);
+        var carpeta = rutas.PaquetesMovil();
         Directory.CreateDirectory(carpeta);
         return carpeta;
     }
 
-    public static void Borrar(string? ruta)
+    public void Borrar(string? ruta)
     {
         if (string.IsNullOrEmpty(ruta))
         {
@@ -33,9 +33,9 @@ internal static class ArchivosPaqueteMovil
         }
     }
 
-    public static void LimpiarHuerfanos(TimeSpan antiguedad)
+    public void LimpiarHuerfanos(TimeSpan antiguedad)
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), Carpeta);
+        var carpeta = rutas.PaquetesMovil();
         if (!Directory.Exists(carpeta))
         {
             return;

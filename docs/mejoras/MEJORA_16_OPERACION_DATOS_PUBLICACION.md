@@ -5,46 +5,44 @@
 
 | Severidad | Falla | Archivos |
 | --- | --- | --- |
-| Media | `datos/mpsi/import` y `datos/recepciones` viven junto al contenido de la API; un copiado que limpie la carpeta los pierde, y un `dotnet publish` podría incluir los de desarrollo | `backend/src/Arquitectos.Api/Arquitectos.Api.csproj`, `appsettings*.json`, servicios que escriben archivos, `.cursor/skills/publicar-iis/SKILL.md`, `docs/OPERACION.md` |
+| Media | `datos/mpsi/import` y `datos/recepciones` vivían junto al contenido de la API; un copiado que limpie la carpeta los pierde, y un `dotnet publish` podría incluir los de desarrollo | `backend/src/Arquitectos.Api/Arquitectos.Api.csproj`, `appsettings.json`, servicios que escriben archivos, `.cursor/skills/publicar-iis/SKILL.md`, `docs/OPERACION.md` |
 
 ## Debe ser
 
-1. **Ruta configurable fuera del sitio.** Una sola opción:
+1. **Ruta configurable fuera del sitio.** `OpcionesAlmacenamiento` (`Almacenamiento:RutaBase`, default `datos` relativo al ContentRoot en Development). En Production, ruta relativa o dentro de `ContentRootPath` → la API **no arranca** (`Almacenamiento__RutaBase`, p. ej. `D:\ArquitectosDatos`).
+2. **`IRutasAlmacenamiento`** centraliza subcarpetas (`recepciones`, `mpsi/import`, `paquetes-movil`). Adjuntos: solo se usa la extensión del nombre del usuario; se rechazan `..`, rutas absolutas y separadores.
+3. **Publish** excluye `datos\**` del proyecto API.
+4. **`/api/health/ready`** comprueba almacenamiento escribible.
+5. **`mover_datos_publicacion.ps1`** en la raíz y paso en `docs/OPERACION.md` / skill `publicar-iis`.
 
-```csharp
-public sealed class OpcionesAlmacenamiento
-{
-    public const string Seccion = "Almacenamiento";
-    [Required] public string RutaBase { get; set; } = "datos";   // relativa al ContentRoot solo en Development
-}
-```
+## Diferencias (inventario `datos` en `backend/src` antes del cambio)
 
-En Production, si `RutaBase` es relativa o está dentro de `ContentRootPath`, la API **no arranca** (validación al inicio, mensaje claro), igual que hoy con la cadena de conexión. Valor sugerido en el servidor: `D:\ArquitectosDatos` vía variable de entorno `Almacenamiento__RutaBase` en el grupo de aplicaciones de IIS.
-
-2. Todos los servicios que hoy arman rutas bajo `datos/` (buscar `"datos"` en `Infrastructure`: `RecepcionServicio`, `ImportacionMpsiServicio`, `LectorImportacionMpsi`, otros) usan `RutaBase`. Nunca concatenar rutas que vengan del usuario: `Path.GetFullPath` y comprobar que el resultado empieza por `RutaBase`.
-
-3. **Excluir del publish:**
-
-```xml
-<ItemGroup>
-  <Content Remove="datos\**" />
-  <None Remove="datos\**" />
-</ItemGroup>
-```
-
-4. `publicar-iis` y `docs/OPERACION.md`: paso de verificación "la carpeta de datos existe, el usuario del grupo de aplicaciones tiene escritura y está en el respaldo de archivos". Migrar los archivos existentes del sitio a la ruta nueva **antes** de publicar la versión que la usa.
-
-5. `/api/health/ready` comprueba que `RutaBase` existe y es escribible.
+| Ubicación | Uso |
+| --- | --- |
+| `Arquitectos.Api/appsettings.json` | `Mpsi:CarpetaImportaciones` → `datos/mpsi/import` (reemplazado por `Almacenamiento:RutaBase` + `IRutasAlmacenamiento.MpsiImportaciones()`) |
+| `ComprasControllers.cs` | `ContentRootPath/datos/recepciones` → `RecepcionServicio` vía `IRutasAlmacenamiento` |
+| `RecepcionesMovilController.cs` | Igual recepciones adjunto móvil |
+| `DependencyInjection.cs` | MPSI resolvía carpeta relativa con `ContentRootPath/../..` |
+| `ImportacionMpsiServicio.cs` | `.xlsx` bajo carpeta de importación |
+| `RecepcionServicio.cs` | Adjuntos de recepción (ruta absoluta en BD) |
+| `SincronizadorMovil.cs` | Registra recepciones (sin adjunto en línea; adjunto aparte) |
+| `ArchivosPaqueteMovil.cs` / `GeneradorPaqueteMovil.cs` | Antes `%TEMP%/arquitectos-movil` → ahora `{RutaBase}/paquetes-movil` |
+| Excel presupuesto / listas proveedor / Pricing | Streams en memoria; **no** persistían bajo `datos/` |
+| `AlertasComprasDashboard`, `GeneradorPaqueteMovil` (variables `datos`) | Solo nombres de variable C#; no rutas de disco |
 
 ## Pruebas
 
-- `ConfiguracionTests`: Production con ruta relativa → falla el arranque; absoluta fuera del ContentRoot → ok.
-- `RecepcionesMovilTests` / `MpsiFase2Tests`: los archivos se escriben bajo `RutaBase` (carpeta temporal en la prueba).
-- Prueba de ruta con `..` → rechazada.
-- `dotnet publish` en CI: el artefacto no contiene `datos/`.
+| Prueba | Qué cubre |
+| --- | --- |
+| `ConfiguracionAlmacenamientoTests` | Production: relativa / dentro del ContentRoot → no arranca; absoluta fuera → arranca |
+| `RutasAlmacenamientoTests` | `..` o ruta fuera de base → rechazada |
+| `RecepcionesMovilTests.El_adjunto_solo_lo_guarda_el_dueno_y_la_segunda_vez_no_cambia` | Adjunto bajo `RutaBase` |
+| `ImportacionMpsiServicioTests.El_archivo_original_queda_bajo_RutaBase` | MPSI escribe bajo `RutaBase` |
+| `AlmacenamientoHealthCheckTests` | Ready falla si la base no es escribible |
+| `PublicacionApiNoIncluyeDatosTests` | `dotnet publish` sin carpeta `datos/` |
 
 ## Criterios de aceptación
 
-- [ ] El paquete publicado no trae `datos/`.
-- [ ] En producción los archivos viven fuera del sitio y están en el respaldo.
-- [ ] `verificar` en verde.
+- [x] El paquete publicado no trae `datos/`. — `PublicacionApiNoIncluyeDatosTests`
+- [x] En producción los archivos viven fuera del sitio y están en el respaldo (documentado en `OPERACION.md` y `publicar-iis`). — `ConfiguracionAlmacenamientoTests` + docs
+- [x] `verificar -Backend` en verde.

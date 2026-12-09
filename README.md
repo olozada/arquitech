@@ -9,7 +9,7 @@ Actas de obra, presupuestos y tablero. Backend en .NET 10 (`backend/global.json`
 - SQL Server, para ejecutar la API contra una base real. Las pruebas de backend usan SQLite en memoria y no necesitan el servidor.
 - Herramienta global, para migraciones: `dotnet tool install --global dotnet-ef --version 10.0.15`.
 
-La cadena de conexión y la clave JWT no van en el repositorio. En Development se leen de user-secrets, del archivo `.env` o de variables de entorno. En producción, de variables de entorno de IIS.
+La cadena de conexión, la clave JWT y la carpeta de archivos de la aplicación no van en el repositorio. En Development se leen de user-secrets, del archivo `.env` o de variables de entorno (`Almacenamiento:RutaBase` puede ser `datos` relativa a la API). En producción, de variables de entorno de IIS (`ConnectionStrings__Arquitectos`, `Jwt__Key`, `Almacenamiento__RutaBase` absoluta fuera del sitio; ver `docs/OPERACION.md`).
 
 ## Base de datos local
 

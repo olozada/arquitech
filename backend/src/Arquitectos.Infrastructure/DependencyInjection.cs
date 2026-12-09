@@ -1,3 +1,4 @@
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Actas;
 using Arquitectos.Application.Movil;
@@ -12,6 +13,7 @@ using Arquitectos.Application.Pricing;
 using Arquitectos.Application.ProveedorMateriales;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
+using Arquitectos.Infrastructure.Almacenamiento;
 using Arquitectos.Infrastructure.Compras;
 using Arquitectos.Infrastructure.Actas;
 using Arquitectos.Infrastructure.Movil;
@@ -69,6 +71,12 @@ public static class DependencyInjection
         services.AddScoped<IRevocacionSesiones>(proveedor => proveedor.GetRequiredService<AutenticacionServicio>());
         services.AddScoped<IDispositivosMovil, DispositivosMovil>();
         services.AddSingleton<CupoGeneracionMovil>();
+        services.AddOptions<OpcionesAlmacenamiento>()
+            .Bind(configuration.GetSection(OpcionesAlmacenamiento.Seccion))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IRutasAlmacenamiento, RutasAlmacenamiento>();
+        services.AddSingleton<ArchivosPaqueteMovil>();
         services.AddScoped<IGeneradorPaqueteMovil, GeneradorPaqueteMovil>();
         services.AddScoped<ISincronizadorMovil, SincronizadorMovil>();
         services.AddHostedService<LimpiezaPaquetesMovil>();
@@ -123,25 +131,7 @@ public static class DependencyInjection
         services.AddScoped<ICarguePricing, CarguePricingServicio>();
         services.AddOptions<Application.Mpsi.OpcionesMpsi>()
             .Bind(configuration.GetSection(Application.Mpsi.OpcionesMpsi.Seccion));
-        services.AddScoped<ImportacionMpsiServicio>(proveedor =>
-        {
-            var entorno = proveedor.GetRequiredService<IHostEnvironment>();
-            var opciones = proveedor.GetRequiredService<Microsoft.Extensions.Options.IOptions<Application.Mpsi.OpcionesMpsi>>().Value;
-            var carpeta = opciones.CarpetaImportaciones;
-            if (!Path.IsPathRooted(carpeta))
-            {
-                carpeta = Path.GetFullPath(Path.Combine(entorno.ContentRootPath, "..", "..", carpeta));
-            }
-
-            return new ImportacionMpsiServicio(
-                proveedor.GetRequiredService<Persistence.ArquitectosDbContext>(),
-                new Application.Mpsi.OpcionesMpsi
-                {
-                    CarpetaImportaciones = carpeta,
-                    LecturaSegundos = opciones.LecturaSegundos,
-                    LoteMinutos = opciones.LoteMinutos
-                });
-        });
+        services.AddScoped<ImportacionMpsiServicio>();
         services.AddScoped<IImportacionMpsi>(proveedor => proveedor.GetRequiredService<ImportacionMpsiServicio>());
         if (configuration.GetValue<bool>($"{Application.Mpsi.OpcionesMpsi.Seccion}:Trabajador"))
         {

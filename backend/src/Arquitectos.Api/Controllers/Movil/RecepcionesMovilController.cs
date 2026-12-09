@@ -14,12 +14,10 @@ namespace Arquitectos.Api.Controllers.Movil;
 public sealed class RecepcionesMovilController : ControllerBase
 {
     private readonly IRecepcionServicio _recepciones;
-    private readonly IWebHostEnvironment _entorno;
 
-    public RecepcionesMovilController(IRecepcionServicio recepciones, IWebHostEnvironment entorno)
+    public RecepcionesMovilController(IRecepcionServicio recepciones)
     {
         _recepciones = recepciones;
-        _entorno = entorno;
     }
 
     [HttpPost("{idCliente:guid}/adjunto")]
@@ -38,8 +36,7 @@ public sealed class RecepcionesMovilController : ControllerBase
         }
 
         await using var stream = archivo.OpenReadStream();
-        var carpeta = Path.Combine(_entorno.ContentRootPath, "datos", "recepciones");
-        var resultado = await _recepciones.AdjuntarAsync(idCliente, usuarioId, stream, archivo.FileName, carpeta, cancellationToken);
+        var resultado = await _recepciones.AdjuntarAsync(idCliente, usuarioId, stream, archivo.FileName, cancellationToken);
         return resultado.Estado switch
         {
             EstadoCompra.Ok => Ok(),

@@ -2,11 +2,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Arquitectos.Application;
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Application.Mpsi;
 using RegistroAuditoria = Arquitectos.Domain.Entidades.Auditoria;
 using Arquitectos.Domain.Mpsi;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Infrastructure.Mpsi;
 
@@ -39,15 +41,18 @@ public sealed partial class ImportacionMpsiServicio : IImportacionMpsi
 {
     private readonly ArquitectosDbContext _contexto;
     private readonly OpcionesMpsi _opciones;
-    private readonly string _carpeta;
+    private readonly IRutasAlmacenamiento _rutas;
 
-    public ImportacionMpsiServicio(ArquitectosDbContext contexto, OpcionesMpsi opciones)
+    public ImportacionMpsiServicio(ArquitectosDbContext contexto, IOptions<OpcionesMpsi> opciones, IRutasAlmacenamiento rutas)
     {
         _contexto = contexto;
-        _opciones = opciones;
-        _carpeta = string.IsNullOrWhiteSpace(opciones.CarpetaImportaciones)
-            ? Path.Combine(Path.GetTempPath(), "mpsi-import")
-            : opciones.CarpetaImportaciones;
+        _opciones = opciones.Value;
+        _rutas = rutas;
+    }
+
+    public ImportacionMpsiServicio(ArquitectosDbContext contexto, OpcionesMpsi opciones, IRutasAlmacenamiento rutas)
+        : this(contexto, Microsoft.Extensions.Options.Options.Create(opciones), rutas)
+    {
     }
 
     public Task<ResultadoMpsi<VistaImportacionDto>> PrevisualizarAsync(Stream archivo, string nombre, CancellationToken cancellationToken)
@@ -590,8 +595,9 @@ public sealed partial class ImportacionMpsiServicio : IImportacionMpsi
 
     private async Task GuardarArchivoAsync(Stream archivo, int proveedorId, string hash, CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(Path.Combine(_carpeta, proveedorId.ToString()));
-        var destino = Path.Combine(_carpeta, proveedorId.ToString(), hash + ".xlsx");
+        var carpeta = _rutas.MpsiImportacionProveedor(proveedorId);
+        var destino = Path.Combine(carpeta, hash + ".xlsx");
+        _rutas.VerificarDentroDeBase(destino);
         archivo.Position = 0;
         await using var salida = new FileStream(destino, FileMode.Create, FileAccess.Write, FileShare.None);
         await archivo.CopyToAsync(salida, cancellationToken);

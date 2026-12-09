@@ -309,7 +309,7 @@ Crear el esquema `mpsi` no reescribe tablas `dbo`. Sigue siendo un cambio de la 
 6. **Semilla de menú.** Un id ≤ 34 choca con `HasData` y con las filas vivas. Se continúa en 35. El id 12 está libre en la base y no se usa.
 7. **GroundTruth.** Sigue prohibido leer el Excel de control desde el módulo o desde las pruebas de importación. La Fase 5 espera el paquete 1.2 y el script `tools/mpsi-eval/validate_groundtruth`.
 8. **Esta base no es el sitio.** El inventario es el de `ARQUITECTOS` en desarrollo. El sitio puede tener objetos fuera de las migraciones. El script idempotente es lo que viaja; no se ejecuta desde aquí.
-9. **Archivos en disco.** `datos/mpsi/import` vive junto al contenido de la API, igual que `datos/recepciones`. Un redeploy que borre esa carpeta deja lotes sin archivo original; el hash y las filas siguen en SQL. Conviene excluir `datos/` del paquete de publicación, igual que los logs.
+9. **Archivos en disco.** Mitigado en **Mejora 16** (`Almacenamiento:RutaBase`, fuera del sitio; `dotnet publish` sin `datos/`). Ver `docs/OPERACION.md` y `docs/mejoras/MEJORA_16_OPERACION_DATOS_PUBLICACION.md`.
 10. **422 y el contrato de errores.** §C6 no tiene ese status. Agregarlo sin actualizar el contrato y `ContratoErroresTests` deja la API fuera de lo que el frontend sabe leer.
 11. **Precisión.** El piloto usa `decimal(18,4)` para montos (§5) y `decimal(18,6)` para el factor de conversión (§5.5). En esta base el dinero de compras es `decimal(18,2)` y el de insumos `decimal(19,6)`. No se unifica: son catálogos distintos. `decimal(18,4)` ya aparece en cantidades y en el precio unitario de la vista de detalle.
 

@@ -1,3 +1,4 @@
+using Arquitectos.Application.Almacenamiento;
 using Arquitectos.Application.Compras;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
@@ -9,10 +10,12 @@ namespace Arquitectos.Infrastructure.Compras;
 public sealed class RecepcionServicio : IRecepcionServicio
 {
     private readonly ArquitectosDbContext _context;
+    private readonly IRutasAlmacenamiento _rutas;
 
-    public RecepcionServicio(ArquitectosDbContext context)
+    public RecepcionServicio(ArquitectosDbContext context, IRutasAlmacenamiento rutas)
     {
         _context = context;
+        _rutas = rutas;
     }
 
     public async Task<ResultadoCompra<IReadOnlyList<PendienteRecepcionDto>>> PendientesAsync(
@@ -72,8 +75,8 @@ public sealed class RecepcionServicio : IRecepcionServicio
     }
 
     public Task<ResultadoCompra<RecepcionDto>> RegistrarAsync(
-        int ordenId, RecepcionSolicitud solicitud, int usuarioId, Stream? adjunto, string? nombreAdjunto, string carpeta, CancellationToken cancellationToken) =>
-        GuardarAsync(ordenId, solicitud, usuarioId, null, adjunto, nombreAdjunto, carpeta, cancellationToken);
+        int ordenId, RecepcionSolicitud solicitud, int usuarioId, Stream? adjunto, string? nombreAdjunto, CancellationToken cancellationToken) =>
+        GuardarAsync(ordenId, solicitud, usuarioId, null, adjunto, nombreAdjunto, cancellationToken);
 
     public Task<ResultadoCompra<RecepcionDto>> AjustarAsync(
         int recepcionId, RecepcionSolicitud solicitud, int usuarioId, CancellationToken cancellationToken) =>
@@ -94,7 +97,7 @@ public sealed class RecepcionServicio : IRecepcionServicio
             return ResultadoCompra<(byte[], string, string)>.Prohibido(acceso);
         }
 
-        if (recepcion.Adjunto is null || !File.Exists(recepcion.Adjunto))
+        if (recepcion.Adjunto is null || !_rutas.PerteneceABase(recepcion.Adjunto) || !File.Exists(recepcion.Adjunto))
         {
             return ResultadoCompra<(byte[], string, string)>.NoEncontrado("El soporte no está disponible.");
         }
@@ -105,7 +108,7 @@ public sealed class RecepcionServicio : IRecepcionServicio
     }
 
     public async Task<ResultadoCompra<bool>> AdjuntarAsync(
-        Guid idCliente, int usuarioId, Stream adjunto, string nombre, string carpeta, CancellationToken cancellationToken)
+        Guid idCliente, int usuarioId, Stream adjunto, string nombre, CancellationToken cancellationToken)
     {
         var recepcion = await _context.Recepciones.SingleOrDefaultAsync(item => item.IdCliente == idCliente, cancellationToken);
         if (recepcion is null)
@@ -123,7 +126,7 @@ public sealed class RecepcionServicio : IRecepcionServicio
             return ResultadoCompra<bool>.Ok(false);
         }
 
-        var escrito = await EscribirAdjuntoAsync(adjunto, nombre, carpeta, cancellationToken);
+        var escrito = await EscribirAdjuntoAsync(adjunto, nombre, cancellationToken);
         if (escrito.Error is not null)
         {
             return ResultadoCompra<bool>.Invalido(escrito.Error);
@@ -154,7 +157,7 @@ public sealed class RecepcionServicio : IRecepcionServicio
             return ResultadoCompra<RecepcionDto>.Prohibido("Solo el administrador puede corregir una recepción.");
         }
 
-        return await GuardarAsync(original.OrdenCompraId, solicitud, usuarioId, original.Id, null, null, "", cancellationToken);
+        return await GuardarAsync(original.OrdenCompraId, solicitud, usuarioId, original.Id, null, null, cancellationToken);
     }
 
     private async Task<ResultadoCompra<RecepcionDto>> GuardarAsync(
@@ -164,7 +167,6 @@ public sealed class RecepcionServicio : IRecepcionServicio
         int? ajustaId,
         Stream? adjunto,
         string? nombreAdjunto,
-        string carpeta,
         CancellationToken cancellationToken)
     {
         var orden = await _context.OrdenesCompra.Include(item => item.Detalles)
@@ -229,7 +231,7 @@ public sealed class RecepcionServicio : IRecepcionServicio
         string? ruta = null;
         if (adjunto is not null)
         {
-            var escrito = await EscribirAdjuntoAsync(adjunto, nombreAdjunto, carpeta, cancellationToken);
+            var escrito = await EscribirAdjuntoAsync(adjunto, nombreAdjunto, cancellationToken);
             if (escrito.Error is not null)
             {
                 return ResultadoCompra<RecepcionDto>.Invalido(escrito.Error);
@@ -300,22 +302,24 @@ public sealed class RecepcionServicio : IRecepcionServicio
         return existe ? "No tiene acceso a esta obra." : "La orden de compra no está disponible.";
     }
 
-    private static async Task<(string? Ruta, string? Error)> EscribirAdjuntoAsync(
-        Stream adjunto, string? nombre, string carpeta, CancellationToken cancellationToken)
+    private async Task<(string? Ruta, string? Error)> EscribirAdjuntoAsync(
+        Stream adjunto, string? nombre, CancellationToken cancellationToken)
     {
         if (adjunto.Length > 10_000_000)
         {
             return (null, "El soporte no puede superar 10 MB.");
         }
 
-        var extension = Path.GetExtension(nombre ?? "").ToLowerInvariant();
-        if (extension is not (".pdf" or ".jpg" or ".jpeg" or ".png" or ".webp"))
+        string ruta;
+        try
         {
-            return (null, "El soporte debe ser PDF o imagen.");
+            ruta = _rutas.NuevoArchivoAdjunto(nombre);
+        }
+        catch (InvalidOperationException excepcion)
+        {
+            return (null, excepcion.Message);
         }
 
-        Directory.CreateDirectory(carpeta);
-        var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}{extension}");
         await using var archivo = File.Create(ruta);
         await adjunto.CopyToAsync(archivo, cancellationToken);
         return (ruta, null);

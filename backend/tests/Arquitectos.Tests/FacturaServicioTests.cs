@@ -55,7 +55,7 @@ public sealed class FacturaServicioTests : IDisposable
         }, SemillaInicial.UsuarioAdminId, CancellationToken.None);
         Assert.Equal(EstadoCompra.Ok, orden.Estado);
         await ordenes.EmitirAsync(orden.Valor!.Id, SemillaInicial.UsuarioAdminId, CancellationToken.None);
-        var recepciones = new RecepcionServicio(_context);
+        var recepciones = PruebasAlmacenamiento.Recepciones(_context);
         await recepciones.RegistrarAsync(
             orden.Valor.Id,
             new RecepcionSolicitud
@@ -76,7 +76,6 @@ public sealed class FacturaServicioTests : IDisposable
             SemillaInicial.UsuarioAdminId,
             null,
             null,
-            string.Empty,
             CancellationToken.None);
 
         var parametros = new ParametroComprasServicio(_context, new MemoryCache(new MemoryCacheOptions()));

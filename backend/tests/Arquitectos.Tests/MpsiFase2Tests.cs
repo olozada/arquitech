@@ -214,10 +214,19 @@ public class ImportacionMpsiServicioTests : IDisposable
         _conexion.Open();
         _contexto = new ArquitectosDbContext(new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(_conexion).Options);
         _contexto.Database.EnsureCreated();
-        _servicio = new ImportacionMpsiServicio(_contexto, new OpcionesMpsi
-        {
-            CarpetaImportaciones = Path.Combine(Path.GetTempPath(), "mpsi-pruebas", Guid.NewGuid().ToString("N"))
-        });
+        _servicio = PruebasAlmacenamiento.Mpsi(_contexto);
+    }
+
+    [Fact]
+    public async Task El_archivo_original_queda_bajo_RutaBase()
+    {
+        var baseAlm = Path.Combine(Path.GetTempPath(), "mpsi-base-" + Guid.NewGuid().ToString("N"));
+        var servicio = PruebasAlmacenamiento.Mpsi(_contexto, carpetaBase: baseAlm);
+        var lote = await servicio.CrearAsync(Solicitud(false), Libro("A-1", "Cemento gris", "kg", 1000), "precios.xlsx", 1, CancellationToken.None);
+        Assert.Equal(EstadoMpsi.Ok, lote.Estado);
+        var carpetaImport = Path.Combine(baseAlm, "mpsi", "import");
+        Assert.True(Directory.Exists(carpetaImport));
+        Assert.NotEmpty(Directory.EnumerateFiles(carpetaImport, "*.xlsx", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -394,10 +403,7 @@ public class ImportacionMpsiServicioTests : IDisposable
         var lote = await Crear(Libro("A-1", "Cemento gris", "kg", 1000));
         var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(_conexion).Options;
         await using var contexto2 = new ArquitectosDbContext(opciones);
-        var servicio2 = new ImportacionMpsiServicio(contexto2, new OpcionesMpsi
-        {
-            CarpetaImportaciones = Path.Combine(Path.GetTempPath(), "mpsi-pruebas", Guid.NewGuid().ToString("N"))
-        });
+        var servicio2 = PruebasAlmacenamiento.Mpsi(contexto2);
         var resultados = await Task.WhenAll(
             _servicio.ProcesarAsync(lote.Valor!.Id, 1, CancellationToken.None),
             servicio2.ProcesarAsync(lote.Valor.Id, 1, CancellationToken.None));
@@ -408,8 +414,7 @@ public class ImportacionMpsiServicioTests : IDisposable
     [Fact]
     public async Task Un_lote_que_supera_el_tiempo_queda_en_timeout()
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), "mpsi-pruebas", Guid.NewGuid().ToString("N"));
-        var servicio = new ImportacionMpsiServicio(_contexto, new OpcionesMpsi { CarpetaImportaciones = carpeta, LoteMinutos = 0 });
+        var servicio = PruebasAlmacenamiento.Mpsi(_contexto, new OpcionesMpsi { LoteMinutos = 0 });
         var lote = await servicio.CrearAsync(Solicitud(false), Libro("A-1", "Cemento gris", "kg", 1000), "precios.xlsx", 1, CancellationToken.None);
         await servicio.ProcesarAsync(lote.Valor!.Id, 1, CancellationToken.None);
         Assert.True(await servicio.EjecutarSiguienteAsync(CancellationToken.None));
@@ -421,8 +426,7 @@ public class ImportacionMpsiServicioTests : IDisposable
     [Fact]
     public async Task La_lectura_sin_tiempo_responde_timeout()
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), "mpsi-pruebas", Guid.NewGuid().ToString("N"));
-        var servicio = new ImportacionMpsiServicio(_contexto, new OpcionesMpsi { CarpetaImportaciones = carpeta, LecturaSegundos = 0 });
+        var servicio = PruebasAlmacenamiento.Mpsi(_contexto, new OpcionesMpsi { LecturaSegundos = 0 });
         var vista = await servicio.PrevisualizarAsync(Libro("A-1", "Cemento gris", "kg", 1000), "precios.xlsx", CancellationToken.None);
         Assert.Equal(EstadoMpsi.Validacion, vista.Estado);
         Assert.Equal("TIMEOUT", vista.Mensaje);
@@ -591,10 +595,7 @@ public class ImportacionMpsiServicioTests : IDisposable
             var opciones = new DbContextOptionsBuilder<ArquitectosDbContext>().UseSqlite(conexion).Options;
             var contexto = new ContextoFalloGuardado(opciones);
             await contexto.Database.EnsureCreatedAsync();
-            var servicio = new ImportacionMpsiServicio(contexto, new OpcionesMpsi
-            {
-                CarpetaImportaciones = Path.Combine(Path.GetTempPath(), "mpsi-pruebas", Guid.NewGuid().ToString("N"))
-            });
+            var servicio = PruebasAlmacenamiento.Mpsi(contexto);
             var lote = await servicio.CrearAsync(
                 new SolicitudImportacion(1, "Precios", 1, 1, 2, 3, 4, null, null, null, false, "corr-fallo"),
                 Libro("A-1", "Cemento gris", "kg", 1000),
