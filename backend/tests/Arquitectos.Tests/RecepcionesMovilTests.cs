@@ -202,20 +202,22 @@ public sealed class RecepcionesMovilTests : IAsyncLifetime
         }
 
         Assert.False(string.IsNullOrWhiteSpace(ruta));
+        string rutaAbsoluta;
         using (var alcanceRutas = _fabrica.Services.CreateScope())
         {
-            var baseAlm = alcanceRutas.ServiceProvider.GetRequiredService<IRutasAlmacenamiento>().RutaBaseResuelta;
-            Assert.StartsWith(baseAlm, Path.GetFullPath(ruta!), StringComparison.OrdinalIgnoreCase);
+            var rutas = alcanceRutas.ServiceProvider.GetRequiredService<IRutasAlmacenamiento>();
+            Assert.True(rutas.TryResolverLectura(ruta, out rutaAbsoluta));
+            Assert.False(Path.IsPathRooted(ruta));
         }
 
-        var bytes = await File.ReadAllBytesAsync(ruta!);
+        var bytes = await File.ReadAllBytesAsync(rutaAbsoluta);
         var ajena = await SubirAsync(tokenArquitecto, idCliente, [9], "otro.jpg");
         var inexistente = await SubirAsync(tokenAlmacen, Guid.NewGuid(), [9], "nada.jpg");
         var segunda = await SubirAsync(tokenAlmacen, idCliente, [9, 9, 9], "otra.jpg");
         Assert.Equal(HttpStatusCode.Forbidden, ajena.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
         Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
-        Assert.Equal(bytes, await File.ReadAllBytesAsync(ruta!));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(rutaAbsoluta));
         using var alcanceFinal = _fabrica.Services.CreateScope();
         var final = alcanceFinal.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
         Assert.Equal(ruta, await final.Recepciones.Where(item => item.IdCliente == idCliente).Select(item => item.Adjunto).SingleAsync());

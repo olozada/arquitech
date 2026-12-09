@@ -48,6 +48,63 @@ public sealed class RutasAlmacenamiento : IRutasAlmacenamiento
         }
     }
 
+    public string Relativa(string rutaAbsoluta)
+    {
+        var normalizada = Path.GetFullPath(rutaAbsoluta);
+        VerificarDentroDeBase(normalizada);
+        return Path.GetRelativePath(_base, normalizada);
+    }
+
+    public string Absoluta(string rutaRelativa)
+    {
+        if (string.IsNullOrWhiteSpace(rutaRelativa))
+        {
+            throw new InvalidOperationException("La ruta relativa del archivo no es válida.");
+        }
+
+        if (Path.IsPathRooted(rutaRelativa))
+        {
+            throw new InvalidOperationException("La ruta relativa del archivo no es válida.");
+        }
+
+        var segmentos = rutaRelativa.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        ValidarSegmentos(segmentos);
+        var ruta = Path.GetFullPath(Path.Combine([_base, .. segmentos]));
+        VerificarDentroDeBase(ruta);
+        return ruta;
+    }
+
+    public bool TryResolverLectura(string? valorGuardado, out string rutaAbsoluta)
+    {
+        rutaAbsoluta = "";
+        if (string.IsNullOrWhiteSpace(valorGuardado))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (Path.IsPathRooted(valorGuardado))
+            {
+                var legada = ExtraerRelativaLegada(valorGuardado);
+                if (legada is null)
+                {
+                    return false;
+                }
+
+                rutaAbsoluta = Absoluta(legada);
+                return true;
+            }
+
+            rutaAbsoluta = Absoluta(valorGuardado);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     public string NuevoArchivoAdjunto(string? nombreUsuario)
     {
         var extension = ExtensionAdjuntoPermitida(nombreUsuario);
@@ -55,6 +112,22 @@ public sealed class RutasAlmacenamiento : IRutasAlmacenamiento
         var ruta = Path.Combine(carpeta, $"{Guid.NewGuid():N}{extension}");
         VerificarDentroDeBase(ruta);
         return ruta;
+    }
+
+    internal static string? ExtraerRelativaLegada(string rutaAbsoluta)
+    {
+        var normalizada = rutaAbsoluta.Replace('/', '\\');
+        string[] marcadores = ["recepciones\\", "mpsi\\import\\"];
+        foreach (var marcador in marcadores)
+        {
+            var indice = normalizada.IndexOf(marcador, StringComparison.OrdinalIgnoreCase);
+            if (indice >= 0)
+            {
+                return normalizada[indice..];
+            }
+        }
+
+        return null;
     }
 
     public static string ResolverRutaBase(string rutaConfigurada, string contentRootPath)

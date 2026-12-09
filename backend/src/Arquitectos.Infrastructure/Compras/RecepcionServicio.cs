@@ -97,13 +97,15 @@ public sealed class RecepcionServicio : IRecepcionServicio
             return ResultadoCompra<(byte[], string, string)>.Prohibido(acceso);
         }
 
-        if (recepcion.Adjunto is null || !_rutas.PerteneceABase(recepcion.Adjunto) || !File.Exists(recepcion.Adjunto))
+        if (recepcion.Adjunto is null ||
+            !_rutas.TryResolverLectura(recepcion.Adjunto, out var rutaAdjunto) ||
+            !File.Exists(rutaAdjunto))
         {
             return ResultadoCompra<(byte[], string, string)>.NoEncontrado("El soporte no está disponible.");
         }
 
-        var bytes = await File.ReadAllBytesAsync(recepcion.Adjunto, cancellationToken);
-        var nombre = Path.GetFileName(recepcion.Adjunto);
+        var bytes = await File.ReadAllBytesAsync(rutaAdjunto, cancellationToken);
+        var nombre = Path.GetFileName(rutaAdjunto);
         return ResultadoCompra<(byte[], string, string)>.Ok((bytes, TipoAdjunto(nombre), nombre));
     }
 
@@ -310,19 +312,19 @@ public sealed class RecepcionServicio : IRecepcionServicio
             return (null, "El soporte no puede superar 10 MB.");
         }
 
-        string ruta;
+        string absoluta;
         try
         {
-            ruta = _rutas.NuevoArchivoAdjunto(nombre);
+            absoluta = _rutas.NuevoArchivoAdjunto(nombre);
         }
         catch (InvalidOperationException excepcion)
         {
             return (null, excepcion.Message);
         }
 
-        await using var archivo = File.Create(ruta);
+        await using var archivo = File.Create(absoluta);
         await adjunto.CopyToAsync(archivo, cancellationToken);
-        return (ruta, null);
+        return (_rutas.Relativa(absoluta), null);
     }
 
     private static string TipoAdjunto(string nombre) =>

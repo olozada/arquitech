@@ -226,18 +226,30 @@ Desde la mejora 16, los adjuntos de recepciones, los Excel originales de importa
 
 En desarrollo puede quedar `datos` relativa al directorio de la API.
 
-### Antes de publicar la versión que usa ruta externa
+### Orden al publicar la versión con rutas relativas (Mejora 16)
 
-1. Cree la carpeta destino (p. ej. `D:\ArquitectosDatos`).
-2. Conceda **modificar** al usuario del grupo de aplicaciones de IIS sobre esa carpeta.
-3. Copie el contenido actual sin borrar el origen:
+1. Cree la carpeta destino (p. ej. `D:\ArquitectosDatos`) y conceda **modificar** al usuario del grupo de aplicaciones de IIS.
+2. Defina **`Almacenamiento__RutaBase`** en IIS apuntando a esa carpeta.
+3. **Copie** el contenido actual sin borrar el origen:
 
 ```powershell
 .\mover_datos_publicacion.ps1 -Destino D:\ArquitectosDatos -Origen C:\ruta\al\sitio\api\datos
 ```
 
-4. Defina `Almacenamiento__RutaBase` en IIS y publique la API.
-5. Verifique `/api/health/ready` (incluye comprobación de almacenamiento escribible).
+4. **Publique la API** (aplica la migración `AdjuntosRutaRelativa`, que convierte en `Recepciones.Adjunto` las rutas absolutas antiguas a relativas cortando desde `\datos\` o `/datos/`).
+5. Verifique `/api/health/ready`.
+6. Abra una **recepción antigua con foto** en la web y confirme que el soporte se descarga o se ve.
+
+Antes de publicar, en la base del sitio puede comprobar cuántas filas **no** siguen el patrón (quedarán con la ruta intacta hasta revisión manual):
+
+```sql
+SELECT COUNT(*) AS AdjuntosSinPatronDatos
+FROM dbo.Recepciones
+WHERE Adjunto IS NOT NULL
+  AND (Adjunto LIKE '%:%' OR Adjunto LIKE '%\%')
+  AND Adjunto NOT LIKE '%\datos\%'
+  AND Adjunto NOT LIKE '%/datos/%';
+```
 
 ### Respaldo
 
