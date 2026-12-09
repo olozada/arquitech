@@ -17,15 +17,22 @@
 | — | Una `RegistrarRecepcion` nunca se compacta ni se fusiona | cola | `cola_recepcion_no_compacta_test.dart` |
 | — | La foto pendiente sobrevive al reemplazo del paquete y a 5 intentos aparece en Pendientes | `adjuntos_pendientes` | `adjunto_reintentos_test.dart` |
 
+## Servidor (idempotencia bajo concurrencia)
+
+| Requisito | Prueba (`Arquitectos.Tests`) |
+| --- | --- |
+| Dos lotes simultáneos del mismo dispositivo con la misma `IdOperacion`: la operación se aplica una sola vez y ambos lotes reciben el mismo resultado (`LineaId`, estado) | ✅ `SincronizadorMovilConcurrenciaTests.Dos_lotes_paralelos_misma_id_operacion_aplican_una_vez_y_devuelven_el_mismo_resultado` |
+
 ## Pasos
 
 1. Buscar cada prueba. Si existe y pasa, marcar la fila con ✅ en este archivo.
 2. Si no existe, escribirla. Si falla, corregir el código según `AUDITORIA_MOVIL.md` (sección indicada) **sin** cambiar el contrato del servidor.
-3. Prueba de integración contra la API de desarrollo (`SincronizacionMovilTests` en backend ya cubre el lado servidor): revisar que exista `SincronizadorMovilConcurrenciaTests` para dos lotes simultáneos del mismo dispositivo.
+3. Prueba de integración contra la API de desarrollo (`SincronizacionMovilTests` en backend ya cubre el lado servidor): revisar que exista `SincronizadorMovilConcurrenciaTests` para dos lotes simultáneos del mismo dispositivo — ✅ ver tabla **Servidor** arriba.
 4. Actualizar `docs/MOVIL.md` con una sección "Garantías de la cola" que liste estas cinco reglas.
 
 ## Criterios de aceptación
 
 - [ ] Las cinco pruebas existen y pasan (`dart format . && flutter analyze && flutter test`).
 - [ ] `docs/MOVIL.md` documenta las garantías.
-- [ ] Si se corrigió código, `verificar` en verde.
+- [x] Concurrencia de sincronización en el servidor verificada — `SincronizadorMovilConcurrenciaTests.Dos_lotes_paralelos_misma_id_operacion_aplican_una_vez_y_devuelven_el_mismo_resultado`.
+- [x] `verificar` backend en verde (parte servidor).

@@ -93,11 +93,33 @@ public sealed class SincronizadorMovilConcurrenciaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Dos_llamadas_paralelas_con_el_mismo_id_operacion_no_duplican_linea()
+    public async Task Dos_lotes_paralelos_misma_id_operacion_aplican_una_vez_y_devuelven_el_mismo_resultado()
     {
         var idOperacion = Guid.NewGuid();
         var idCliente = Guid.NewGuid();
-        var solicitud = new SincronizacionMovilSolicitud
+        var lote1 = SolicitudAgregarLinea(idOperacion, idCliente);
+        var lote2 = SolicitudAgregarLinea(idOperacion, idCliente);
+        var tarea1 = _sincronizador.SincronizarAsync(_usuarioId, null, lote1, CancellationToken.None);
+        var tarea2 = _sincronizador.SincronizarAsync(_usuarioId, null, lote2, CancellationToken.None);
+        var resultados = await Task.WhenAll(tarea1, tarea2);
+        Assert.All(resultados, item => Assert.Equal(EstadoSincronizacion.Ok, item.Estado));
+
+        var respuesta1 = Assert.Single(resultados[0].Valor!.Resultados);
+        var respuesta2 = Assert.Single(resultados[1].Valor!.Resultados);
+        Assert.Equal(idOperacion, respuesta1.IdOperacion);
+        Assert.Equal(respuesta1.Estado, respuesta2.Estado);
+        Assert.Equal(respuesta1.LineaId, respuesta2.LineaId);
+        Assert.NotNull(respuesta1.LineaId);
+
+        var lineas = await _contexto.ActaDetalles.CountAsync(item => item.Descripcion == "Concurrencia");
+        Assert.Equal(1, lineas);
+        var operacionesGuardadas = await _contexto.OperacionesMovil.CountAsync(
+            item => item.IdOperacion == idOperacion);
+        Assert.Equal(1, operacionesGuardadas);
+    }
+
+    private SincronizacionMovilSolicitud SolicitudAgregarLinea(Guid idOperacion, Guid idCliente) =>
+        new()
         {
             DispositivoId = _dispositivoId,
             VersionEsquema = 1,
@@ -122,16 +144,6 @@ public sealed class SincronizadorMovilConcurrenciaTests : IAsyncLifetime
                 }
             ]
         };
-        var tarea1 = _sincronizador.SincronizarAsync(_usuarioId, null, solicitud, CancellationToken.None);
-        var tarea2 = _sincronizador.SincronizarAsync(_usuarioId, null, solicitud, CancellationToken.None);
-        var resultados = await Task.WhenAll(tarea1, tarea2);
-        Assert.All(resultados, item => Assert.Equal(EstadoSincronizacion.Ok, item.Estado));
-        var lineas = await _contexto.ActaDetalles.CountAsync(item => item.Descripcion == "Concurrencia");
-        Assert.Equal(1, lineas);
-        var operacionesGuardadas = await _contexto.OperacionesMovil.CountAsync(
-            item => item.IdOperacion == idOperacion);
-        Assert.Equal(1, operacionesGuardadas);
-    }
 
     public async Task DisposeAsync()
     {
