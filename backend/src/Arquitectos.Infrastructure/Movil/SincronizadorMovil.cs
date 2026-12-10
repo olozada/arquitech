@@ -206,13 +206,13 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
                 IdOperacion = operacion.IdOperacion,
                 DispositivoId = dispositivoId,
                 UsuarioId = actor.UsuarioId,
-                Tipo = operacion.Tipo,
+                Tipo = OperacionMovilCampos.Recortar(operacion.Tipo, OperacionMovilCampos.MaxTipo)!,
                 NumeroActa = operacion.Tipo == "RegistrarRecepcion" && operacion.NumeroActa == 0
                     ? null
                     : operacion.NumeroActa,
                 OrdenCompraId = operacion.Recepcion?.OrdenCompraId,
                 Estado = resultado.Estado,
-                Mensaje = resultado.Mensaje,
+                Mensaje = OperacionMovilCampos.Recortar(resultado.Mensaje, OperacionMovilCampos.MaxMensaje),
                 ResultadoJson = JsonSerializer.Serialize(resultado, JsonPaquete.Opciones),
                 SolicitudJson = JsonSerializer.Serialize(operacion, JsonPaquete.Opciones),
                 RecibidaEn = ahora,

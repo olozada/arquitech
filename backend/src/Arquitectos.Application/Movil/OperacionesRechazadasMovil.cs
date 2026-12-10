@@ -11,6 +11,7 @@ public sealed record FiltroOperacionesRechazadasMovil(
 
 public sealed record LineaRecepcionRechazadaDto(
     int InsumoId,
+    string? InsumoNombre,
     decimal CantidadConforme,
     decimal CantidadRechazada,
     string? Observacion);
@@ -21,6 +22,7 @@ public sealed record ContenidoOperacionRechazadaDto(
     decimal? Precio,
     string? JustificacionPrecio,
     int? PresupuestoItemId,
+    string? ItemPresupuestoDescripcion,
     bool? NoPresupuestado,
     string? MotivoNoPresupuestado,
     IReadOnlyList<LineaRecepcionRechazadaDto>? LineasRecepcion);

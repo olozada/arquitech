@@ -141,7 +141,7 @@ export function SincronizacionMovil() {
           <Col xs={12} className="d-flex align-items-end gap-3">
             <Form.Check
               id="rechazos-ver-atendidas"
-              label="Ver atendidas"
+              label="Solo atendidas"
               checked={filtro.verAtendidas}
               onChange={(evento) => setFiltro({ ...filtro, verAtendidas: evento.target.checked })}
             />

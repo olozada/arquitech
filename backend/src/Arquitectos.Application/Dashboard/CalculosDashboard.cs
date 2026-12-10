@@ -30,6 +30,15 @@ public static class ZonaHorariaDashboard
         };
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zona));
     }
+
+    public static DateTime InicioDiaUtc(DateOnly fechaLocal, TimeZoneInfo zona)
+    {
+        var local = DateTime.SpecifyKind(fechaLocal.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(local, zona);
+    }
+
+    public static DateTime FinDiaUtcExclusivo(DateOnly fechaLocal, TimeZoneInfo zona) =>
+        InicioDiaUtc(fechaLocal.AddDays(1), zona);
 }
 
 public static class CalculosDashboard

@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Arquitectos.Application;
+using Arquitectos.Application.Dashboard;
 using Arquitectos.Application.Movil;
 using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Arquitectos.Infrastructure.Movil;
 
@@ -14,11 +16,16 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
 
     private readonly ArquitectosDbContext _context;
     private readonly TimeProvider _reloj;
+    private readonly TimeZoneInfo _zona;
 
-    public OperacionesRechazadasMovilServicio(ArquitectosDbContext context, TimeProvider reloj)
+    public OperacionesRechazadasMovilServicio(
+        ArquitectosDbContext context,
+        TimeProvider reloj,
+        IOptions<OpcionesDashboard> opcionesDashboard)
     {
         _context = context;
         _reloj = reloj;
+        _zona = ZonaHorariaDashboard.Resolver(opcionesDashboard.Value.ZonaHoraria);
     }
 
     public async Task<ResultadoRechazoMovil<PaginaOperacionesRechazadasDto>> ListarAsync(
@@ -55,7 +62,12 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
             })
             .ToListAsync(cancellationToken);
 
-        var items = filas.Select(fila => new OperacionRechazadaDto(
+        var contenidos = filas
+            .Select(fila => LeerContenido(fila.SolicitudJson, fila.TipoUsuarioId))
+            .ToList();
+        var (nombresInsumos, descripcionesItems) = await CargarNombresContenidoAsync(contenidos, cancellationToken);
+
+        var items = filas.Select((fila, indice) => new OperacionRechazadaDto(
             fila.IdOperacion,
             fila.RecibidaEn,
             fila.UsuarioId,
@@ -68,7 +80,7 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
             fila.OrdenCompraId,
             fila.Estado,
             fila.Mensaje,
-            LeerContenido(fila.SolicitudJson, fila.TipoUsuarioId),
+            EnriquecerContenido(contenidos[indice], nombresInsumos, descripcionesItems),
             fila.AtendidaEn,
             fila.AtendidaPorNombre,
             fila.NotaAtencion)).ToList();
@@ -83,31 +95,35 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
         int administradorId,
         CancellationToken cancellationToken)
     {
-        var operacion = await _context.OperacionesMovil
-            .Include(item => item.Usuario).ThenInclude(usuario => usuario.TipoUsuario)
-            .Include(item => item.Dispositivo)
-            .Include(item => item.AtendidaPor)
-            .FirstOrDefaultAsync(item => item.IdOperacion == idOperacion, cancellationToken);
-
-        if (operacion is null || !EstadosListables.Contains(operacion.Estado))
-        {
-            return ResultadoRechazoMovil<OperacionRechazadaDto>.NoEncontrado("La operación no está en la lista de rechazos.");
-        }
-
-        if (operacion.AtendidaEn is not null)
-        {
-            return ResultadoRechazoMovil<OperacionRechazadaDto>.YaAtendida("La operación ya fue marcada como atendida.");
-        }
-
+        var nota = solicitud.Nota.Trim();
         var ahora = _reloj.GetUtcNow().UtcDateTime;
-        operacion.AtendidaPorId = administradorId;
-        operacion.AtendidaEn = ahora;
-        operacion.NotaAtencion = solicitud.Nota.Trim();
-        await _context.SaveChangesAsync(cancellationToken);
+        var filas = await _context.OperacionesMovil
+            .Where(item => item.IdOperacion == idOperacion
+                && item.AtendidaEn == null
+                && EstadosListables.Contains(item.Estado))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.AtendidaPorId, administradorId)
+                    .SetProperty(item => item.AtendidaEn, ahora)
+                    .SetProperty(item => item.NotaAtencion, nota),
+                cancellationToken);
 
-        await _context.Entry(operacion).Reference(item => item.AtendidaPor).LoadAsync(cancellationToken);
+        if (filas == 1)
+        {
+            var operacion = await _context.OperacionesMovil
+                .Include(item => item.Usuario).ThenInclude(usuario => usuario.TipoUsuario)
+                .Include(item => item.Dispositivo)
+                .Include(item => item.AtendidaPor)
+                .AsNoTracking()
+                .SingleAsync(item => item.IdOperacion == idOperacion, cancellationToken);
+            return ResultadoRechazoMovil<OperacionRechazadaDto>.Ok(await MapEnriquecidoAsync(operacion, cancellationToken));
+        }
 
-        return ResultadoRechazoMovil<OperacionRechazadaDto>.Ok(Map(operacion));
+        var existe = await _context.OperacionesMovil.AsNoTracking()
+            .AnyAsync(item => item.IdOperacion == idOperacion && EstadosListables.Contains(item.Estado), cancellationToken);
+        return !existe
+            ? ResultadoRechazoMovil<OperacionRechazadaDto>.NoEncontrado("La operación no está en la lista de rechazos.")
+            : ResultadoRechazoMovil<OperacionRechazadaDto>.YaAtendida("La operación ya fue marcada como atendida.");
     }
 
     private IQueryable<OperacionMovil> ConsultaBase(FiltroOperacionesRechazadasMovil filtro)
@@ -117,13 +133,13 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
 
         if (filtro.Desde is DateOnly desde)
         {
-            var inicio = desde.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var inicio = ZonaHorariaDashboard.InicioDiaUtc(desde, _zona);
             consulta = consulta.Where(item => item.RecibidaEn >= inicio);
         }
 
         if (filtro.Hasta is DateOnly hasta)
         {
-            var fin = hasta.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var fin = ZonaHorariaDashboard.FinDiaUtcExclusivo(hasta, _zona);
             consulta = consulta.Where(item => item.RecibidaEn < fin);
         }
 
@@ -148,7 +164,18 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
         return consulta;
     }
 
-    private static OperacionRechazadaDto Map(OperacionMovil operacion) =>
+    private async Task<OperacionRechazadaDto> MapEnriquecidoAsync(
+        OperacionMovil operacion,
+        CancellationToken cancellationToken)
+    {
+        var contenido = LeerContenido(operacion.SolicitudJson, operacion.Usuario.TipoUsuarioId);
+        var (nombresInsumos, descripcionesItems) = await CargarNombresContenidoAsync([contenido], cancellationToken);
+        return Map(operacion, EnriquecerContenido(contenido, nombresInsumos, descripcionesItems));
+    }
+
+    private static OperacionRechazadaDto Map(
+        OperacionMovil operacion,
+        ContenidoOperacionRechazadaDto contenido) =>
         new(
             operacion.IdOperacion,
             operacion.RecibidaEn,
@@ -162,16 +189,100 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
             operacion.OrdenCompraId,
             operacion.Estado,
             operacion.Mensaje,
-            LeerContenido(operacion.SolicitudJson, operacion.Usuario.TipoUsuarioId),
+            contenido,
             operacion.AtendidaEn,
             operacion.AtendidaPor?.Nombre,
             operacion.NotaAtencion);
+
+    private async Task<(
+        IReadOnlyDictionary<int, string> Insumos,
+        IReadOnlyDictionary<int, string> ItemsPresupuesto)> CargarNombresContenidoAsync(
+        IReadOnlyList<ContenidoOperacionRechazadaDto> contenidos,
+        CancellationToken cancellationToken)
+    {
+        var idsInsumos = new HashSet<int>();
+        var idsItems = new HashSet<int>();
+        foreach (var contenido in contenidos)
+        {
+            AgregarIds(contenido, idsInsumos, idsItems);
+        }
+
+        var insumos = idsInsumos.Count == 0
+            ? new Dictionary<int, string>()
+            : await _context.Insumos.AsNoTracking()
+                .Where(item => idsInsumos.Contains(item.Id))
+                .Select(item => new { item.Id, item.Descripcion })
+                .ToDictionaryAsync(item => item.Id, item => item.Descripcion, cancellationToken);
+
+        var items = idsItems.Count == 0
+            ? new Dictionary<int, string>()
+            : await _context.Set<PresupuestoItem>().AsNoTracking()
+                .Where(item => idsItems.Contains(item.Id))
+                .Select(item => new { item.Id, item.Descripcion })
+                .ToDictionaryAsync(item => item.Id, item => item.Descripcion, cancellationToken);
+
+        return (insumos, items);
+    }
+
+    private static void AgregarIds(
+        ContenidoOperacionRechazadaDto contenido,
+        ISet<int> idsInsumos,
+        ISet<int> idsItems)
+    {
+        if (contenido.LineasRecepcion is not null)
+        {
+            foreach (var linea in contenido.LineasRecepcion)
+            {
+                idsInsumos.Add(linea.InsumoId);
+            }
+        }
+
+        if (contenido.PresupuestoItemId is int itemId)
+        {
+            idsItems.Add(itemId);
+        }
+    }
+
+    private static ContenidoOperacionRechazadaDto EnriquecerContenido(
+        ContenidoOperacionRechazadaDto contenido,
+        IReadOnlyDictionary<int, string> nombresInsumos,
+        IReadOnlyDictionary<int, string> descripcionesItems)
+    {
+        IReadOnlyList<LineaRecepcionRechazadaDto>? lineas = contenido.LineasRecepcion;
+        if (lineas is { Count: > 0 })
+        {
+            lineas = lineas
+                .Select(linea => linea with
+                {
+                    InsumoNombre = nombresInsumos.GetValueOrDefault(linea.InsumoId)
+                })
+                .ToList();
+        }
+
+        string? descripcionItem = contenido.ItemPresupuestoDescripcion;
+        if (contenido.PresupuestoItemId is int itemId
+            && descripcionesItems.TryGetValue(itemId, out var descripcion))
+        {
+            descripcionItem = descripcion;
+        }
+
+        if (lineas == contenido.LineasRecepcion && descripcionItem == contenido.ItemPresupuestoDescripcion)
+        {
+            return contenido;
+        }
+
+        return contenido with
+        {
+            LineasRecepcion = lineas,
+            ItemPresupuestoDescripcion = descripcionItem
+        };
+    }
 
     internal static ContenidoOperacionRechazadaDto LeerContenido(string? solicitudJson, int tipoUsuarioId)
     {
         if (string.IsNullOrWhiteSpace(solicitudJson))
         {
-            return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, null);
+            return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, null, null);
         }
 
         var operacion = JsonSerializer.Deserialize<OperacionMovilSolicitud>(solicitudJson, JsonPaquete.Opciones);
@@ -180,11 +291,12 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
             var lineas = operacion.Recepcion.Lineas
                 .Select(linea => new LineaRecepcionRechazadaDto(
                     linea.InsumoId,
+                    null,
                     linea.CantidadConforme,
                     linea.CantidadRechazada,
                     linea.Observacion))
                 .ToList();
-            return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, lineas);
+            return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, null, lineas);
         }
 
         if (operacion?.Linea is not null)
@@ -197,11 +309,12 @@ public sealed class OperacionesRechazadasMovilServicio : IOperacionesRechazadasM
                 mostrarPrecio ? linea.Precio : null,
                 linea.JustificacionPrecio,
                 linea.PresupuestoItemId,
+                null,
                 linea.NoPresupuestado,
                 linea.MotivoNoPresupuestado,
                 null);
         }
 
-        return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, null);
+        return new ContenidoOperacionRechazadaDto(null, null, null, null, null, null, null, null, null);
     }
 }

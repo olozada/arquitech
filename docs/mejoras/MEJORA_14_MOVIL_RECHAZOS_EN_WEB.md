@@ -25,6 +25,8 @@ Columnas en `OperacionMovil` (además de las ya existentes `Estado`, `Tipo`, `Nu
 
 Migración `OperacionMovilEstado`: backfill de filas existentes con `JSON_VALUE` sobre `ResultadoJson` (`estado`, `mensaje`) y normalización de mayúsculas; `OrdenCompraId` desde `SolicitudJson` cuando exista. Menú id **40** «Sincronización móvil» (`/admin/sincronizacion-movil`), solo administrador.
 
+> **Nota:** los rechazos registrados **antes** de esa migración no tienen `SolicitudJson`; en la web aparecen en la lista con mensaje y datos básicos, pero el detalle de contenido muestra «Sin detalle de la operación».
+
 ### API
 
 | Método | Ruta | Política |

@@ -148,6 +148,174 @@ public sealed class OperacionesRechazadasMovilTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Dos_atenciones_en_paralelo_una_200_y_una_409()
+    {
+        var id = await SembrarRechazoAsync();
+        const string notaPrimera = "Primera nota válida de atención en paralelo.";
+        const string notaSegunda = "Segunda nota válida de atención en paralelo.";
+        var tareaPrimera = Enviar(
+            HttpMethod.Post,
+            $"/api/movil/operaciones-rechazadas/{id}/atender",
+            _accesoAdmin,
+            JsonContent.Create(new { nota = notaPrimera }));
+        var tareaSegunda = Enviar(
+            HttpMethod.Post,
+            $"/api/movil/operaciones-rechazadas/{id}/atender",
+            _accesoAdmin,
+            JsonContent.Create(new { nota = notaSegunda }));
+        await Task.WhenAll(tareaPrimera, tareaSegunda);
+        var primera = await tareaPrimera;
+        var segunda = await tareaSegunda;
+        var codigos = new[] { primera.StatusCode, segunda.StatusCode };
+        Assert.Contains(HttpStatusCode.OK, codigos);
+        Assert.Contains(HttpStatusCode.Conflict, codigos);
+        using var alcance = _fabrica.Services.CreateScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+        var operacion = await contexto.OperacionesMovil.SingleAsync(item => item.IdOperacion == id);
+        Assert.True(operacion.NotaAtencion is notaPrimera or notaSegunda);
+        Assert.NotEqual(notaPrimera, notaSegunda);
+    }
+
+    [Fact]
+    public async Task Filtro_fecha_usa_zona_Bogota()
+    {
+        var id = Guid.NewGuid();
+        var recibidaUtc = new DateTime(2026, 6, 16, 1, 0, 0, DateTimeKind.Utc);
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var baseOp = await contexto.OperacionesMovil.AsNoTracking().FirstAsync(item => item.IdOperacion == _idRechazada);
+            contexto.OperacionesMovil.Add(new OperacionMovil
+            {
+                IdOperacion = id,
+                DispositivoId = baseOp.DispositivoId,
+                UsuarioId = baseOp.UsuarioId,
+                Tipo = "AgregarLinea",
+                NumeroActa = 202,
+                Estado = "Rechazada",
+                Mensaje = "20h Colombia",
+                RecibidaEn = recibidaUtc,
+                CreadaEnDispositivo = recibidaUtc,
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var respuesta = await Enviar(
+            HttpMethod.Get,
+            "/api/movil/operaciones-rechazadas?desde=2026-06-15&hasta=2026-06-15&pagina=1&tamano=50",
+            _accesoAdmin);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var ids = json.RootElement.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetGuid())
+            .ToList();
+        Assert.Contains(id, ids);
+    }
+
+    [Fact]
+    public async Task Listar_incluye_nombres_de_insumo_e_item_presupuesto()
+    {
+        var id = Guid.NewGuid();
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var insumo = new Insumo { Descripcion = "Cemento gris", UnidadCompra = "bulto" };
+            contexto.Insumos.Add(insumo);
+            await contexto.SaveChangesAsync();
+            var baseOp = await contexto.OperacionesMovil.AsNoTracking().FirstAsync(item => item.IdOperacion == _idRechazada);
+            contexto.OperacionesMovil.Add(new OperacionMovil
+            {
+                IdOperacion = id,
+                DispositivoId = baseOp.DispositivoId,
+                UsuarioId = baseOp.UsuarioId,
+                Tipo = "RegistrarRecepcion",
+                Estado = "Rechazada",
+                Mensaje = "Recepción rechazada",
+                RecibidaEn = DateTime.UtcNow,
+                CreadaEnDispositivo = DateTime.UtcNow,
+                SolicitudJson =
+                    $"{{\"tipo\":\"RegistrarRecepcion\",\"recepcion\":{{\"ordenCompraId\":7,\"lineas\":[{{\"insumoId\":{insumo.Id},\"cantidadConforme\":\"1\",\"cantidadRechazada\":\"0\"}}]}}}}",
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var respuesta = await Enviar(
+            HttpMethod.Get,
+            "/api/movil/operaciones-rechazadas?pagina=1&tamano=50",
+            _accesoAdmin);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var recepcion = json.RootElement.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == id);
+        var linea = recepcion.GetProperty("contenido").GetProperty("lineasRecepcion")[0];
+        Assert.Equal("Cemento gris", linea.GetProperty("insumoNombre").GetString());
+    }
+
+    [Fact]
+    public async Task Listar_incluye_descripcion_de_item_presupuesto()
+    {
+        var id = Guid.NewGuid();
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var presupuesto = new Presupuesto
+            {
+                EsPlantilla = true,
+                Nombre = "Prueba rechazos móvil",
+                Fecha = new DateOnly(2026, 1, 1),
+                Capitulos =
+                [
+                    new PresupuestoCapitulo
+                    {
+                        Numero = 1,
+                        Nombre = "Capítulo",
+                        Orden = 1,
+                        Items =
+                        [
+                            new PresupuestoItem
+                            {
+                                Codigo = "01",
+                                Descripcion = "Muro en ladrillo",
+                                Cantidad = 1,
+                                Orden = 1,
+                            }
+                        ],
+                    }
+                ],
+            };
+            contexto.Presupuestos.Add(presupuesto);
+            await contexto.SaveChangesAsync();
+            var itemId = presupuesto.Capitulos.Single().Items.Single().Id;
+            var baseOp = await contexto.OperacionesMovil.AsNoTracking().FirstAsync(item => item.IdOperacion == _idRechazada);
+            contexto.OperacionesMovil.Add(new OperacionMovil
+            {
+                IdOperacion = id,
+                DispositivoId = baseOp.DispositivoId,
+                UsuarioId = baseOp.UsuarioId,
+                Tipo = "AgregarLinea",
+                NumeroActa = 77,
+                Estado = "Rechazada",
+                Mensaje = "Ítem presupuesto",
+                RecibidaEn = DateTime.UtcNow,
+                CreadaEnDispositivo = DateTime.UtcNow,
+                SolicitudJson =
+                    $"{{\"tipo\":\"AgregarLinea\",\"numeroActa\":77,\"linea\":{{\"descripcion\":\"X\",\"cantidad\":\"1\",\"precio\":\"1\",\"presupuestoItemId\":{itemId}}}}}",
+            });
+            await contexto.SaveChangesAsync();
+        }
+
+        var respuesta = await Enviar(
+            HttpMethod.Get,
+            "/api/movil/operaciones-rechazadas?pagina=1&tamano=50",
+            _accesoAdmin);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var fila = json.RootElement.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == id);
+        Assert.Equal("Muro en ladrillo", fila.GetProperty("contenido").GetProperty("itemPresupuestoDescripcion").GetString());
+    }
+
+    [Fact]
     public async Task Segunda_atencion_responde_409()
     {
         var id = await SembrarRechazoAsync();

@@ -30,10 +30,12 @@ export type ContenidoOperacionRechazada = {
   motivoNoPresupuestado?: string | null
   lineasRecepcion?: {
     insumoId: number
+    insumoNombre?: string | null
     cantidadConforme: number
     cantidadRechazada: number
     observacion?: string | null
   }[] | null
+  itemPresupuestoDescripcion?: string | null
 }
 
 export type FiltroRechazosMovil = {
@@ -147,7 +149,9 @@ export function lineasContenidoOperacion(operacion: {
   const { contenido, tipo, perfil } = operacion
   if (tipo === 'RegistrarRecepcion' && contenido.lineasRecepcion?.length) {
     return contenido.lineasRecepcion.map((linea) => {
-      const texto = `Insumo ${linea.insumoId}: conforme ${linea.cantidadConforme}, rechazado ${linea.cantidadRechazada}`
+      const nombre = linea.insumoNombre?.trim()
+      const rotulo = nombre ? nombre : `Insumo ${linea.insumoId}`
+      const texto = `${rotulo}: conforme ${linea.cantidadConforme}, rechazado ${linea.cantidadRechazada}`
       return linea.observacion?.trim() ? `${texto} (${linea.observacion.trim()})` : texto
     })
   }
@@ -170,7 +174,12 @@ export function lineasContenidoOperacion(operacion: {
   }
 
   if (contenido.presupuestoItemId) {
-    lineas.push(`Ítem de presupuesto: ${contenido.presupuestoItemId}`)
+    const descripcion = contenido.itemPresupuestoDescripcion?.trim()
+    lineas.push(
+      descripcion
+        ? `Ítem de presupuesto: ${descripcion}`
+        : `Ítem de presupuesto: ${contenido.presupuestoItemId}`,
+    )
   }
 
   if (contenido.noPresupuestado) {

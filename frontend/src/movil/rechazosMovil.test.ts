@@ -57,11 +57,12 @@ describe('rechazos del móvil en web', () => {
       tipo: 'RegistrarRecepcion',
       perfil: 'Almacenista',
       contenido: {
-        lineasRecepcion: [{ insumoId: 3, cantidadConforme: 1, cantidadRechazada: 0, observacion: null }],
+        lineasRecepcion: [{ insumoId: 3, insumoNombre: 'Tubería PVC', cantidadConforme: 1, cantidadRechazada: 0, observacion: null }],
       },
     }
 
-    expect(lineasContenidoOperacion(operacion).join(' ')).toContain('Insumo 3')
+    expect(lineasContenidoOperacion(operacion).join(' ')).toContain('Tubería PVC')
+    expect(lineasContenidoOperacion(operacion).join(' ')).not.toContain('Insumo 3')
     expect(contenidoMuestraPrecio(operacion)).toBe(false)
     expect(lineasContenidoOperacion(operacion).join(' ')).not.toMatch(/Precio/i)
   })
@@ -76,5 +77,18 @@ describe('rechazos del móvil en web', () => {
 
     const sinPrecio = { ...conPrecio, perfil: 'Almacenista', contenido: { ...conPrecio.contenido, precio: 50 } }
     expect(contenidoMuestraPrecio(sinPrecio)).toBe(false)
+  })
+
+  it('muestra el nombre del ítem de presupuesto cuando viene del API', () => {
+    const operacion = {
+      tipo: 'AgregarLinea',
+      perfil: 'Arquitecto',
+      contenido: {
+        presupuestoItemId: 12,
+        itemPresupuestoDescripcion: 'Enchape cerámico',
+      },
+    }
+    expect(lineasContenidoOperacion(operacion).join(' ')).toContain('Enchape cerámico')
+    expect(lineasContenidoOperacion(operacion).join(' ')).not.toContain('Ítem de presupuesto: 12')
   })
 })

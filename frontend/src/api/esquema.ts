@@ -7829,6 +7829,7 @@ export interface components {
             justificacionPrecio?: string | null;
             /** Format: int32 */
             presupuestoItemId?: number | null;
+            itemPresupuestoDescripcion?: string | null;
             noPresupuestado?: boolean | null;
             motivoNoPresupuestado?: string | null;
             lineasRecepcion?: components["schemas"]["LineaRecepcionRechazadaDto"][] | null;
@@ -8690,6 +8691,7 @@ export interface components {
         LineaRecepcionRechazadaDto: {
             /** Format: int32 */
             insumoId: number;
+            insumoNombre?: string | null;
             /** Format: double */
             cantidadConforme: number;
             /** Format: double */
