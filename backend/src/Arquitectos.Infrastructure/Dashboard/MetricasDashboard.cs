@@ -70,7 +70,8 @@ public sealed partial class DashboardServicio : IDashboardServicio
             Kpi("K9", "% de ejecución del presupuesto", metricas.Ejecucion, metricasAnteriores.Ejecucion, "pct"),
             Kpi("K10", "Desviación proyectada", metricas.Desviacion, metricasAnteriores.Desviacion, "moneda", metricas.DesviacionPct),
             Kpi("K11", "Por revisar", actual.Pendiente, anterior.Pendiente, "moneda", actual.LineasPendientes),
-            Kpi("K12", "Actas revisadas sin cerrar", await ActasRevisadasSinCerrarAsync(filtro, cancellationToken), 0, "entero")
+            Kpi("K12", "Actas revisadas sin cerrar", await ActasRevisadasSinCerrarAsync(filtro, cancellationToken), 0, "entero"),
+            Kpi("K13", "Rechazos del celular sin atender", await RechazosMovilSinAtenderAsync(cancellationToken), 0, "entero")
         };
 
         var tablero = new DashboardDto(
@@ -225,6 +226,13 @@ public sealed partial class DashboardServicio : IDashboardServicio
 
         return await consulta.CountAsync(cancellationToken);
     }
+
+    private Task<int> RechazosMovilSinAtenderAsync(CancellationToken cancellationToken) =>
+        _context.OperacionesMovil.AsNoTracking()
+            .CountAsync(
+                operacion => (operacion.Estado == "Rechazada" || operacion.Estado == "Conflicto")
+                             && operacion.AtendidaEn == null,
+                cancellationToken);
 
     private string Clave(FiltroDashboard filtro) =>
         $"{filtro.Desde:yyyyMMdd}|{filtro.Hasta:yyyyMMdd}|{filtro.ConstruccionId}|{filtro.ContratistaId}|{filtro.ArquitectoId}|{filtro.RevisorId}|{filtro.Cerrada}|{_opciones.UmbralDesvioPrecioPct}|{_opciones.UmbralDesvioPresupuestoPct}|{_opciones.VentanaReferenciaDias}|{_opciones.MinObservacionesReferencia}|{_opciones.DiasSinActividad}|{_opciones.DiasRegistroTardio}";

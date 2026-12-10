@@ -108,19 +108,33 @@ public class OperacionMovil
 
     public required string Tipo { get; set; }
 
-    public int NumeroActa { get; set; }
+    public int? NumeroActa { get; set; }
+
+    public int? OrdenCompraId { get; set; }
 
     public required string Estado { get; set; }
 
+    public string? Mensaje { get; set; }
+
     public string? ResultadoJson { get; set; }
+
+    public string? SolicitudJson { get; set; }
 
     public DateTime RecibidaEn { get; set; }
 
     public DateTime CreadaEnDispositivo { get; set; }
 
+    public int? AtendidaPorId { get; set; }
+
+    public DateTime? AtendidaEn { get; set; }
+
+    public string? NotaAtencion { get; set; }
+
     public Dispositivo Dispositivo { get; set; } = null!;
 
     public Usuario Usuario { get; set; } = null!;
+
+    public Usuario? AtendidaPor { get; set; }
 }
 
 public class MenuOpcion

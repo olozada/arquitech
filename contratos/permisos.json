@@ -16,5 +16,7 @@
   { "metodo": "POST", "ruta": "api/actas/{numero}/terminar-revision", "politica": "RevisionActas", "obra": true, "precios": "no" },
   { "metodo": "GET", "ruta": "api/facturas/{id}/notas-credito", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
   { "metodo": "POST", "ruta": "api/facturas/{id}/notas-credito", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
-  { "metodo": "POST", "ruta": "api/facturas/{id}/reemplazar", "politica": "SoloAdministrador", "obra": false, "precios": "si" }
+  { "metodo": "POST", "ruta": "api/facturas/{id}/reemplazar", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
+  { "metodo": "GET", "ruta": "api/movil/operaciones-rechazadas", "politica": "SoloAdministrador", "obra": false, "precios": "si" },
+  { "metodo": "POST", "ruta": "api/movil/operaciones-rechazadas/{id}/atender", "politica": "SoloAdministrador", "obra": false, "precios": "no" }
 ]

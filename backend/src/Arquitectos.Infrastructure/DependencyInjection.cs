@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddSingleton<ArchivosPaqueteMovil>();
         services.AddScoped<IGeneradorPaqueteMovil, GeneradorPaqueteMovil>();
         services.AddScoped<ISincronizadorMovil, SincronizadorMovil>();
+        services.AddScoped<IOperacionesRechazadasMovil, OperacionesRechazadasMovilServicio>();
         services.AddHostedService<LimpiezaPaquetesMovil>();
         services.AddScoped<IUsuarioServicio, UsuarioServicio>();
         services.AddScoped<IMenuServicio, MenuServicio>();

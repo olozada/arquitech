@@ -52,6 +52,7 @@ contratos/
    - Agregar endpoint, campo de respuesta o campo **opcional** de solicitud: compatible.
    - Quitar o renombrar ruta, campo o valor de enum; volver obligatorio un campo; cambiar un tipo: incompatible.
    - Los endpoints `/api/movil/v1/*` no admiten cambios incompatibles: van a `/api/movil/v2/*` o se protegen con la versión mínima de app (C2).
+   - Las rutas web de administración bajo `/api/movil/operaciones-rechazadas` (fuera de `v1`) no forman parte de C2: no cambian el paquete ni la sincronización del cliente Flutter.
 
 ---
 

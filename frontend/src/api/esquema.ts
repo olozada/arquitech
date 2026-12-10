@@ -4398,6 +4398,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/movil/operaciones-rechazadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    desde?: string;
+                    hasta?: string;
+                    usuarioId?: number;
+                    tipo?: string;
+                    atendidas?: boolean;
+                    pagina?: number;
+                    tamano?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaOperacionesRechazadasDto"];
+                        "application/json": components["schemas"]["PaginaOperacionesRechazadasDto"];
+                        "text/json": components["schemas"]["PaginaOperacionesRechazadasDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/movil/operaciones-rechazadas/{id}/atender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AtenderOperacionRechazadaSolicitud"];
+                    "text/json": components["schemas"]["AtenderOperacionRechazadaSolicitud"];
+                    "application/*+json": components["schemas"]["AtenderOperacionRechazadaSolicitud"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperacionRechazadaDto"];
+                        "application/json": components["schemas"]["OperacionRechazadaDto"];
+                        "text/json": components["schemas"]["OperacionRechazadaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes-compra": {
         parameters: {
             query?: never;
@@ -7539,6 +7695,9 @@ export interface components {
             activo: boolean;
             grupos: components["schemas"]["GrupoApuSolicitud"][];
         };
+        AtenderOperacionRechazadaSolicitud: {
+            nota: string;
+        };
         AuditoriaDto: {
             /** Format: int64 */
             id: number;
@@ -7660,6 +7819,19 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
             products: components["schemas"]["ProductoPricing"][];
+        };
+        ContenidoOperacionRechazadaDto: {
+            descripcion?: string | null;
+            /** Format: double */
+            cantidad?: number | null;
+            /** Format: double */
+            precio?: number | null;
+            justificacionPrecio?: string | null;
+            /** Format: int32 */
+            presupuestoItemId?: number | null;
+            noPresupuestado?: boolean | null;
+            motivoNoPresupuestado?: string | null;
+            lineasRecepcion?: components["schemas"]["LineaRecepcionRechazadaDto"][] | null;
         };
         CostoPresupuestoDto: {
             /** Format: double */
@@ -8515,6 +8687,15 @@ export interface components {
             motivoRechazo: components["schemas"]["MotivoRechazoRecepcion"];
             observacion?: string | null;
         };
+        LineaRecepcionRechazadaDto: {
+            /** Format: int32 */
+            insumoId: number;
+            /** Format: double */
+            cantidadConforme: number;
+            /** Format: double */
+            cantidadRechazada: number;
+            observacion?: string | null;
+        };
         LineaRecepcionSolicitud: {
             /** Format: int32 */
             ordenCompraDetalleId?: number | null;
@@ -8727,6 +8908,31 @@ export interface components {
             /** Format: date-time */
             creadaEn: string;
         };
+        OperacionRechazadaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            recibidaEn: string;
+            /** Format: int32 */
+            usuarioId: number;
+            usuarioNombre: string;
+            perfil: string;
+            /** Format: uuid */
+            dispositivoId: string;
+            dispositivoNombre: string;
+            tipo: string;
+            /** Format: int32 */
+            numeroActa?: number | null;
+            /** Format: int32 */
+            ordenCompraId?: number | null;
+            estado: string;
+            mensaje?: string | null;
+            contenido: components["schemas"]["ContenidoOperacionRechazadaDto"];
+            /** Format: date-time */
+            atendidaEn?: string | null;
+            atendidaPorNombre?: string | null;
+            notaAtencion?: string | null;
+        };
         OrdenCompraSolicitud: {
             /** Format: int32 */
             proveedorId: number;
@@ -8768,6 +8974,15 @@ export interface components {
         };
         PaginaAuditoriaDto: {
             items: components["schemas"]["AuditoriaDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+        };
+        PaginaOperacionesRechazadasDto: {
+            items: components["schemas"]["OperacionRechazadaDto"][];
             /** Format: int32 */
             total: number;
             /** Format: int32 */

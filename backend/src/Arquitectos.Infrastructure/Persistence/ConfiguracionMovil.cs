@@ -31,11 +31,15 @@ public sealed class OperacionMovilConfiguracion : IEntityTypeConfiguration<Opera
         builder.ToTable("OperacionesMovil");
         builder.HasKey(o => o.IdOperacion);
         builder.Property(o => o.IdOperacion).ValueGeneratedNever();
-        builder.Property(o => o.Tipo).HasMaxLength(30).IsRequired();
+        builder.Property(o => o.Tipo).HasMaxLength(40).IsRequired();
         builder.Property(o => o.Estado).HasMaxLength(20).IsRequired();
+        builder.Property(o => o.Mensaje).HasMaxLength(300);
+        builder.Property(o => o.NotaAtencion).HasMaxLength(300);
         builder.Property(o => o.RecibidaEn).HasColumnType("datetime2");
         builder.Property(o => o.CreadaEnDispositivo).HasColumnType("datetime2");
+        builder.Property(o => o.AtendidaEn).HasColumnType("datetime2");
         builder.HasIndex(o => new { o.UsuarioId, o.RecibidaEn });
+        builder.HasIndex(o => new { o.Estado, o.AtendidaEn });
         builder.HasOne(o => o.Dispositivo)
             .WithMany()
             .HasForeignKey(o => o.DispositivoId)
@@ -44,5 +48,9 @@ public sealed class OperacionMovilConfiguracion : IEntityTypeConfiguration<Opera
             .WithMany()
             .HasForeignKey(o => o.UsuarioId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(o => o.AtendidaPor)
+            .WithMany()
+            .HasForeignKey(o => o.AtendidaPorId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

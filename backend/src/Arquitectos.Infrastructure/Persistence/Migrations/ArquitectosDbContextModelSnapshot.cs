@@ -1926,6 +1926,12 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("IdOperacion")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("AtendidaEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AtendidaPorId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreadaEnDispositivo")
                         .HasColumnType("datetime2");
 
@@ -1937,7 +1943,18 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<int>("NumeroActa")
+                    b.Property<string>("Mensaje")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("NotaAtencion")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("NumeroActa")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OrdenCompraId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("RecibidaEn")
@@ -1946,17 +1963,24 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<string>("ResultadoJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SolicitudJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 
                     b.HasKey("IdOperacion");
 
+                    b.HasIndex("AtendidaPorId");
+
                     b.HasIndex("DispositivoId");
+
+                    b.HasIndex("Estado", "AtendidaEn");
 
                     b.HasIndex("UsuarioId", "RecibidaEn");
 
@@ -5688,6 +5712,11 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Arquitectos.Domain.Entidades.OperacionMovil", b =>
                 {
+                    b.HasOne("Arquitectos.Domain.Entidades.Usuario", "AtendidaPor")
+                        .WithMany()
+                        .HasForeignKey("AtendidaPorId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Arquitectos.Domain.Entidades.Dispositivo", "Dispositivo")
                         .WithMany()
                         .HasForeignKey("DispositivoId")
@@ -5699,6 +5728,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AtendidaPor");
 
                     b.Navigation("Dispositivo");
 

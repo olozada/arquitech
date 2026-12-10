@@ -207,9 +207,14 @@ public sealed class SincronizadorMovil : ISincronizadorMovil
                 DispositivoId = dispositivoId,
                 UsuarioId = actor.UsuarioId,
                 Tipo = operacion.Tipo,
-                NumeroActa = operacion.NumeroActa,
+                NumeroActa = operacion.Tipo == "RegistrarRecepcion" && operacion.NumeroActa == 0
+                    ? null
+                    : operacion.NumeroActa,
+                OrdenCompraId = operacion.Recepcion?.OrdenCompraId,
                 Estado = resultado.Estado,
+                Mensaje = resultado.Mensaje,
                 ResultadoJson = JsonSerializer.Serialize(resultado, JsonPaquete.Opciones),
+                SolicitudJson = JsonSerializer.Serialize(operacion, JsonPaquete.Opciones),
                 RecibidaEn = ahora,
                 CreadaEnDispositivo = operacion.CreadaEn == default
                     ? ahora

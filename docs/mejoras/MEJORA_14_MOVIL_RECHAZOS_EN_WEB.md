@@ -1,11 +1,17 @@
 # Mejora 14 – Operaciones móviles rechazadas visibles en la web
 
-> Documento para **Cursor**. Alcance: consulta y pantalla web sobre la tabla existente `OperacionesMovil`. Sin cambios al contrato móvil.
+> Documento para **Cursor**. Alcance: consulta y pantalla web sobre la tabla existente `OperacionesMovil`. Sin cambios al contrato móvil (C2).
 > Objetivo: que un cobro o una recepción hechos en obra y rechazados al sincronizar (acta cerrada, conflicto, permiso) no dependan de que el usuario mire "Pendientes" en su celular.
 
 | Severidad | Falla | Archivos |
 | --- | --- | --- |
 | Media | El rechazo queda solo en el celular; en el servidor se guarda en `OperacionesMovil.ResultadoJson` y se registra en el log con conteos, pero nadie lo ve | `Infrastructure/Movil/SincronizadorMovil.cs`, controlador nuevo, frontend |
+
+## Decisiones
+
+1. Solo entran a la lista las operaciones con `Estado` **Rechazada** o **Conflicto** (las **Aplicada** no aparecen).
+2. **Atender** no reaplica la operación: el administrador corrige por la vía normal (reabrir acta, crear línea, ajustar recepción) y deja una nota de 10–300 caracteres.
+3. Para el **Almacenista** no se muestran precios en el detalle (sus operaciones no los llevan; no enriquecer desde otras tablas).
 
 ## Hoy
 
@@ -15,9 +21,9 @@
 
 ### Datos
 
-Para consultar sin deserializar JSON, agregar a `OperacionMovil` columnas `Estado varchar(20)`, `Mensaje nvarchar(300)`, `Tipo varchar(40)`, `NumeroActa int NULL`, `OrdenCompraId int NULL`, `AtendidaPorId int NULL`, `AtendidaEn datetime2 NULL`, `NotaAtencion nvarchar(300) NULL`, llenadas en el mismo punto donde hoy se escribe `ResultadoJson`. Índice `(Estado, AtendidaEn)`.
+Columnas en `OperacionMovil` (además de las ya existentes `Estado`, `Tipo`, `NumeroActa`): `Mensaje`, `OrdenCompraId`, `AtendidaPorId`, `AtendidaEn`, `NotaAtencion`, **`SolicitudJson`** (serialización camelCase de `OperacionMovilSolicitud` para mostrar lo que el usuario intentó registrar). Se rellenan en el mismo punto donde hoy se escribe `ResultadoJson`. Índice `(Estado, AtendidaEn)`.
 
-Migración `OperacionMovilEstado` con script que llena `Estado`, `Mensaje` y `Tipo` desde `ResultadoJson` de las filas existentes (`JSON_VALUE`).
+Migración `OperacionMovilEstado`: backfill de filas existentes con `JSON_VALUE` sobre `ResultadoJson` (`estado`, `mensaje`) y normalización de mayúsculas; `OrdenCompraId` desde `SolicitudJson` cuando exista. Menú id **40** «Sincronización móvil» (`/admin/sincronizacion-movil`), solo administrador.
 
 ### API
 
@@ -26,23 +32,29 @@ Migración `OperacionMovilEstado` con script que llena `Estado`, `Mensaje` y `Ti
 | GET | `/api/movil/operaciones-rechazadas?desde&hasta&usuarioId&tipo&atendidas&pagina&tamano` | `SoloAdministrador` |
 | POST | `/api/movil/operaciones-rechazadas/{id}/atender` `{ nota }` | `SoloAdministrador` |
 
-Respuesta por fila: fecha, usuario y perfil, dispositivo, tipo de operación, acta u OC, mensaje del servidor y **el contenido de la operación** (concepto, cantidad, precio; para recepciones, insumo y cantidades) leído del JSON guardado. Para el Almacenista no hay precios que mostrar (la operación no los lleva).
+Respuesta por fila: fecha, usuario y perfil, dispositivo, tipo, acta u OC, mensaje del servidor y contenido leído de `SolicitudJson` (concepto, cantidad, precio si no es Almacenista, justificación, ítem/No presupuestado; para `RegistrarRecepcion`: insumo y cantidades conforme/rechazada, sin precios).
 
-### Frontend
+### Frontend (fuera de este entregable backend)
 
-Página "Sincronización móvil" en el menú del administrador (id de menú que continúe la numeración; revisar `SemillaInicial` y el riesgo 6 de `docs/MPSI_FASE0.md`: los ids ≤ 34 están tomados). Lista filtrable, detalle de la operación y botón "Marcar atendida" con nota. El tablero muestra el contador de no atendidas.
-
-### Reglas
-
-- "Atender" no reaplica la operación: el administrador corrige por la vía normal (reabrir acta, crear línea, ajustar recepción) y deja la nota.
-- Solo `Rechazada` y `Conflicto` entran a la lista.
+Página «Sincronización móvil» en el menú del administrador. Lista filtrable, detalle y «Marcar atendida» con nota. Tablero: KPI **K13** «Rechazos del celular sin atender».
 
 ## Pruebas
 
-`SincronizacionMovilTests`: una operación rechazada guarda `Estado`, `Mensaje`, `Tipo` y `NumeroActa`. Controlador: filtro, paginación, 403 para perfiles no administradores, atender guarda quién y cuándo. Frontend: lista y acción.
+| Prueba | Archivo |
+| --- | --- |
+| Rechazo guarda `Estado`, `Mensaje`, `Tipo`, `NumeroActa`, `SolicitudJson`; aplicada no lista | `SincronizacionMovilTests` |
+| Filtros, paginación, 403 no admin, atender, 409 segunda vez, nota corta 400 | `OperacionesRechazadasMovilTests` |
+| Recepción rechazada sin precios en contenido | `OperacionesRechazadasMovilTests` |
+| Backfill desde `ResultadoJson` | `OperacionesRechazadasMovilTests` |
+| KPI K13 tablero | `OperacionesRechazadasMovilTests` |
+| Menú id 40 sin colisión | `OperacionesRechazadasMovilTests` |
 
-## Criterios de aceptación
+## Criterios de aceptación (backend)
 
-- [ ] Todo rechazo de sincronización aparece en la web con lo que el usuario intentó registrar.
-- [ ] El administrador lo marca atendido con nota.
-- [ ] `verificar` en verde.
+- [x] Rechazos/conflictos persisten columnas denormalizadas y `SolicitudJson` al sincronizar — `SincronizacionMovilTests`
+- [x] GET lista solo Rechazada/Conflicto con contenido y filtros — `OperacionesRechazadasMovilTests`
+- [x] POST atender registra quién, cuándo y nota; 409 si ya atendida — `OperacionesRechazadasMovilTests`
+- [x] KPI K13 en tablero (solo política Tablero = administrador) — `OperacionesRechazadasMovilTests`
+- [x] Migración `OperacionMovilEstado` + menú 40 — migración + prueba menú
+- [ ] Pantalla web (mejora frontend posterior)
+- [x] `verificar` en verde (backend)

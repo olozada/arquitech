@@ -222,6 +222,8 @@ DROP DATABASE [ARQUITECTOS_RESTAURACION];
 
 ## Archivos de la aplicación (fuera del sitio IIS)
 
+Desde la mejora 14, el administrador consulta rechazos de sincronización móvil en la web (`/admin/sincronizacion-movil`, API `GET/POST /api/movil/operaciones-rechazadas`). El KPI **K13** del tablero muestra cuántos quedan sin atender.
+
 Desde la mejora 16, los adjuntos de recepciones, los Excel originales de importación MPSI y los temporales de paquetes móvil **no** viven en la carpeta publicada de la API. La ruta se configura con `Almacenamiento:RutaBase`. En el servidor use una carpeta absoluta, por ejemplo `D:\ArquitectosDatos`, mediante la variable de entorno del grupo de aplicaciones **`Almacenamiento__RutaBase`**. No la escriba en `appsettings.Production.json`.
 
 En desarrollo puede quedar `datos` relativa al directorio de la API.

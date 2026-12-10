@@ -238,12 +238,47 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Equal("Rechazada", resultado.GetProperty("estado").GetString());
             Assert.Equal(mensaje, resultado.GetProperty("mensaje").GetString());
+            var idOperacion = resultado.GetProperty("idOperacion").GetGuid();
+            using (var alcance = _fabrica.Services.CreateScope())
+            {
+                var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+                var guardada = await contexto.OperacionesMovil.SingleAsync(item => item.IdOperacion == idOperacion);
+                Assert.Equal("Rechazada", guardada.Estado);
+                Assert.Equal(mensaje, guardada.Mensaje);
+                Assert.Equal("AgregarLinea", guardada.Tipo);
+                Assert.Equal(_actaAbierta, guardada.NumeroActa);
+                Assert.NotNull(guardada.SolicitudJson);
+            }
+
             respuesta.Dispose();
         }
         finally
         {
             await DevolverActaAbiertaABorradorAsync();
         }
+    }
+
+    [Fact]
+    public async Task Operacion_aplicada_no_aparece_en_rechazos()
+    {
+        var idOperacion = Guid.NewGuid();
+        var respuesta = await EnviarAsync(Lote(Operacion("AgregarLinea", 1, idOperacion, _actaAbierta, Guid.NewGuid(), "Sí entra")));
+        using var json = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        var resultado = json.RootElement.GetProperty("resultados")[0];
+        Assert.Equal("Aplicada", resultado.GetProperty("estado").GetString());
+        using (var alcance = _fabrica.Services.CreateScope())
+        {
+            var contexto = alcance.ServiceProvider.GetRequiredService<ArquitectosDbContext>();
+            var guardada = await contexto.OperacionesMovil.SingleAsync(item => item.IdOperacion == idOperacion);
+            Assert.Equal("Aplicada", guardada.Estado);
+        }
+
+        using var listado = await ListarRechazosComoAdminAsync();
+        Assert.Equal(HttpStatusCode.OK, listado.StatusCode);
+        using var lista = await JsonDocument.ParseAsync(await listado.Content.ReadAsStreamAsync());
+        var ids = lista.RootElement.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(idOperacion, ids);
     }
 
     private async Task DevolverActaAbiertaABorradorAsync()
@@ -498,6 +533,43 @@ public sealed class SincronizacionMovilTests : IAsyncLifetime
         peticion.Headers.TryAddWithoutValidation("X-Version-App", "1.0.0");
         peticion.Headers.TryAddWithoutValidation("X-Requested-With", "arquitectos");
         return await _cliente.SendAsync(peticion);
+    }
+
+    private Task<HttpResponseMessage> EnviarWebLoginAsync(string usuario)
+    {
+        var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new { usuario, password = Clave })
+        };
+        peticion.Headers.TryAddWithoutValidation("X-Requested-With", "arquitectos");
+        return _cliente.SendAsync(peticion);
+    }
+
+    private async Task<HttpResponseMessage> ListarRechazosComoAdminAsync()
+    {
+        using var alcance = _fabrica.Services.CreateScope();
+        var usuarios = alcance.ServiceProvider.GetRequiredService<IUsuarioServicio>();
+        var admin = await usuarios.CrearAsync(new CrearUsuarioSolicitud
+        {
+            Usuario = $"admin.rechazos.{Guid.NewGuid():N}".Substring(0, 20),
+            Nombre = "Admin rechazos",
+            Password = Clave,
+            TipoUsuarioId = SemillaInicial.TipoAdministradorId
+        }, CancellationToken.None);
+        var ingreso = await EnviarWebLoginAsync(admin.Valor!.Usuario);
+        Assert.Equal(HttpStatusCode.OK, ingreso.StatusCode);
+        var acceso = Cookie(ingreso, "arquitectos.acceso");
+        ingreso.Dispose();
+        var peticion = new HttpRequestMessage(HttpMethod.Get, "/api/movil/operaciones-rechazadas");
+        peticion.Headers.TryAddWithoutValidation("Cookie", $"arquitectos.acceso={acceso}");
+        return await _cliente.SendAsync(peticion);
+    }
+
+    private static string Cookie(HttpResponseMessage respuesta, string nombre)
+    {
+        var encabezado = respuesta.Headers.GetValues("Set-Cookie")
+            .Single(valor => valor.StartsWith(nombre + "=", StringComparison.Ordinal));
+        return encabezado.Split(';', 2)[0][(nombre.Length + 1)..];
     }
 
     private Task<HttpResponseMessage> LoginAsync()
