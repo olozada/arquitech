@@ -6,9 +6,11 @@ type Propiedades = {
   kpi: Kpi
   mayorEsMejor: boolean
   periodoAnterior: string
+  enlace?: string
+  textoEnlace?: string
 }
 
-export function TarjetaKpi({ kpi, mayorEsMejor, periodoAnterior }: Propiedades) {
+export function TarjetaKpi({ kpi, mayorEsMejor, periodoAnterior, enlace = '/informes/actas', textoEnlace = 'Ver detalle' }: Propiedades) {
   const variacion = kpi.variacionPct
   const clase =
     variacion === null || variacion === 0 ? 'neutro' : (variacion > 0) === mayorEsMejor ? 'bien' : 'mal'
@@ -24,7 +26,7 @@ export function TarjetaKpi({ kpi, mayorEsMejor, periodoAnterior }: Propiedades) 
         {textoComplemento(kpi)}
         Anterior ({periodoAnterior}): {textoAnterior(kpi)}
       </p>
-      <Link to="/informes/actas">Ver detalle</Link>
+      <Link to={enlace}>{textoEnlace}</Link>
     </article>
   )
 }

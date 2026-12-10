@@ -68,6 +68,9 @@ const ImportarFacturaElectronica = lazy(() => import('./paginas/PaginasCompras')
 const ParametrosCompras = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ParametrosCompras })))
 const ListasPrecio = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ListasPrecio })))
 const ImportacionesMpsi = lazy(() => import('./paginas/ImportacionesMpsi').then((modulo) => ({ default: modulo.ImportacionesMpsi })))
+const SincronizacionMovil = lazyConReintento(() =>
+  import('./paginas/SincronizacionMovil').then((modulo) => ({ default: modulo.SincronizacionMovil })),
+)
 const Pricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.Pricing })))
 const NuevaCotizacionPricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.NuevaCotizacionPricing })))
 const DetalleCotizacionPricing = lazy(() => import('./paginas/Pricing').then((modulo) => ({ default: modulo.DetalleCotizacionPricing })))
@@ -159,6 +162,7 @@ export function App() {
             <Route path="compras/pricing/nueva" element={<NuevaCotizacionPricing />} />
             <Route path="compras/pricing/:id" element={<DetalleCotizacionPricing />} />
             <Route path="admin/parametros-compras" element={<ParametrosCompras />} />
+            <Route path="admin/sincronizacion-movil" element={<SincronizacionMovil />} />
             <Route path="admin/listas-precio" element={<ListasPrecio />} />
             <Route path="mpsi/importaciones" element={<ImportacionesMpsi />} />
           </Route>

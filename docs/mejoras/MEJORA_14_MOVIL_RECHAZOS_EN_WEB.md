@@ -56,5 +56,5 @@ Página «Sincronización móvil» en el menú del administrador. Lista filtrabl
 - [x] POST atender registra quién, cuándo y nota; 409 si ya atendida — `OperacionesRechazadasMovilTests`
 - [x] KPI K13 en tablero (solo política Tablero = administrador) — `OperacionesRechazadasMovilTests`
 - [x] Migración `OperacionMovilEstado` + menú 40 — migración + prueba menú
-- [ ] Pantalla web (mejora frontend posterior)
+- [x] Pantalla web: lista filtrable, detalle y marcar atendida con nota; KPI K13 enlaza a la página. `rechazosMovil.test.ts`.
 - [x] `verificar` en verde (backend)

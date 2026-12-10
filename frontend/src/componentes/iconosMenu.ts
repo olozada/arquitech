@@ -27,6 +27,7 @@ import {
   Receipt,
   Ruler,
   Settings,
+  Smartphone,
   Table,
   Tags,
   Truck,
@@ -66,6 +67,7 @@ const iconos: Record<string, LucideIcon> = {
   'file-down': FileDown,
   'sliders-horizontal': SlidersHorizontal,
   'list-ordered': ListOrdered,
+  smartphone: Smartphone,
 }
 
 const clasesAnteriores: Record<string, string> = {

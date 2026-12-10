@@ -15,6 +15,7 @@ import { GraficoTendencia } from '../dashboard/GraficoTendencia'
 import { TablaAlertas } from '../dashboard/TablaAlertas'
 import { TarjetaKpi } from '../dashboard/TarjetaKpi'
 import { leerFiltro, periodoAnteriorTexto, escribirFiltro, type FiltroDashboard } from '../dashboard/filtroUrl'
+import { codigoKpiRechazosMovil, rutaSincronizacionMovil } from '../movil/rechazosMovil'
 
 const sentido: Record<string, boolean> = {
   K1: true,
@@ -29,6 +30,7 @@ const sentido: Record<string, boolean> = {
   K10: false,
   K11: false,
   K12: false,
+  K13: false,
 }
 
 export function Dashboard() {
@@ -39,7 +41,8 @@ export function Dashboard() {
   const datos = consulta.data
   const actas = datos?.kpis.find((kpi) => kpi.codigo === 'K2')?.valor ?? 0
   const revisadasSinCerrar = datos?.kpis.find((kpi) => kpi.codigo === 'K12')
-  const kpisPeriodo = datos?.kpis.filter((kpi) => kpi.codigo !== 'K12') ?? []
+  const rechazosMovil = datos?.kpis.find((kpi) => kpi.codigo === codigoKpiRechazosMovil)
+  const kpisPeriodo = datos?.kpis.filter((kpi) => kpi.codigo !== 'K12' && kpi.codigo !== codigoKpiRechazosMovil) ?? []
 
   useEffect(() => {
     const escrito = escribirFiltro(filtro)
@@ -86,15 +89,28 @@ export function Dashboard() {
       <FiltrosDashboard filtro={filtro} alCambiar={actualizar} />
       {consulta.isLoading ? <Esqueleto /> : null}
       {consulta.isError ? <p className="dashboard-vacio">{mensajeError(consulta.error)}</p> : null}
-      {revisadasSinCerrar ? (
+      {revisadasSinCerrar || rechazosMovil ? (
         <Row className="g-3 mb-3">
-          <Col xs={12} sm={6} lg={3}>
-            <TarjetaKpi
-              kpi={revisadasSinCerrar}
-              mayorEsMejor={sentido.K12}
-              periodoAnterior={periodoAnteriorTexto(datos?.desdeAnterior ?? '', datos?.hastaAnterior ?? '')}
-            />
-          </Col>
+          {revisadasSinCerrar ? (
+            <Col xs={12} sm={6} lg={3}>
+              <TarjetaKpi
+                kpi={revisadasSinCerrar}
+                mayorEsMejor={sentido.K12}
+                periodoAnterior={periodoAnteriorTexto(datos?.desdeAnterior ?? '', datos?.hastaAnterior ?? '')}
+              />
+            </Col>
+          ) : null}
+          {rechazosMovil ? (
+            <Col xs={12} sm={6} lg={3}>
+              <TarjetaKpi
+                kpi={rechazosMovil}
+                mayorEsMejor={sentido.K13}
+                periodoAnterior={periodoAnteriorTexto(datos?.desdeAnterior ?? '', datos?.hastaAnterior ?? '')}
+                enlace={rutaSincronizacionMovil}
+                textoEnlace="Ver rechazos del celular"
+              />
+            </Col>
+          ) : null}
         </Row>
       ) : null}
       {datos && actas === 0 ? (
