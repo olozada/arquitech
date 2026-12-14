@@ -257,6 +257,59 @@ WHERE Adjunto IS NOT NULL
 
 Incluya `Almacenamiento:RutaBase` en el **respaldo de archivos** del servidor (junto con la base de datos). Si solo se respalda la carpeta del sitio, se pierden adjuntos e importaciones MPSI.
 
+## Checklist antes de producción de Compras
+
+Tareas humanas de la Mejora 17 (S3–S12). No anote contraseñas, claves ni cadenas de conexión en esta tabla ni en el repositorio.
+
+| Tarea | Responsable | Fecha | Hecho |
+| --- | --- | --- | --- |
+| S3. Rotar la contraseña de `arquitectos_app` y `arquitectos_migraciones` en SQL Server y actualizar la variable `ConnectionStrings__Arquitectos` en IIS | Humano | | [ ] |
+| S4. Generar `Jwt__Key` nueva (64 caracteres o más) en IIS. Los usuarios móviles vuelven a iniciar sesión | Humano | | [ ] |
+| S5. Pasar el sitio de `appsettings.Production.json` a variables de entorno de IIS y después borrar ese archivo del servidor (README, «Secretos en el servidor») | Humano | | [ ] |
+| S6. Rotar las credenciales del sistema VB.NET (`Codigo_anterior`) y, si ya no se usa, deshabilitar su login | Humano | | [ ] |
+| S8. Respaldo completo diario y registro cada 15 minutos de `ARQUITECTOS`, según este documento | Humano | | [ ] |
+| S9. Restauración de prueba sobre `ARQUITECTOS_QA` y registro abajo (fecha, respaldo, duración, resultado, responsable) | Humano | | [ ] |
+| S10. Incluir la carpeta `Almacenamiento:RutaBase` (Mejora 16) en el respaldo de archivos | Humano | | [ ] |
+| S11. Monitoreo de `/api/health/ready` cada 5 minutos con alerta por correo. Procedimiento en la sección siguiente. Script: `ops/monitor_health.ps1` | Humano | | [ ] |
+| S12. Confirmar la licencia de QuestPDF para los ingresos de Celuweb o del cliente | Humano | | [ ] |
+
+### Registro de la restauración de prueba (S9)
+
+| Fecha | Respaldo | Duración | Resultado | Responsable |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
+### S11 – Comprobación de `/api/health/ready` cada 5 minutos
+
+`ops/monitor_health.ps1` llama la URL y, si la respuesta no es HTTP 200, envía un correo. Los datos del correo y la URL son variables de entorno del equipo. No los escriba en el repositorio.
+
+| Variable | Uso |
+| --- | --- |
+| `ARQUITECTOS_HEALTH_URL` | URL completa del listo, por ejemplo `https://<sitio>/api/health/ready` |
+| `ARQUITECTOS_ALERTA_SMTP` | Servidor SMTP |
+| `ARQUITECTOS_ALERTA_PUERTO` | Puerto SMTP. Si falta, el script usa 25 |
+| `ARQUITECTOS_ALERTA_DE` | Remitente |
+| `ARQUITECTOS_ALERTA_PARA` | Destinatario |
+| `ARQUITECTOS_ALERTA_USUARIO` | Usuario SMTP, solo si el servidor lo exige |
+| `ARQUITECTOS_ALERTA_CLAVE` | Clave SMTP, solo si el servidor lo exige |
+
+Defina las variables a nivel de equipo (la tarea corre como SYSTEM y no hereda las del usuario). Sustituya cada valor en el servidor; no lo copie al repositorio:
+
+```powershell
+[Environment]::SetEnvironmentVariable('ARQUITECTOS_HEALTH_URL', '<url>', 'Machine')
+[Environment]::SetEnvironmentVariable('ARQUITECTOS_ALERTA_SMTP', '<smtp>', 'Machine')
+[Environment]::SetEnvironmentVariable('ARQUITECTOS_ALERTA_DE', '<remitente>', 'Machine')
+[Environment]::SetEnvironmentVariable('ARQUITECTOS_ALERTA_PARA', '<destinatario>', 'Machine')
+```
+
+Programe la tarea cada 5 minutos, con la ruta real del script en el servidor:
+
+```powershell
+schtasks /Create /TN "Arquitectos-Health-Ready" /SC MINUTE /MO 5 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ruta\ops\monitor_health.ps1"
+```
+
+Si cambia las variables después de crear la tarea y el script no las ve, reinicie el servicio Programador de tareas para que los procesos nuevos tomen el entorno del equipo.
+
 ## Iconos del menú
 
 La migración `IconosLucide` cambia `MenuOpciones.Icono`: deja de guardar la clase de Font Awesome y guarda el nombre del ícono de Lucide. Aplique `backend/scripts/actualizar_local.sql` junto con la publicación del frontend nuevo. El frontend nuevo todavía dibuja el ícono si la columna conserva la clase anterior. El frontend publicado no entiende los nombres de Lucide, así que no aplique esa parte del script antes de copiar el frontend.

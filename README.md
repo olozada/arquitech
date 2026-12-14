@@ -118,7 +118,7 @@ El sitio publicado sigue en el hosting anterior hasta que se haga este copiado a
 
 ## Pendiente de operación
 
-- Revisar si `backend/publish`, algún `.zip` o `appsettings.Production.json` llegaron a git. Si sí, limpiar el historial y rotar los secretos.
+- La revisión de secretos en el historial de git está en `docs/mejoras/MEJORA_17_OPERACION_SECRETOS_RESPALDOS.md` (Resultado S1, 2026-12-14). No hubo credencial que rotar por ese historial. `frontend/dist.zip` se agregó en `e8c558f` y se eliminó en `c12e165`.
 - Rotar la contraseña de SQL Server y generar una clave JWT nueva.
 - Rotar las credenciales del sistema VB.NET anterior (`Codigo_anterior`).
 - Borrar `backend\publish\Api.zip` si ya no se usa.

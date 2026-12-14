@@ -55,6 +55,38 @@ public sealed class ConfiguracionConexionTests : IDisposable
     }
 
     [Fact]
+    public void Production_SinVariables_NoArranca()
+    {
+        Environment.SetEnvironmentVariable("Jwt__Key", new string('k', 31));
+        Environment.SetEnvironmentVariable("ConnectionStrings__Arquitectos", Cadena("PRUEBA_FALSA"));
+        AlmacenamientoProduccionExterno();
+
+        var jwtCorta = Assert.ThrowsAny<Exception>(ArrancarProduccion);
+        Assert.Contains("Jwt:Key", Texto(jwtCorta), StringComparison.Ordinal);
+
+        Environment.SetEnvironmentVariable("Jwt__Key", new string('k', 40));
+        Environment.SetEnvironmentVariable("ConnectionStrings__Arquitectos", null);
+        var sinCadena = Assert.ThrowsAny<Exception>(ArrancarProduccion);
+        Assert.Contains("ConnectionStrings:Arquitectos", Texto(sinCadena), StringComparison.Ordinal);
+        Assert.Contains("ConnectionStrings__Arquitectos", Texto(sinCadena), StringComparison.Ordinal);
+
+        Environment.SetEnvironmentVariable("ConnectionStrings__Arquitectos", Cadena("PRUEBA_FALSA"));
+        Environment.SetEnvironmentVariable("Almacenamiento__RutaBase", "datos");
+        var rutaRelativa = Assert.ThrowsAny<Exception>(ArrancarProduccion);
+        Assert.Contains("Almacenamiento__RutaBase", Texto(rutaRelativa), StringComparison.Ordinal);
+
+        var dentro = Path.Combine(_api, "datos-internos");
+        Environment.SetEnvironmentVariable("Almacenamiento__RutaBase", dentro);
+        var rutaInterna = Assert.ThrowsAny<Exception>(ArrancarProduccion);
+        Assert.Contains("Almacenamiento__RutaBase", Texto(rutaInterna), StringComparison.Ordinal);
+
+        AlmacenamientoProduccionExterno();
+        using var fabrica = Fabrica(Environments.Production);
+        using var cliente = fabrica.CreateClient();
+        Assert.NotNull(cliente);
+    }
+
+    [Fact]
     public void En_produccion_sin_variable_no_arranca_y_no_usa_el_archivo_env()
     {
         Environment.SetEnvironmentVariable("Jwt__Key", new string('k', 40));
@@ -173,6 +205,12 @@ public sealed class ConfiguracionConexionTests : IDisposable
         var externa = Path.Combine(Path.GetTempPath(), "arq-prod-alm-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(externa);
         Environment.SetEnvironmentVariable("Almacenamiento__RutaBase", externa);
+    }
+
+    private void ArrancarProduccion()
+    {
+        using var fabrica = Fabrica(Environments.Production);
+        using var cliente = fabrica.CreateClient();
     }
 
     private WebApplicationFactory<Program> Fabrica(string entorno) =>

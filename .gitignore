@@ -13,7 +13,10 @@ datos_demo/recrear_pruebas.sql
 
 # Dependencias y compilados
 **/publish/
+backend/publish/
 *.zip
+*.pfx
+movil/test/ultimo_flutter_test.txt
 **/node_modules/
 **/bin/
 **/obj/
