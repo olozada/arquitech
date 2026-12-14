@@ -66,6 +66,8 @@ public class ListaPrecioProveedor
 
     public int PreciosCambiados { get; set; }
 
+    public int Unificados { get; set; }
+
     public Proveedor Proveedor { get; set; } = null!;
 }
 

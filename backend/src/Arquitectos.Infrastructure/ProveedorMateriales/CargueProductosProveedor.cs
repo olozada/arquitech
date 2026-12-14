@@ -52,9 +52,18 @@ public sealed partial class ProveedorMaterialServicio
         var sugerido = CompletarMapeo(guardado, tabla.Columnas);
         sugerido.Hoja = tabla.Hoja;
         var muestra = tabla.Filas.Take(5).Select(fila => (IReadOnlyList<string>)fila).ToList();
-        var comparacion = await CompararAsync(proveedorId, tabla, sugerido, cancellationToken);
+        var plan = await PlanificarAsync(proveedorId, tabla, sugerido, cancellationToken);
         return ResultadoProveedorMaterial<VistaCargueDto>.Ok(
-            new VistaCargueDto(tabla.Hojas, tabla.Hoja, tabla.Columnas, muestra, sugerido, comparacion.Filas, comparacion.Ausentes));
+            new VistaCargueDto(
+                tabla.Hojas,
+                tabla.Hoja,
+                tabla.Columnas,
+                muestra,
+                sugerido,
+                plan.Filas,
+                [],
+                plan.TotalResultante,
+                plan.Avisos));
     }
 
     public async Task<ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>> ListarListasAsync(
@@ -69,7 +78,7 @@ public sealed partial class ProveedorMaterialServicio
         var listas = await _context.ListasPrecioProveedor.AsNoTracking()
             .Where(item => item.ProveedorId == proveedorId)
             .OrderByDescending(item => item.FechaRegistro)
-            .Select(item => new ListaPrecioDto(item.Id, item.VigenteDesde, item.Archivo, item.FechaRegistro, item.ProductosNuevos, item.PreciosCambiados))
+            .Select(item => new ListaPrecioDto(item.Id, item.VigenteDesde, item.Archivo, item.FechaRegistro, item.ProductosNuevos, item.PreciosCambiados, item.Unificados))
             .ToListAsync(cancellationToken);
         return ResultadoProveedorMaterial<IReadOnlyList<ListaPrecioDto>>.Ok(listas);
     }
@@ -113,128 +122,133 @@ public sealed partial class ProveedorMaterialServicio
             return ResultadoProveedorMaterial<ResultadoCargueDto>.Invalido(mensaje);
         }
 
-        var prefijo = await PrefijoProveedorAsync(proveedor, cancellationToken);
-        var insumos = await _context.Insumos.ToListAsync(cancellationToken);
-        var porCodigo = insumos
-            .Where(insumo => !string.IsNullOrWhiteSpace(insumo.Codigo))
-            .GroupBy(insumo => Clave(insumo.Codigo!))
-            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
-        var porDescripcion = insumos
-            .GroupBy(insumo => Clave(insumo.Descripcion))
-            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
         var ofertas = await _context.ProveedorMateriales
+            .Include(item => item.Insumo)
             .Where(item => item.ProveedorId == proveedorId)
-            .ToDictionaryAsync(item => item.InsumoId, cancellationToken);
-
-        var nuevos = 0;
-        var preciosNuevos = 0;
-        var preciosActualizados = 0;
-        var omitidos = 0;
-        var avisos = new List<string>();
-        var vistos = new HashSet<string>();
-        var pendientes = new List<(Insumo Insumo, decimal? Precio, string CodigoProveedor)>();
-        var siguiente = SiguienteNumero(porCodigo.Keys, prefijo);
-        var asignados = 0;
-
-        foreach (var fila in tabla.Filas)
+            .ToListAsync(cancellationToken);
+        var plan = Planificar(tabla.Filas, columnas, ofertas.Select(VistaDe).ToList(), await UnidadesConocidasAsync(cancellationToken));
+        var prefijo = await PrefijoProveedorAsync(proveedor, cancellationToken);
+        var codigosUsados = await _context.Insumos.AsNoTracking()
+            .Where(insumo => insumo.Codigo != null && insumo.Codigo != "")
+            .Select(insumo => insumo.Codigo!)
+            .ToListAsync(cancellationToken);
+        var usados = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var codigo in codigosUsados)
         {
-            var codigo = Texto(fila, columnas.Codigo, 30);
-            var codigoProveedor = Texto(fila, columnas.CodigoProveedor, 60);
-            var descripcion = Texto(fila, columnas.Descripcion, 500);
-            var unidad = Texto(fila, columnas.Unidad, 30);
-            var precioTexto = Texto(fila, columnas.Precio, 40);
-            if (codigo.Length == 0 && descripcion.Length == 0 && precioTexto.Length == 0)
+            usados.Add(Clave(codigo));
+        }
+        foreach (var oferta in ofertas)
+        {
+            if (!string.IsNullOrWhiteSpace(oferta.CodigoProveedor))
             {
-                continue;
+                usados.Add(Clave(oferta.CodigoProveedor));
             }
+        }
 
-            var claveFila = codigo.Length > 0 ? "c:" + Clave(codigo) : "d:" + Clave(descripcion);
-            if (!vistos.Add(claveFila))
-            {
-                omitidos++;
-                continue;
-            }
+        var insumosDeOtros = (await _context.ProveedorMateriales.AsNoTracking()
+            .Where(item => item.ProveedorId != proveedorId)
+            .Select(item => item.InsumoId)
+            .Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var siguiente = SiguienteNumero(usados, prefijo);
+        var existentes = ofertas.Count;
+        var estados = ofertas.Select(oferta => new EstadoCarga(oferta.Insumo, oferta, oferta.CodigoProveedor ?? "")).ToList();
+        var asignados = 0;
+        var avisos = plan.Avisos.ToList();
 
-            decimal? precio = null;
-            if (precioTexto.Length > 0)
+        await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
+        foreach (var fila in plan.Aplicar)
+        {
+            if (fila.Accion == "Nuevo")
             {
-                if (!TryPrecio(precioTexto, out var valor))
+                string codigoProveedor;
+                string codigoInsumo;
+                if (fila.Codigo.Length == 0)
                 {
-                    omitidos++;
-                    Aviso(avisos, $"El precio \"{precioTexto}\" no es válido.");
-                    continue;
-                }
-
-                precio = decimal.Round(valor, 2, MidpointRounding.AwayFromZero);
-            }
-
-            Insumo? insumo = null;
-            if (codigo.Length > 0)
-            {
-                porCodigo.TryGetValue(Clave(codigo), out insumo);
-            }
-            else if (descripcion.Length > 0)
-            {
-                porDescripcion.TryGetValue(Clave(descripcion), out insumo);
-            }
-
-            if (insumo is null)
-            {
-                if (descripcion.Length == 0)
-                {
-                    omitidos++;
-                    Aviso(avisos, $"El código {codigo} no existe y el archivo no trae descripción.");
-                    continue;
-                }
-
-                var asignado = codigo.Length > 0 ? codigo : NuevoCodigo(prefijo, ref siguiente, porCodigo);
-                if (codigo.Length == 0)
-                {
+                    codigoProveedor = NuevoCodigo(prefijo, ref siguiente, usados);
+                    codigoInsumo = codigoProveedor;
                     asignados++;
                 }
-
-                var unidadUso = unidad.Length == 0 ? "UND" : unidad;
-                insumo = new Insumo
+                else
                 {
-                    Codigo = asignado,
-                    Descripcion = descripcion,
+                    codigoProveedor = fila.Codigo;
+                    codigoInsumo = CodigoInsumoLibre(codigoProveedor, usados, prefijo, ref siguiente);
+                }
+
+                var unidadUso = fila.Unidad.Length == 0 ? "UND" : fila.Unidad;
+                var insumo = new Insumo
+                {
+                    Codigo = codigoInsumo,
+                    Descripcion = fila.Descripcion,
                     Tipo = TipoInsumo.Material,
                     UnidadCompra = unidadUso,
                     UnidadUso = unidadUso,
-                    PrecioBase = precio ?? 0,
+                    PrecioBase = fila.Precio,
                     CantidadPorUnidad = 1,
-                    PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(precio ?? 0, 0, 1),
+                    PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, 0, 1),
                     FechaPrecio = DateTime.UtcNow,
                     Activo = true
                 };
                 _context.Insumos.Add(insumo);
-                porCodigo[Clave(asignado)] = insumo;
-                porDescripcion[Clave(descripcion)] = insumo;
-                nuevos++;
+                estados.Add(new EstadoCarga(insumo, null, codigoProveedor) { Precio = fila.Precio, Nuevo = true, Descripcion = fila.Descripcion, Unidad = unidadUso });
+                continue;
             }
-            else
+
+            var estado = estados[fila.Destino];
+            estado.Precio = fila.Precio;
+            estado.Tocado = true;
+            if (fila.Descripcion.Length > 0)
             {
-                if (!insumo.Activo)
-                {
-                    insumo.Activo = true;
-                }
-
-                if (string.IsNullOrWhiteSpace(insumo.Codigo))
-                {
-                    var asignado = codigo.Length > 0 ? codigo : NuevoCodigo(prefijo, ref siguiente, porCodigo);
-                    if (codigo.Length == 0)
-                    {
-                        asignados++;
-                    }
-
-                    insumo.Codigo = asignado;
-                    porCodigo[Clave(asignado)] = insumo;
-                }
+                estado.Descripcion = fila.Descripcion;
             }
 
-            pendientes.Add((insumo, precio, codigoProveedor));
+            if (fila.Unidad.Length > 0)
+            {
+                estado.Unidad = fila.Unidad;
+            }
+
+            if (fila.Codigo.Length > 0 && string.IsNullOrWhiteSpace(estado.CodigoProveedor))
+            {
+                estado.CodigoProveedor = fila.Codigo;
+            }
+
+            if (estado.Oferta is null)
+            {
+                estado.Insumo.Descripcion = estado.Descripcion.Length > 0 ? estado.Descripcion : estado.Insumo.Descripcion;
+                if (estado.Unidad.Length > 0)
+                {
+                    estado.Insumo.UnidadCompra = estado.Unidad;
+                    estado.Insumo.UnidadUso = estado.Unidad;
+                }
+
+                estado.Insumo.PrecioBase = fila.Precio;
+                estado.Insumo.PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, estado.Insumo.PorcentajeIva, estado.Insumo.CantidadPorUnidad);
+                continue;
+            }
+
+            if (PuedeEditarInsumo(estado.Insumo, insumosDeOtros))
+            {
+                if (fila.Descripcion.Length > 0)
+                {
+                    estado.Insumo.Descripcion = fila.Descripcion;
+                }
+
+                if (fila.Unidad.Length > 0)
+                {
+                    estado.Insumo.UnidadCompra = fila.Unidad;
+                    estado.Insumo.UnidadUso = fila.Unidad;
+                }
+            }
         }
 
+        if (asignados > 0)
+        {
+            avisos.Insert(0, $"Se asignaron {asignados} códigos con el prefijo {prefijo}.");
+        }
+
+        var nuevos = estados.Count(estado => estado.Nuevo);
+        var unificados = estados.Count(estado => estado.Tocado && estado.Oferta is not null);
+        var preciosActualizados = 0;
         _context.OmitirAuditoriaDetallada = true;
         try
         {
@@ -251,50 +265,20 @@ public sealed partial class ProveedorMaterialServicio
             VigenteDesde = vigenteDesde,
             Archivo = Path.GetFileName(nombreArchivo),
             UsuarioId = usuarioId,
-            FechaRegistro = DateTime.UtcNow
+            FechaRegistro = DateTime.UtcNow,
+            ProductosNuevos = nuevos,
+            Unificados = unificados
         };
-        var vistosInsumo = new HashSet<int>();
-        foreach (var (insumo, precio, codigoProveedor) in pendientes)
+        foreach (var estado in estados.Where(item => item.Nuevo || item.Tocado))
         {
-            vistosInsumo.Add(insumo.Id);
-            if (precio is not decimal precioOferta)
-            {
-                continue;
-            }
-
-            if (ofertas.TryGetValue(insumo.Id, out var oferta))
-            {
-                if (oferta.Precio != precioOferta)
-                {
-                    _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
-                    {
-                        ProveedorId = proveedorId,
-                        InsumoId = insumo.Id,
-                        PrecioAnterior = oferta.Precio,
-                        PrecioNuevo = precioOferta,
-                        Lista = lista,
-                        Fecha = lista.FechaRegistro
-                    });
-                    oferta.Precio = precioOferta;
-                    preciosActualizados++;
-                    lista.PreciosCambiados++;
-                }
-
-                oferta.Activo = true;
-                oferta.FechaPrecio = lista.FechaRegistro;
-                if (codigoProveedor.Length > 0)
-                {
-                    oferta.CodigoProveedor = codigoProveedor;
-                }
-            }
-            else
+            if (estado.Oferta is null)
             {
                 var creada = new ProveedorMaterial
                 {
                     ProveedorId = proveedorId,
-                    InsumoId = insumo.Id,
-                    Precio = precioOferta,
-                    CodigoProveedor = codigoProveedor.Length == 0 ? null : codigoProveedor,
+                    InsumoId = estado.Insumo.Id,
+                    Precio = estado.Precio,
+                    CodigoProveedor = estado.CodigoProveedor,
                     Activo = true,
                     FechaPrecio = lista.FechaRegistro
                 };
@@ -302,31 +286,43 @@ public sealed partial class ProveedorMaterialServicio
                 _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
                 {
                     ProveedorId = proveedorId,
-                    InsumoId = insumo.Id,
+                    InsumoId = estado.Insumo.Id,
                     PrecioAnterior = null,
-                    PrecioNuevo = precioOferta,
+                    PrecioNuevo = estado.Precio,
                     Lista = lista,
                     Fecha = lista.FechaRegistro
                 });
-                ofertas[insumo.Id] = creada;
-                preciosNuevos++;
-                lista.ProductosNuevos++;
+                continue;
+            }
+
+            if (estado.Oferta.Precio != estado.Precio)
+            {
+                _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                {
+                    ProveedorId = proveedorId,
+                    InsumoId = estado.Insumo.Id,
+                    PrecioAnterior = estado.Oferta.Precio,
+                    PrecioNuevo = estado.Precio,
+                    Lista = lista,
+                    Fecha = lista.FechaRegistro
+                });
+                estado.Oferta.Precio = estado.Precio;
+                preciosActualizados++;
+                lista.PreciosCambiados++;
+            }
+
+            estado.Oferta.Activo = true;
+            estado.Oferta.FechaPrecio = lista.FechaRegistro;
+            if (estado.CodigoProveedor.Length > 0)
+            {
+                estado.Oferta.CodigoProveedor = estado.CodigoProveedor;
             }
         }
 
-        foreach (var oferta in ofertas.Values.Where(item => item.Activo && !vistosInsumo.Contains(item.InsumoId)))
-        {
-            oferta.Activo = false;
-        }
-
-        if (lista.ProductosNuevos > 0 || lista.PreciosCambiados > 0 || vistosInsumo.Count > 0)
+        var omitidos = plan.Filas.Count(fila => fila.Accion == "Omitido");
+        if (lista.ProductosNuevos > 0 || lista.PreciosCambiados > 0 || lista.Unificados > 0)
         {
             _context.ListasPrecioProveedor.Add(lista);
-        }
-
-        if (asignados > 0)
-        {
-            avisos.Insert(0, $"Se asignaron {asignados} códigos con el prefijo {prefijo}.");
         }
 
         _context.Auditorias.Add(new Domain.Entidades.Auditoria
@@ -338,8 +334,9 @@ public sealed partial class ProveedorMaterialServicio
             CambiosJson = JsonSerializer.Serialize(new
             {
                 productosNuevos = nuevos,
-                preciosNuevos,
+                preciosNuevos = nuevos,
                 preciosActualizados,
+                unificados,
                 omitidos,
                 codigosAsignados = asignados
             }),
@@ -359,6 +356,7 @@ public sealed partial class ProveedorMaterialServicio
         try
         {
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
         }
         finally
         {
@@ -366,79 +364,195 @@ public sealed partial class ProveedorMaterialServicio
         }
 
         return ResultadoProveedorMaterial<ResultadoCargueDto>.Ok(
-            new ResultadoCargueDto(nuevos, preciosNuevos, preciosActualizados, omitidos, avisos));
+            new ResultadoCargueDto(nuevos, nuevos, preciosActualizados, omitidos, avisos, unificados));
     }
 
-    private async Task<(IReadOnlyList<FilaComparacionCargue> Filas, IReadOnlyList<ProductoAusenteCargue> Ausentes)> CompararAsync(
+    private async Task<PlanCargue> PlanificarAsync(
         int proveedorId,
         TablaCargue tabla,
         MapeoProductosDto mapeo,
         CancellationToken cancellationToken)
     {
         var columnas = Indices(tabla.Columnas, mapeo, out _);
+        var ofertas = columnas is null
+            ? []
+            : await _context.ProveedorMateriales.AsNoTracking()
+                .Where(item => item.ProveedorId == proveedorId)
+                .Select(item => new OfertaVista(item.CodigoProveedor, item.Insumo.Descripcion, item.Precio))
+                .ToListAsync(cancellationToken);
         if (columnas is null)
         {
-            return ([], []);
+            return new PlanCargue { TotalResultante = ofertas.Count };
         }
 
-        var ofertas = await _context.ProveedorMateriales.AsNoTracking()
-            .Where(item => item.ProveedorId == proveedorId)
-            .Select(item => new { item.InsumoId, item.Insumo.Codigo, item.Insumo.Descripcion, item.Precio, item.Activo })
+        return Planificar(tabla.Filas, columnas, ofertas, await UnidadesConocidasAsync(cancellationToken));
+    }
+
+    private async Task<HashSet<string>> UnidadesConocidasAsync(CancellationToken cancellationToken)
+    {
+        var nombres = await _context.UnidadesMedida.AsNoTracking()
+            .Where(unidad => unidad.Activo)
+            .Select(unidad => unidad.Nombre)
             .ToListAsync(cancellationToken);
-        var porCodigo = ofertas
-            .Where(item => !string.IsNullOrWhiteSpace(item.Codigo))
-            .GroupBy(item => Clave(item.Codigo!))
-            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
-        var porDescripcion = ofertas
-            .GroupBy(item => Clave(item.Descripcion))
-            .ToDictionary(grupo => grupo.Key, grupo => grupo.First());
-        var vistos = new HashSet<int>();
-        var filas = new List<FilaComparacionCargue>();
-        foreach (var fila in tabla.Filas.Take(200))
+        return nombres.Select(Normalizar).ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static PlanCargue Planificar(
+        IReadOnlyList<IReadOnlyList<string>> filas,
+        ColumnasCargue columnas,
+        IReadOnlyList<OfertaVista> ofertas,
+        IReadOnlySet<string> unidades)
+    {
+        var leidas = new List<FilaLeida>();
+        for (var indice = 0; indice < filas.Count; indice++)
         {
-            var codigo = Texto(fila, columnas.Codigo, 30);
+            var fila = filas[indice];
+            var codigoColumna = Texto(fila, columnas.Codigo, 60);
+            var codigoProveedor = Texto(fila, columnas.CodigoProveedor, 60);
+            var codigo = codigoProveedor.Length > 0 ? codigoProveedor : codigoColumna;
             var descripcion = Texto(fila, columnas.Descripcion, 500);
+            var unidad = Texto(fila, columnas.Unidad, 30);
             var precioTexto = Texto(fila, columnas.Precio, 40);
-            decimal? precio = TryPrecio(precioTexto, out var valor) ? valor : null;
-            var anterior = codigo.Length > 0 && porCodigo.TryGetValue(Clave(codigo), out var porCod)
-                ? porCod
-                : descripcion.Length > 0 && porDescripcion.TryGetValue(Clave(descripcion), out var porDesc)
-                    ? porDesc
-                    : null;
-            if (anterior is not null)
-            {
-                vistos.Add(anterior.InsumoId);
-            }
-
-            string accion;
-            decimal? variacion = null;
-            if (anterior is null)
-            {
-                accion = "Nuevo";
-            }
-            else if (precio is null || precio == anterior.Precio)
-            {
-                accion = "SinCambio";
-            }
-            else
-            {
-                accion = precio > anterior.Precio ? "SubePrecio" : "BajaPrecio";
-                variacion = anterior.Precio == 0 ? null : decimal.Round((precio.Value - anterior.Precio) / anterior.Precio * 100m, 2);
-            }
-
-            if (codigo.Length == 0 && descripcion.Length == 0)
+            if (codigo.Length == 0 && descripcion.Length == 0 && precioTexto.Length == 0)
             {
                 continue;
             }
 
-            filas.Add(new FilaComparacionCargue(codigo, descripcion, precio, anterior?.Precio, accion, variacion));
+            decimal? precio = null;
+            var precioInvalido = false;
+            if (precioTexto.Length == 0 || !TryPrecio(precioTexto, out var valor))
+            {
+                precioInvalido = precioTexto.Length > 0;
+            }
+            else
+            {
+                precio = decimal.Round(valor, 2, MidpointRounding.AwayFromZero);
+            }
+
+            leidas.Add(new FilaLeida(indice + 2, codigo, descripcion, unidad, precio, precioInvalido, precioTexto));
         }
 
-        var ausentes = ofertas
-            .Where(item => item.Activo && !vistos.Contains(item.InsumoId))
-            .Select(item => new ProductoAusenteCargue(item.InsumoId, item.Codigo ?? "", item.Descripcion, item.Precio))
-            .ToList();
-        return (filas, ausentes);
+        var plan = new PlanCargue { TotalResultante = ofertas.Count };
+        foreach (var grupo in leidas.Where(fila => fila.Codigo.Length > 0).GroupBy(fila => Clave(fila.Codigo)))
+        {
+            var numeros = grupo.Select(fila => fila.Numero).ToList();
+            if (numeros.Count < 2)
+            {
+                continue;
+            }
+
+            Aviso(plan.Avisos, $"Código {grupo.Last().Codigo} repetido en las filas {FormatoFilas(numeros)}; se tomó la fila {numeros[^1]}.");
+        }
+
+        var ultimaPorCodigo = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var indice = 0; indice < leidas.Count; indice++)
+        {
+            if (leidas[indice].Codigo.Length > 0)
+            {
+                ultimaPorCodigo[Clave(leidas[indice].Codigo)] = indice;
+            }
+        }
+
+        var catalogo = ofertas.Select(oferta => new Simulada(oferta.CodigoProveedor, Normalizar(oferta.Descripcion), oferta.Precio)).ToList();
+        var porCodigo = new Dictionary<string, int>(StringComparer.Ordinal);
+        var porDescripcion = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var indice = 0; indice < catalogo.Count; indice++)
+        {
+            if (!string.IsNullOrWhiteSpace(catalogo[indice].Codigo))
+            {
+                porCodigo.TryAdd(Clave(catalogo[indice].Codigo!), indice);
+            }
+
+            if (catalogo[indice].Descripcion.Length > 0)
+            {
+                porDescripcion.TryAdd(catalogo[indice].Descripcion, indice);
+            }
+        }
+
+        var unidadesAvisadas = new HashSet<string>(StringComparer.Ordinal);
+        for (var indice = 0; indice < leidas.Count; indice++)
+        {
+            var fila = leidas[indice];
+            var repetida = fila.Codigo.Length > 0 && ultimaPorCodigo[Clave(fila.Codigo)] != indice;
+            if (repetida || fila.Precio is null)
+            {
+                if (!repetida && fila.PrecioInvalido)
+                {
+                    Aviso(plan.Avisos, $"El precio \"{fila.PrecioTexto}\" no es válido.");
+                }
+                else if (!repetida)
+                {
+                    Aviso(plan.Avisos, $"La fila {fila.Numero} no tiene precio.");
+                }
+
+                plan.Filas.Add(new FilaComparacionCargue(fila.Codigo, fila.Descripcion, fila.Precio, null, "Omitido", null));
+                continue;
+            }
+
+            int? destino = null;
+            if (fila.Codigo.Length > 0 && porCodigo.TryGetValue(Clave(fila.Codigo), out var porCod))
+            {
+                destino = porCod;
+            }
+            else if (fila.Codigo.Length == 0 && fila.Descripcion.Length > 0 && porDescripcion.TryGetValue(Normalizar(fila.Descripcion), out var porDesc))
+            {
+                destino = porDesc;
+            }
+
+            if (destino is null && fila.Descripcion.Length == 0)
+            {
+                Aviso(plan.Avisos, $"El código {fila.Codigo} no existe y el archivo no trae descripción.");
+                plan.Filas.Add(new FilaComparacionCargue(fila.Codigo, fila.Descripcion, fila.Precio, null, "Omitido", null));
+                continue;
+            }
+
+            if (fila.Unidad.Length > 0 && !unidades.Contains(Normalizar(fila.Unidad)) && unidadesAvisadas.Add(Normalizar(fila.Unidad)))
+            {
+                Aviso(plan.Avisos, $"La unidad \"{fila.Unidad}\" no está en Unidades de medida. El producto se cargó igual.");
+            }
+
+            if (destino is null)
+            {
+                destino = catalogo.Count;
+                catalogo.Add(new Simulada(fila.Codigo.Length > 0 ? fila.Codigo : null, Normalizar(fila.Descripcion), fila.Precio.Value));
+                if (fila.Codigo.Length > 0)
+                {
+                    porCodigo[Clave(fila.Codigo)] = destino.Value;
+                }
+
+                if (fila.Descripcion.Length > 0)
+                {
+                    porDescripcion.TryAdd(Normalizar(fila.Descripcion), destino.Value);
+                }
+
+                plan.TotalResultante++;
+                plan.Filas.Add(new FilaComparacionCargue(fila.Codigo, fila.Descripcion, fila.Precio, null, "Nuevo", null));
+            }
+            else
+            {
+                var anterior = catalogo[destino.Value].Precio;
+                var accion = anterior == fila.Precio ? "SinCambio" : "ActualizaPrecio";
+                decimal? variacion = accion == "ActualizaPrecio" && anterior != 0
+                    ? decimal.Round((fila.Precio.Value - anterior) / anterior * 100m, 2, MidpointRounding.AwayFromZero)
+                    : null;
+                if (fila.Descripcion.Length > 0)
+                {
+                    var nueva = Normalizar(fila.Descripcion);
+                    catalogo[destino.Value] = catalogo[destino.Value] with { Descripcion = nueva, Precio = fila.Precio.Value };
+                    porDescripcion[nueva] = destino.Value;
+                }
+                else
+                {
+                    catalogo[destino.Value] = catalogo[destino.Value] with { Precio = fila.Precio.Value };
+                }
+
+                plan.Filas.Add(new FilaComparacionCargue(fila.Codigo, fila.Descripcion, fila.Precio, anterior, accion, variacion));
+            }
+
+            plan.Aplicar.Add(new FilaAplicar(destino.Value, fila.Codigo, fila.Descripcion, fila.Unidad, fila.Precio.Value, plan.Filas[^1].Accion));
+        }
+
+        return plan;
     }
 
     private static MapeoProductosDto LeerMapeo(string? json)
@@ -798,7 +912,7 @@ public sealed partial class ProveedorMaterialServicio
         return maximo + 1;
     }
 
-    private static string NuevoCodigo(string prefijo, ref int siguiente, Dictionary<string, Insumo> porCodigo)
+    private static string NuevoCodigo(string prefijo, ref int siguiente, HashSet<string> usados)
     {
         string codigo;
         do
@@ -806,9 +920,46 @@ public sealed partial class ProveedorMaterialServicio
             codigo = prefijo + "-" + siguiente.ToString("D4", CultureInfo.InvariantCulture);
             siguiente++;
         }
-        while (porCodigo.ContainsKey(Clave(codigo)));
+        while (!usados.Add(Clave(codigo)));
 
         return codigo;
+    }
+
+    private static string CodigoInsumoLibre(string preferido, HashSet<string> usados, string prefijo, ref int siguiente)
+    {
+        if (preferido.Length is > 0 and <= 30 && usados.Add(Clave(preferido)))
+        {
+            return preferido;
+        }
+
+        return NuevoCodigo(prefijo, ref siguiente, usados);
+    }
+
+    private static OfertaVista VistaDe(ProveedorMaterial oferta) =>
+        new(oferta.CodigoProveedor, oferta.Insumo.Descripcion, oferta.Precio);
+
+    private static bool PuedeEditarInsumo(Insumo insumo, IReadOnlySet<int> insumosDeOtros) =>
+        insumo.Id == 0 || !insumosDeOtros.Contains(insumo.Id);
+
+    private static string Normalizar(string texto)
+    {
+        var sinMarcas = texto.Normalize(NormalizationForm.FormD);
+        var limpio = new string(sinMarcas
+            .Where(caracter => CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark)
+            .ToArray())
+            .ToLowerInvariant()
+            .Trim();
+        return string.Join(' ', limpio.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static string FormatoFilas(IReadOnlyList<int> numeros)
+    {
+        if (numeros.Count == 2)
+        {
+            return $"{numeros[0]} y {numeros[1]}";
+        }
+
+        return string.Join(", ", numeros.Take(numeros.Count - 1)) + " y " + numeros[^1];
     }
 
     private static string Clave(string texto) => texto.Trim().ToLowerInvariant();
@@ -862,6 +1013,44 @@ public sealed partial class ProveedorMaterialServicio
     }
 
     private sealed record ColumnasCargue(int Codigo, int Descripcion, int Unidad, int Precio, int CodigoProveedor);
+
+    private sealed record OfertaVista(string? CodigoProveedor, string Descripcion, decimal Precio);
+
+    private sealed record FilaLeida(int Numero, string Codigo, string Descripcion, string Unidad, decimal? Precio, bool PrecioInvalido, string PrecioTexto);
+
+    private sealed record FilaAplicar(int Destino, string Codigo, string Descripcion, string Unidad, decimal Precio, string Accion);
+
+    private sealed record Simulada(string? Codigo, string Descripcion, decimal Precio);
+
+    private sealed class PlanCargue
+    {
+        public List<FilaComparacionCargue> Filas { get; } = [];
+
+        public List<string> Avisos { get; } = [];
+
+        public List<FilaAplicar> Aplicar { get; } = [];
+
+        public int TotalResultante { get; set; }
+    }
+
+    private sealed class EstadoCarga(Insumo insumo, ProveedorMaterial? oferta, string codigoProveedor)
+    {
+        public Insumo Insumo { get; } = insumo;
+
+        public ProveedorMaterial? Oferta { get; } = oferta;
+
+        public string CodigoProveedor { get; set; } = codigoProveedor;
+
+        public decimal Precio { get; set; } = oferta?.Precio ?? 0;
+
+        public string Descripcion { get; set; } = insumo.Descripcion;
+
+        public string Unidad { get; set; } = insumo.UnidadCompra;
+
+        public bool Nuevo { get; init; }
+
+        public bool Tocado { get; set; }
+    }
 
     private sealed record TablaCargue(
         IReadOnlyList<string> Hojas,

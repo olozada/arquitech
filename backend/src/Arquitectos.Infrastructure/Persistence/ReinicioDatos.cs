@@ -75,10 +75,6 @@ public static class ReinicioDatos
             (5, 1, N'Proveedores', N'/admin/proveedores', N'truck', 4),
             (6, 1, N'Construcciones', N'/admin/construcciones', N'building-2', 5),
             (7, 1, N'Conceptos', N'/admin/conceptos', N'list-tree', 6),
-            (8, 1, N'Insumos', N'/presupuesto/insumos', N'package', 7),
-            (9, 1, N'Unidades de medida', N'/admin/unidades-medida', N'ruler', 8),
-            (10, 1, N'Materiales por proveedor', N'/admin/proveedores-materiales', N'badge-dollar-sign', 9),
-            (27, 1, N'Cargue de productos', N'/admin/cargue-productos', N'file-up', 9),
             (15, 1, N'Usuarios', N'/admin/usuarios', N'users', 10),
             (16, 1, N'Cambiar contraseña', N'/cuenta/contrasena', N'key-round', 11),
             (14, 13, N'Reporte de actas', N'/informes/actas', N'table', 1),
@@ -89,11 +85,15 @@ public static class ReinicioDatos
             (21, 18, N'Mano de obra', N'/presupuesto/mano-obra', N'hammer', 3),
             (22, 18, N'Análisis de precios', N'/presupuesto/apu', N'calculator', 4),
             (28, NULL, N'Compras', NULL, N'shopping-cart', 3),
+            (8, 28, N'Insumos', N'/presupuesto/insumos', N'package', 5),
+            (9, 28, N'Unidades de medida', N'/admin/unidades-medida', N'ruler', 6),
+            (27, 28, N'Cargue de productos', N'/admin/cargue-productos', N'file-up', 7),
+            (10, 28, N'Productos por proveedor', N'/admin/productos-proveedor', N'badge-dollar-sign', 9),
             (34, 28, N'Pricing', N'/compras/pricing', N'tags', 4);
             SET IDENTITY_INSERT MenuOpciones OFF;
 
             INSERT INTO MenuOpcionTipoUsuario (MenuOpcionId, TipoUsuarioId)
-            SELECT Id, 1 FROM MenuOpciones;
+            SELECT Id, 1 FROM MenuOpciones WHERE Id NOT IN (27, 33);
             INSERT INTO MenuOpcionTipoUsuario (MenuOpcionId, TipoUsuarioId) VALUES
             (11, 2), (16, 2), (18, 2), (19, 2), (11, 3), (16, 3), (11, 4), (16, 4);
 

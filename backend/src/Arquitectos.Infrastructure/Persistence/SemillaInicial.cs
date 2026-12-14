@@ -116,6 +116,7 @@ public static class SemillaInicial
         var opciones = OpcionesMenu();
         modelBuilder.Entity<MenuOpcion>().HasData(opciones);
         var permisos = opciones
+            .Where(opcion => opcion.Id is not (27 or 33))
             .Select(opcion => new MenuOpcionTipoUsuario
             {
                 MenuOpcionId = opcion.Id,
@@ -193,11 +194,11 @@ public static class SemillaInicial
         new() { Id = 5, PadreId = 1, Descripcion = "Proveedores", Url = "/admin/proveedores", Icono = "truck", Orden = 4 },
         new() { Id = 6, PadreId = 1, Descripcion = "Construcciones", Url = "/admin/construcciones", Icono = "building-2", Orden = 5 },
         new() { Id = 7, PadreId = 1, Descripcion = "Conceptos", Url = "/admin/conceptos", Icono = "list-tree", Orden = 6 },
-        new() { Id = 8, PadreId = 1, Descripcion = "Insumos", Url = "/presupuesto/insumos", Icono = "package", Orden = 7 },
-        new() { Id = 9, PadreId = 1, Descripcion = "Unidades de medida", Url = "/admin/unidades-medida", Icono = "ruler", Orden = 8 },
-        new() { Id = 10, PadreId = 1, Descripcion = "Materiales por proveedor", Url = "/admin/proveedores-materiales", Icono = "badge-dollar-sign", Orden = 9 },
-        new() { Id = 27, PadreId = 1, Descripcion = "Cargue de productos", Url = "/admin/cargue-productos", Icono = "file-up", Orden = 9 },
-        new() { Id = 33, PadreId = 1, Descripcion = "Listas de precios", Url = "/admin/listas-precio", Icono = "list-ordered", Orden = 9 },
+        new() { Id = 8, PadreId = 28, Descripcion = "Insumos", Url = "/presupuesto/insumos", Icono = "package", Orden = 5 },
+        new() { Id = 9, PadreId = 28, Descripcion = "Unidades de medida", Url = "/admin/unidades-medida", Icono = "ruler", Orden = 6 },
+        new() { Id = 10, PadreId = 28, Descripcion = "Productos por proveedor", Url = "/admin/productos-proveedor", Icono = "badge-dollar-sign", Orden = 9 },
+        new() { Id = 27, PadreId = 28, Descripcion = "Cargue de productos", Url = "/admin/cargue-productos", Icono = "file-up", Orden = 7 },
+        new() { Id = 33, PadreId = 28, Descripcion = "Listas de precios", Url = "/admin/listas-precio", Icono = "list-ordered", Orden = 8 },
         new() { Id = 32, PadreId = 1, Descripcion = "Parámetros de compras", Url = "/admin/parametros-compras", Icono = "sliders-horizontal", Orden = 12 },
         new() { Id = 15, PadreId = 1, Descripcion = "Usuarios", Url = "/admin/usuarios", Icono = "users", Orden = 10 },
         new() { Id = 16, PadreId = 1, Descripcion = "Cambiar contraseña", Url = "/cuenta/contrasena", Icono = "key-round", Orden = 11 },

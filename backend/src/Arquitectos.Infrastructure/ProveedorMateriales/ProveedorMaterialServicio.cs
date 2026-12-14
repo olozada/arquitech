@@ -11,6 +11,7 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
     private const string MensajeProveedor = "No se encontró el proveedor.";
     private const string MensajeMateriales = "Hay insumos que no existen o están inactivos.";
     private const string MensajeDuplicado = "El insumo ya está agregado al proveedor.";
+    private const string MensajeCodigoRepetido = "Ese código ya existe en el proveedor.";
     private const string MensajeNoAgregados = "No se encontraron los insumos seleccionados.";
 
     private readonly ArquitectosDbContext _context;
@@ -112,13 +113,37 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
             return ResultadoProveedorMaterial<bool>.Duplicado(MensajeDuplicado);
         }
 
+        if (materiales.Any(item => string.IsNullOrWhiteSpace(item.CodigoProveedor)))
+        {
+            return ResultadoProveedorMaterial<bool>.Invalido(AgregarMaterialesValidador.MensajeCodigo);
+        }
+
+        var codigos = materiales.Select(item => item.CodigoProveedor.Trim()).ToList();
+        if (codigos.Distinct(StringComparer.OrdinalIgnoreCase).Count() != codigos.Count)
+        {
+            return ResultadoProveedorMaterial<bool>.Duplicado(MensajeCodigoRepetido);
+        }
+
+        var usados = await _context.ProveedorMateriales.AsNoTracking()
+            .Where(item => item.ProveedorId == proveedorId && item.CodigoProveedor != null)
+            .Select(item => item.CodigoProveedor!)
+            .ToListAsync(cancellationToken);
+        var clavesUsadas = usados.Select(codigo => codigo.Trim().ToLowerInvariant()).ToHashSet();
+        if (codigos.Any(codigo => clavesUsadas.Contains(codigo.ToLowerInvariant())))
+        {
+            return ResultadoProveedorMaterial<bool>.Duplicado(MensajeCodigoRepetido);
+        }
+
         foreach (var material in materiales)
         {
             _context.ProveedorMateriales.Add(new ProveedorMaterial
             {
                 ProveedorId = proveedorId,
                 InsumoId = material.InsumoId,
-                Precio = decimal.Round(material.Precio, 2, MidpointRounding.AwayFromZero)
+                Precio = decimal.Round(material.Precio, 2, MidpointRounding.AwayFromZero),
+                CodigoProveedor = material.CodigoProveedor.Trim(),
+                Activo = true,
+                FechaPrecio = DateTime.UtcNow
             });
         }
 

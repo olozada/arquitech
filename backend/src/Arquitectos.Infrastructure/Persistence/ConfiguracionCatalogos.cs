@@ -110,7 +110,8 @@ public sealed class ProveedorMaterialConfiguracion : IEntityTypeConfiguration<Pr
         builder.Property(p => p.FechaPrecio).HasColumnType("datetime2");
         builder.HasIndex(p => new { p.ProveedorId, p.CodigoProveedor })
             .IsUnique()
-            .HasFilter("[CodigoProveedor] IS NOT NULL");
+            .HasFilter("[CodigoProveedor] IS NOT NULL")
+            .HasDatabaseName("UX_ProveedorMateriales_Proveedor_CodigoProveedor");
         builder.HasOne(p => p.Proveedor)
             .WithMany(p => p.Materiales)
             .HasForeignKey(p => p.ProveedorId)

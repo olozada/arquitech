@@ -139,6 +139,7 @@ public sealed class ProveedorMaterialesController : ControllerBase
 
     [Authorize(Policy = Politicas.SoloAdministrador)]
     [HttpGet("/api/proveedores/{proveedorId:int}/listas-precio")]
+    [ProducesResponseType(typeof(IReadOnlyList<ListaPrecioDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Listas(int proveedorId, CancellationToken cancellationToken)
     {
         var resultado = await _servicio.ListarListasAsync(proveedorId, cancellationToken);

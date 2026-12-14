@@ -8,6 +8,8 @@ public sealed class AgregarMaterialesValidador : AbstractValidator<List<AgregarM
 
     public const string MensajePrecio = "Debe seleccionar valores superiores a cero.";
 
+    public const string MensajeCodigo = "Indique el código del proveedor.";
+
     public AgregarMaterialesValidador()
     {
         RuleFor(materiales => materiales)
@@ -23,6 +25,12 @@ public sealed class AgregarMaterialesValidador : AbstractValidator<List<AgregarM
             material.RuleFor(item => item.Precio)
                 .GreaterThan(0)
                 .WithMessage(MensajePrecio);
+
+            material.RuleFor(item => item.CodigoProveedor)
+                .Must(codigo => !string.IsNullOrWhiteSpace(codigo))
+                .WithMessage(MensajeCodigo)
+                .MaximumLength(60)
+                .WithMessage("El código del proveedor admite hasta 60 caracteres.");
         });
     }
 }

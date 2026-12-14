@@ -21,7 +21,7 @@ public class ProveedorMaterialTests
     {
         var resultado = _agregar.Validate(
         [
-            new AgregarMaterialSolicitud { InsumoId = 1, Precio = 0 }
+            new AgregarMaterialSolicitud { InsumoId = 1, Precio = 0, CodigoProveedor = "SKU-1" }
         ]);
 
         Assert.False(resultado.IsValid);
@@ -33,10 +33,22 @@ public class ProveedorMaterialTests
     {
         var resultado = _agregar.Validate(
         [
-            new AgregarMaterialSolicitud { InsumoId = 1, Precio = 1500.5m }
+            new AgregarMaterialSolicitud { InsumoId = 1, Precio = 1500.5m, CodigoProveedor = "SKU-1" }
         ]);
 
         Assert.True(resultado.IsValid);
+    }
+
+    [Fact]
+    public void Agregar_sin_codigo_de_proveedor_rechaza_la_seleccion()
+    {
+        var resultado = _agregar.Validate(
+        [
+            new AgregarMaterialSolicitud { InsumoId = 1, Precio = 10 }
+        ]);
+
+        Assert.False(resultado.IsValid);
+        Assert.Contains(resultado.Errors, error => error.ErrorMessage == AgregarMaterialesValidador.MensajeCodigo);
     }
 
     [Fact]

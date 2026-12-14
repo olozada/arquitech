@@ -6912,7 +6912,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ListaPrecioDto"][];
+                        "application/json": components["schemas"]["ListaPrecioDto"][];
+                        "text/json": components["schemas"]["ListaPrecioDto"][];
+                    };
                 };
             };
         };
@@ -7663,6 +7667,7 @@ export interface components {
             insumoId: number;
             /** Format: double */
             precio: number;
+            codigoProveedor: string;
         };
         AlertaDto: {
             tipo: string;
@@ -8727,6 +8732,21 @@ export interface components {
             /** Format: double */
             valor: number;
         };
+        ListaPrecioDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            vigenteDesde: string;
+            archivo: string;
+            /** Format: date-time */
+            fechaRegistro: string;
+            /** Format: int32 */
+            productosNuevos: number;
+            /** Format: int32 */
+            preciosCambiados: number;
+            /** Format: int32 */
+            unificados: number;
+        };
         LoginMovilSolicitud: {
             usuario: string;
             contrasena: string;
@@ -9287,6 +9307,8 @@ export interface components {
             /** Format: int32 */
             omitidos: number;
             avisos: string[];
+            /** Format: int32 */
+            unificados: number;
         };
         SeguimientoDto: {
             /** Format: int32 */
@@ -9424,6 +9446,9 @@ export interface components {
             sugerido: components["schemas"]["MapeoProductosDto"];
             comparacion?: components["schemas"]["FilaComparacionCargue"][] | null;
             ausentes?: components["schemas"]["ProductoAusenteCargue"][] | null;
+            /** Format: int32 */
+            totalResultante: number;
+            avisos?: string[] | null;
         };
         VistaImportacionDto: {
             hojas: components["schemas"]["HojaVistaDto"][];

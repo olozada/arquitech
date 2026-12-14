@@ -8,7 +8,7 @@
 
 ## 0. Resumen funcional
 
-1. **Lista de precios.** El administrador carga el Excel del proveedor (se reutiliza `CargueProductos`). Se guarda historial de precios y el **código del producto en el catálogo del proveedor**.
+1. **Lista de precios.** El administrador carga el Excel del proveedor (`CargueProductosProveedor`). Cada archivo se acumula en el catálogo de ese proveedor y un producto repetido se unifica por `CodigoProveedor`. Se guarda historial de precios. El precio del proveedor no pisa `Insumo.PrecioBase`.
 2. **Orden de compra (OC).** El administrador la crea con precios tomados de la lista vigente y la **emite**. No hay aprobación aparte. Al emitirla, los precios quedan fijos.
 3. **Recepción.** Un perfil nuevo, **Almacenista**, registra en la obra lo recibido contra la OC con su soporte (remisión o factura). Solo cantidades, **sin precios**. Funciona en web y en la **app móvil sin conexión desde la primera fase**.
 4. **Factura.** Dos vías que terminan en la misma `Factura`:
@@ -261,14 +261,18 @@ opciones.AddPolicy(ConsultaCompras, p => p.RequireRole(Perfiles.Administrador, P
 
 ## 4. Paso 1 – Lista de precios (extender `CargueProductosProveedor`)
 
-1. `MapeoProductosDto` agrega `CodigoProveedor` (columna opcional). `CompletarMapeo` sugiere por nombres: `"código proveedor"`, `"cod proveedor"`, `"referencia proveedor"`, `"sku"`.
-2. `PrevisualizarCargueAsync` devuelve además, por fila: `Accion` (`Nuevo`, `SubePrecio`, `BajaPrecio`, `SinCambio`), `PrecioAnterior`, `VariacionPct`. Y la lista de productos del proveedor que **no** vienen en el archivo.
+La llave del producto es `(ProveedorId, CodigoProveedor)`, con el índice único filtrado `UX_ProveedorMateriales_Proveedor_CodigoProveedor`. El cargue hace upsert solo dentro de ese proveedor: un código nuevo crea el producto y su `Insumo`; un código que ya existe unifica descripción, unidad y precio (si el precio cambió, queda en `ProveedorMaterialHistorial`) y deja `Activo = true`. Los productos que no vienen en el archivo se conservan activos. No se busca el código del Excel en `Insumo.Codigo` ni en productos de otro proveedor, y el precio del proveedor no cambia `Insumo.PrecioBase` de un insumo que ya existía.
+
+1. `MapeoProductosDto` agrega `CodigoProveedor` (columna opcional). `CompletarMapeo` sugiere por nombres: `"código proveedor"`, `"cod proveedor"`, `"referencia proveedor"`, `"sku"`. Si el archivo no trae columna de código, el cargue reconoce el producto por la descripción normalizada del mismo proveedor y, si no existe, genera el código (`HOMEC-0001`) y lo guarda en `CodigoProveedor`.
+2. `PrevisualizarCargueAsync` clasifica cada fila con `Accion` (`Nuevo`, `ActualizaPrecio`, `SinCambio`, `Omitido`), más `PrecioAnterior`, `VariacionPct`, avisos (código repetido en el archivo, unidad que no está en Unidades de medida) y `TotalResultante` (cuántos productos quedarán). Un código repetido en el archivo cuenta una sola vez: gana la última fila.
 3. `CargarProductosAsync` (confirmar):
-   - Crea `ListaPrecioProveedor` con `VigenteDesde` (parámetro, por defecto hoy) y nombre del archivo.
-   - Por cada precio que cambia: inserta `ProveedorMaterialHistorial` y actualiza `ProveedorMaterial.Precio`, `FechaPrecio`, `CodigoProveedor`.
-   - Los que no vienen: `Activo = false`. **No se borran.**
+   - Crea `ListaPrecioProveedor` con `VigenteDesde` (parámetro, por defecto hoy), el nombre del archivo y los conteos `ProductosNuevos`, `PreciosCambiados` y `Unificados`.
+   - Por cada precio que cambia: inserta `ProveedorMaterialHistorial` y actualiza `ProveedorMaterial.Precio`, `FechaPrecio` y `CodigoProveedor`.
+   - Los que no vienen siguen activos. No se borran.
+   - Una unidad que no existe en Unidades de medida no rechaza la fila: el producto se carga y queda un aviso.
    - Todo en una transacción.
-4. Una OC en Borrador **no** cambia sola cuando cambia la lista; el editor de OC muestra un aviso "precio de lista cambió" con botón para actualizar la línea.
+4. El alta manual (`POST /api/proveedores/{id}/materiales`) exige `CodigoProveedor` y responde 409 si ese código ya existe en el proveedor.
+5. Una OC en Borrador **no** cambia sola cuando cambia la lista; el editor de OC muestra un aviso "precio de lista cambió" con botón para actualizar la línea.
 
 Endpoints (en `ProveedorMaterialesController`):
 
@@ -585,7 +589,7 @@ new() { Id = 29, PadreId = 28, Descripcion = "Órdenes de compra", Url = "/compr
 new() { Id = 30, PadreId = 28, Descripcion = "Recepciones", Url = "/compras/recepciones", Icono = "package-check", Orden = 2 },
 new() { Id = 31, PadreId = 28, Descripcion = "Facturas electrónicas", Url = "/compras/facturas-electronicas", Icono = "file-down", Orden = 3 },
 new() { Id = 32, PadreId = 1,  Descripcion = "Parámetros de compras", Url = "/admin/parametros-compras", Icono = "sliders-horizontal", Orden = 12 },
-new() { Id = 33, PadreId = 1,  Descripcion = "Listas de precios", Url = "/admin/listas-precio", Icono = "list-ordered", Orden = 9 },
+new() { Id = 33, PadreId = 28, Descripcion = "Listas de precios", Url = "/admin/listas-precio", Icono = "list-ordered", Orden = 8 },
 ```
 
 Permisos: Administrador → todas. Almacenista → 28, 30, 16. Arquitecto y Revisor → 28, 29 (solo lectura). Ajustar el `Orden` de Facturas/Informes/Presupuestos para que Compras quede después de Actas.

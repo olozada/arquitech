@@ -1134,6 +1134,9 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProveedorId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Unificados")
+                        .HasColumnType("int");
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 
@@ -1257,8 +1260,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Id = 8,
                             Descripcion = "Insumos",
                             Icono = "package",
-                            Orden = 7,
-                            PadreId = 1,
+                            Orden = 5,
+                            PadreId = 28,
                             Url = "/presupuesto/insumos"
                         },
                         new
@@ -1266,26 +1269,26 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Id = 9,
                             Descripcion = "Unidades de medida",
                             Icono = "ruler",
-                            Orden = 8,
-                            PadreId = 1,
+                            Orden = 6,
+                            PadreId = 28,
                             Url = "/admin/unidades-medida"
                         },
                         new
                         {
                             Id = 10,
-                            Descripcion = "Materiales por proveedor",
+                            Descripcion = "Productos por proveedor",
                             Icono = "badge-dollar-sign",
                             Orden = 9,
-                            PadreId = 1,
-                            Url = "/admin/proveedores-materiales"
+                            PadreId = 28,
+                            Url = "/admin/productos-proveedor"
                         },
                         new
                         {
                             Id = 27,
                             Descripcion = "Cargue de productos",
                             Icono = "file-up",
-                            Orden = 9,
-                            PadreId = 1,
+                            Orden = 7,
+                            PadreId = 28,
                             Url = "/admin/cargue-productos"
                         },
                         new
@@ -1293,8 +1296,8 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                             Id = 33,
                             Descripcion = "Listas de precios",
                             Icono = "list-ordered",
-                            Orden = 9,
-                            PadreId = 1,
+                            Orden = 8,
+                            PadreId = 28,
                             Url = "/admin/listas-precio"
                         },
                         new
@@ -1583,16 +1586,6 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
                         new
                         {
                             MenuOpcionId = 10,
-                            TipoUsuarioId = 1
-                        },
-                        new
-                        {
-                            MenuOpcionId = 27,
-                            TipoUsuarioId = 1
-                        },
-                        new
-                        {
-                            MenuOpcionId = 33,
                             TipoUsuarioId = 1
                         },
                         new
@@ -2576,6 +2569,7 @@ namespace Arquitectos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProveedorId", "CodigoProveedor")
                         .IsUnique()
+                        .HasDatabaseName("UX_ProveedorMateriales_Proveedor_CodigoProveedor")
                         .HasFilter("[CodigoProveedor] IS NOT NULL");
 
                     b.ToTable("ProveedorMateriales", null, t =>

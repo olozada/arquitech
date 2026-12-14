@@ -9,6 +9,8 @@ public sealed class AgregarMaterialSolicitud
     public int InsumoId { get; set; }
 
     public decimal Precio { get; set; }
+
+    public string CodigoProveedor { get; set; } = "";
 }
 
 public sealed class MapeoProductosDto
@@ -43,7 +45,9 @@ public sealed record VistaCargueDto(
     IReadOnlyList<IReadOnlyList<string>> Muestra,
     MapeoProductosDto Sugerido,
     IReadOnlyList<FilaComparacionCargue>? Comparacion = null,
-    IReadOnlyList<ProductoAusenteCargue>? Ausentes = null);
+    IReadOnlyList<ProductoAusenteCargue>? Ausentes = null,
+    int TotalResultante = 0,
+    IReadOnlyList<string>? Avisos = null);
 
 public sealed record ListaPrecioDto(
     int Id,
@@ -51,7 +55,8 @@ public sealed record ListaPrecioDto(
     string Archivo,
     DateTime FechaRegistro,
     int ProductosNuevos,
-    int PreciosCambiados);
+    int PreciosCambiados,
+    int Unificados = 0);
 
 public sealed record HistorialPrecioProveedorDto(
     DateTime Fecha,
@@ -64,7 +69,8 @@ public sealed record ResultadoCargueDto(
     int PreciosNuevos,
     int PreciosActualizados,
     int Omitidos,
-    IReadOnlyList<string> Avisos);
+    IReadOnlyList<string> Avisos,
+    int Unificados = 0);
 
 public enum EstadoProveedorMaterial
 {
