@@ -85,6 +85,7 @@ async function cargarLista(page: Page, nombre: string, precio: number) {
     [producto.codigo, producto.descripcion, 'und', precio],
   ])
   await page.goto('/admin/cargue-productos')
+  await page.getByRole('tab', { name: 'Cargar Excel' }).click()
   const proveedor = page.locator('#proveedor-cargue')
   await expect(proveedor.locator('option')).not.toHaveCount(1)
   await proveedor.selectOption(producto.proveedorId || { index: 1 })
@@ -102,6 +103,7 @@ async function cargarLista(page: Page, nombre: string, precio: number) {
   await listo.click()
   await expect(page.locator('.swal2-title')).toHaveText('Cargue listo', { timeout: 30_000 })
   await page.locator('.swal2-confirm').click()
+  await page.getByRole('tab', { name: 'Productos' }).click()
   await page.locator('#buscar-productos').fill(producto.codigo)
   const fila = page.locator('table.tabla-productos tbody tr', { hasText: producto.codigo })
   await expect(fila).toContainText(producto.descripcion)

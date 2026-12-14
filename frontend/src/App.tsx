@@ -12,11 +12,8 @@ const Dashboard = lazy(() => import('./paginas/Dashboard').then((modulo) => ({ d
 const CatalogoCrud = lazy(() =>
   import('./componentes/CatalogoCrud').then((modulo) => ({ default: modulo.CatalogoCrud })),
 )
-const MaterialesProveedor = lazy(() =>
-  import('./paginas/MaterialesProveedor').then((modulo) => ({ default: modulo.MaterialesProveedor })),
-)
-const CargueProductos = lazy(() =>
-  import('./paginas/CargueProductos').then((modulo) => ({ default: modulo.CargueProductos })),
+const ProductosProveedor = lazyConReintento(() =>
+  import('./paginas/ProductosProveedor').then((modulo) => ({ default: modulo.ProductosProveedor })),
 )
 const ListadoActas = lazy(() =>
   import('./paginas/ListadoActas').then((modulo) => ({ default: modulo.ListadoActas })),
@@ -66,7 +63,6 @@ const TomaRecepcion = lazy(() => import('./paginas/PaginasCompras').then((modulo
 const FacturasElectronicas = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.FacturasElectronicas })))
 const ImportarFacturaElectronica = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ImportarFacturaElectronica })))
 const ParametrosCompras = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ParametrosCompras })))
-const ListasPrecio = lazy(() => import('./paginas/PaginasCompras').then((modulo) => ({ default: modulo.ListasPrecio })))
 const ImportacionesMpsi = lazy(() => import('./paginas/ImportacionesMpsi').then((modulo) => ({ default: modulo.ImportacionesMpsi })))
 const SincronizacionMovil = lazyConReintento(() =>
   import('./paginas/SincronizacionMovil').then((modulo) => ({ default: modulo.SincronizacionMovil })),
@@ -129,8 +125,9 @@ export function App() {
               />
             ))}
             <Route path="admin/materiales" element={<Navigate to="/presupuesto/insumos" replace />} />
-            <Route path="admin/proveedores-materiales" element={<MaterialesProveedor />} />
-            <Route path="admin/cargue-productos" element={<CargueProductos />} />
+            <Route path="admin/productos-proveedor" element={<ProductosProveedor />} />
+            <Route path="admin/proveedores-materiales" element={<Navigate to="/admin/productos-proveedor" replace />} />
+            <Route path="admin/cargue-productos" element={<Navigate to="/admin/productos-proveedor" replace />} />
             <Route path="admin/usuarios" element={<Usuarios />} />
             <Route path="admin/auditoria" element={<Auditoria />} />
             <Route path="cuenta/contrasena" element={<CambiarContrasena />} />
@@ -163,7 +160,7 @@ export function App() {
             <Route path="compras/pricing/:id" element={<DetalleCotizacionPricing />} />
             <Route path="admin/parametros-compras" element={<ParametrosCompras />} />
             <Route path="admin/sincronizacion-movil" element={<SincronizacionMovil />} />
-            <Route path="admin/listas-precio" element={<ListasPrecio />} />
+            <Route path="admin/listas-precio" element={<Navigate to="/admin/productos-proveedor" replace />} />
             <Route path="mpsi/importaciones" element={<ImportacionesMpsi />} />
           </Route>
         </Route>

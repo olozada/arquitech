@@ -522,35 +522,6 @@ export function ParametrosCompras() {
   )
 }
 
-export function ListasPrecio() {
-  const proveedores = useCatalogo('proveedores')
-  const [proveedorId, setProveedorId] = useState(0)
-  const listas = useQuery({
-    queryKey: ['listas-precio', proveedorId],
-    enabled: proveedorId > 0,
-    queryFn: async () => (await cliente.get<{ id: number; vigenteDesde: string; archivo: string; productosNuevos: number; preciosCambiados: number }[]>(`/api/proveedores/${proveedorId}/listas-precio`)).data,
-  })
-  return (
-    <section>
-      <h1>Listas de precios</h1>
-      <p>El cargue del Excel sigue en Cargue de productos. Aquí queda el historial.</p>
-      <Form.Select className="mb-3" value={proveedorId} onChange={(evento) => setProveedorId(Number(evento.target.value))}>
-        <option value={0}>Proveedor</option>
-        {(proveedores.data ?? []).map((item) => <option key={item.id} value={item.id}>{String(item.descripcion ?? item.nombre)}</option>)}
-      </Form.Select>
-      <Table size="sm">
-        <thead><tr><th>Vigente desde</th><th>Archivo</th><th>Nuevos</th><th>Precios cambiados</th></tr></thead>
-        <tbody>
-          {(listas.data ?? []).map((lista) => (
-            <tr key={lista.id}><td>{lista.vigenteDesde}</td><td>{lista.archivo}</td><td>{lista.productosNuevos}</td><td>{lista.preciosCambiados}</td></tr>
-          ))}
-        </tbody>
-      </Table>
-      <Link to="/admin/cargue-productos">Ir al cargue</Link>
-    </section>
-  )
-}
-
 export function FacturasElectronicas() {
   const lista = useQuery({
     queryKey: ['facturas-electronicas'],

@@ -69,6 +69,6 @@ Menú: migración de datos idempotente que reusa el Id de «Materiales por prove
 - [x] El cargue unifica por (proveedor, código del proveedor) y acumula los productos.
 - [x] No hay cruce con otros proveedores ni con el código interno de insumos.
 - [x] Índice único filtrado creado; duplicados existentes unificados y reportados.
-- [ ] Una sola opción de menú «Productos por proveedor» con tres pestañas; rutas viejas redirigen. El menú ya reutiliza el id 10 y quita el acceso a «Cargue de productos» y «Listas de precios»; la pantalla y las redirecciones quedan para el frontend.
+- [x] Una sola opción de menú «Productos por proveedor» con tres pestañas; rutas viejas redirigen.
 - [x] Órdenes de compra, recepciones y facturas siguen funcionando (pruebas existentes en verde).
 - [x] `verificar` en verde.
