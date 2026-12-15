@@ -6,12 +6,17 @@ using Arquitectos.Application.ProveedorMateriales;
 using Arquitectos.Domain.Entidades;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Arquitectos.Infrastructure.ProveedorMateriales;
 
 public sealed partial class ProveedorMaterialServicio
 {
     private const int MaximoFilasCargue = 5000;
+
+    public const string MensajeCargueEnCurso = "Hay otro cargue de este proveedor en curso; intente de nuevo en unos segundos.";
+
+    public const string MensajeCargueCambio = "Otro cargue cambió los productos de este proveedor; vuelva a cargar el archivo.";
 
     private static readonly JsonSerializerOptions JsonMapeo = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -157,214 +162,272 @@ public sealed partial class ProveedorMaterialServicio
         var avisos = plan.Avisos.ToList();
 
         await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
-        foreach (var fila in plan.Aplicar)
+        if (!await AdquirirBloqueoCargueAsync(proveedorId, cancellationToken))
         {
-            if (fila.Accion == "Nuevo")
+            return ResultadoProveedorMaterial<ResultadoCargueDto>.Duplicado(MensajeCargueEnCurso);
+        }
+
+        try
+        {
+            foreach (var fila in plan.Aplicar)
             {
-                string codigoProveedor;
-                string codigoInsumo;
-                if (fila.Codigo.Length == 0)
+                if (fila.Accion == "Nuevo")
                 {
-                    codigoProveedor = NuevoCodigo(prefijo, ref siguiente, usados);
-                    codigoInsumo = codigoProveedor;
-                    asignados++;
-                }
-                else
-                {
-                    codigoProveedor = fila.Codigo;
-                    codigoInsumo = CodigoInsumoLibre(codigoProveedor, usados, prefijo, ref siguiente);
-                }
+                    string codigoProveedor;
+                    string codigoInsumo;
+                    if (fila.Codigo.Length == 0)
+                    {
+                        codigoProveedor = NuevoCodigo(prefijo, ref siguiente, usados);
+                        codigoInsumo = codigoProveedor;
+                        asignados++;
+                    }
+                    else
+                    {
+                        codigoProveedor = fila.Codigo;
+                        codigoInsumo = CodigoInsumoLibre(codigoProveedor, usados, prefijo, ref siguiente);
+                    }
 
-                var unidadUso = fila.Unidad.Length == 0 ? "UND" : fila.Unidad;
-                var insumo = new Insumo
-                {
-                    Codigo = codigoInsumo,
-                    Descripcion = fila.Descripcion,
-                    Tipo = TipoInsumo.Material,
-                    UnidadCompra = unidadUso,
-                    UnidadUso = unidadUso,
-                    PrecioBase = fila.Precio,
-                    CantidadPorUnidad = 1,
-                    PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, 0, 1),
-                    FechaPrecio = DateTime.UtcNow,
-                    Activo = true
-                };
-                _context.Insumos.Add(insumo);
-                estados.Add(new EstadoCarga(insumo, null, codigoProveedor) { Precio = fila.Precio, Nuevo = true, Descripcion = fila.Descripcion, Unidad = unidadUso });
-                continue;
-            }
-
-            var estado = estados[fila.Destino];
-            estado.Precio = fila.Precio;
-            estado.Tocado = true;
-            if (fila.Descripcion.Length > 0)
-            {
-                estado.Descripcion = fila.Descripcion;
-            }
-
-            if (fila.Unidad.Length > 0)
-            {
-                estado.Unidad = fila.Unidad;
-            }
-
-            if (fila.Codigo.Length > 0 && string.IsNullOrWhiteSpace(estado.CodigoProveedor))
-            {
-                estado.CodigoProveedor = fila.Codigo;
-            }
-
-            if (estado.Oferta is null)
-            {
-                estado.Insumo.Descripcion = estado.Descripcion.Length > 0 ? estado.Descripcion : estado.Insumo.Descripcion;
-                if (estado.Unidad.Length > 0)
-                {
-                    estado.Insumo.UnidadCompra = estado.Unidad;
-                    estado.Insumo.UnidadUso = estado.Unidad;
+                    var unidadUso = fila.Unidad.Length == 0 ? "UND" : fila.Unidad;
+                    var insumo = new Insumo
+                    {
+                        Codigo = codigoInsumo,
+                        Descripcion = fila.Descripcion,
+                        Tipo = TipoInsumo.Material,
+                        UnidadCompra = unidadUso,
+                        UnidadUso = unidadUso,
+                        PrecioBase = fila.Precio,
+                        CantidadPorUnidad = 1,
+                        PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, 0, 1),
+                        FechaPrecio = DateTime.UtcNow,
+                        Activo = true
+                    };
+                    _context.Insumos.Add(insumo);
+                    estados.Add(new EstadoCarga(insumo, null, codigoProveedor) { Precio = fila.Precio, Nuevo = true, Descripcion = fila.Descripcion, Unidad = unidadUso });
+                    continue;
                 }
 
-                estado.Insumo.PrecioBase = fila.Precio;
-                estado.Insumo.PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, estado.Insumo.PorcentajeIva, estado.Insumo.CantidadPorUnidad);
-                continue;
-            }
-
-            if (PuedeEditarInsumo(estado.Insumo, insumosDeOtros))
-            {
+                var estado = estados[fila.Destino];
+                estado.Precio = fila.Precio;
+                estado.Tocado = true;
                 if (fila.Descripcion.Length > 0)
                 {
-                    estado.Insumo.Descripcion = fila.Descripcion;
+                    estado.Descripcion = fila.Descripcion;
                 }
 
                 if (fila.Unidad.Length > 0)
                 {
-                    estado.Insumo.UnidadCompra = fila.Unidad;
-                    estado.Insumo.UnidadUso = fila.Unidad;
+                    estado.Unidad = fila.Unidad;
+                }
+
+                if (fila.Codigo.Length > 0 && string.IsNullOrWhiteSpace(estado.CodigoProveedor))
+                {
+                    estado.CodigoProveedor = fila.Codigo;
+                }
+
+                if (estado.Oferta is null)
+                {
+                    estado.Insumo.Descripcion = estado.Descripcion.Length > 0 ? estado.Descripcion : estado.Insumo.Descripcion;
+                    if (estado.Unidad.Length > 0)
+                    {
+                        estado.Insumo.UnidadCompra = estado.Unidad;
+                        estado.Insumo.UnidadUso = estado.Unidad;
+                    }
+
+                    estado.Insumo.PrecioBase = fila.Precio;
+                    estado.Insumo.PrecioUnitario = CalculadoraApu.PrecioUnitarioInsumo(fila.Precio, estado.Insumo.PorcentajeIva, estado.Insumo.CantidadPorUnidad);
+                    continue;
+                }
+
+                if (PuedeEditarInsumo(estado.Insumo, insumosDeOtros))
+                {
+                    if (fila.Descripcion.Length > 0)
+                    {
+                        estado.Insumo.Descripcion = fila.Descripcion;
+                    }
+
+                    if (fila.Unidad.Length > 0)
+                    {
+                        estado.Insumo.UnidadCompra = fila.Unidad;
+                        estado.Insumo.UnidadUso = fila.Unidad;
+                    }
                 }
             }
-        }
 
-        if (asignados > 0)
-        {
-            avisos.Insert(0, $"Se asignaron {asignados} códigos con el prefijo {prefijo}.");
-        }
-
-        var nuevos = estados.Count(estado => estado.Nuevo);
-        var unificados = estados.Count(estado => estado.Tocado && estado.Oferta is not null);
-        var preciosActualizados = 0;
-        _context.OmitirAuditoriaDetallada = true;
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-        finally
-        {
-            _context.OmitirAuditoriaDetallada = false;
-        }
-
-        var lista = new ListaPrecioProveedor
-        {
-            ProveedorId = proveedorId,
-            VigenteDesde = vigenteDesde,
-            Archivo = Path.GetFileName(nombreArchivo),
-            UsuarioId = usuarioId,
-            FechaRegistro = DateTime.UtcNow,
-            ProductosNuevos = nuevos,
-            Unificados = unificados
-        };
-        foreach (var estado in estados.Where(item => item.Nuevo || item.Tocado))
-        {
-            if (estado.Oferta is null)
+            if (asignados > 0)
             {
-                var creada = new ProveedorMaterial
-                {
-                    ProveedorId = proveedorId,
-                    InsumoId = estado.Insumo.Id,
-                    Precio = estado.Precio,
-                    CodigoProveedor = estado.CodigoProveedor,
-                    Activo = true,
-                    FechaPrecio = lista.FechaRegistro
-                };
-                _context.ProveedorMateriales.Add(creada);
-                _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
-                {
-                    ProveedorId = proveedorId,
-                    InsumoId = estado.Insumo.Id,
-                    PrecioAnterior = null,
-                    PrecioNuevo = estado.Precio,
-                    Lista = lista,
-                    Fecha = lista.FechaRegistro
-                });
-                continue;
+                avisos.Insert(0, $"Se asignaron {asignados} códigos con el prefijo {prefijo}.");
             }
 
-            if (estado.Oferta.Precio != estado.Precio)
+            var nuevos = estados.Count(estado => estado.Nuevo);
+            var unificados = estados.Count(estado => estado.Tocado && estado.Oferta is not null);
+            var preciosActualizados = 0;
+            _context.OmitirAuditoriaDetallada = true;
+            try
             {
-                _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                _context.OmitirAuditoriaDetallada = false;
+            }
+
+            var lista = new ListaPrecioProveedor
+            {
+                ProveedorId = proveedorId,
+                VigenteDesde = vigenteDesde,
+                Archivo = Path.GetFileName(nombreArchivo),
+                UsuarioId = usuarioId,
+                FechaRegistro = DateTime.UtcNow,
+                ProductosNuevos = nuevos,
+                Unificados = unificados
+            };
+            foreach (var estado in estados.Where(item => item.Nuevo || item.Tocado))
+            {
+                if (estado.Oferta is null)
                 {
-                    ProveedorId = proveedorId,
-                    InsumoId = estado.Insumo.Id,
-                    PrecioAnterior = estado.Oferta.Precio,
-                    PrecioNuevo = estado.Precio,
-                    Lista = lista,
-                    Fecha = lista.FechaRegistro
-                });
-                estado.Oferta.Precio = estado.Precio;
-                preciosActualizados++;
-                lista.PreciosCambiados++;
+                    var creada = new ProveedorMaterial
+                    {
+                        ProveedorId = proveedorId,
+                        InsumoId = estado.Insumo.Id,
+                        Precio = estado.Precio,
+                        CodigoProveedor = estado.CodigoProveedor,
+                        Activo = true,
+                        FechaPrecio = lista.FechaRegistro
+                    };
+                    _context.ProveedorMateriales.Add(creada);
+                    _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                    {
+                        ProveedorId = proveedorId,
+                        InsumoId = estado.Insumo.Id,
+                        PrecioAnterior = null,
+                        PrecioNuevo = estado.Precio,
+                        Lista = lista,
+                        Fecha = lista.FechaRegistro
+                    });
+                    continue;
+                }
+
+                if (estado.Oferta.Precio != estado.Precio)
+                {
+                    _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                    {
+                        ProveedorId = proveedorId,
+                        InsumoId = estado.Insumo.Id,
+                        PrecioAnterior = estado.Oferta.Precio,
+                        PrecioNuevo = estado.Precio,
+                        Lista = lista,
+                        Fecha = lista.FechaRegistro
+                    });
+                    estado.Oferta.Precio = estado.Precio;
+                    preciosActualizados++;
+                    lista.PreciosCambiados++;
+                }
+
+                estado.Oferta.Activo = true;
+                estado.Oferta.FechaPrecio = lista.FechaRegistro;
+                if (estado.CodigoProveedor.Length > 0)
+                {
+                    estado.Oferta.CodigoProveedor = estado.CodigoProveedor;
+                }
             }
 
-            estado.Oferta.Activo = true;
-            estado.Oferta.FechaPrecio = lista.FechaRegistro;
-            if (estado.CodigoProveedor.Length > 0)
+            var omitidos = plan.Filas.Count(fila => fila.Accion == "Omitido");
+            if (lista.ProductosNuevos > 0 || lista.PreciosCambiados > 0 || lista.Unificados > 0)
             {
-                estado.Oferta.CodigoProveedor = estado.CodigoProveedor;
+                _context.ListasPrecioProveedor.Add(lista);
+            }
+
+            _context.Auditorias.Add(new Domain.Entidades.Auditoria
+            {
+                Fecha = DateTime.UtcNow,
+                Entidad = nameof(Proveedor),
+                EntidadId = proveedorId.ToString(CultureInfo.InvariantCulture),
+                Accion = AccionAuditoria.Importar,
+                CambiosJson = JsonSerializer.Serialize(new
+                {
+                    productosNuevos = nuevos,
+                    preciosNuevos = nuevos,
+                    preciosActualizados,
+                    unificados,
+                    omitidos,
+                    codigosAsignados = asignados
+                }),
+                Origen = "web"
+            });
+
+            proveedor.MapeoProductos = JsonSerializer.Serialize(new MapeoProductosDto
+            {
+                Hoja = tabla.Hoja.Trim(),
+                Codigo = mapeo.Codigo.Trim(),
+                Descripcion = mapeo.Descripcion.Trim(),
+                Unidad = mapeo.Unidad.Trim(),
+                Precio = mapeo.Precio.Trim(),
+                CodigoProveedor = mapeo.CodigoProveedor.Trim()
+            }, JsonMapeo);
+            _context.OmitirAuditoriaDetallada = true;
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaccion.CommitAsync(cancellationToken);
+            }
+            finally
+            {
+                _context.OmitirAuditoriaDetallada = false;
+            }
+
+            return ResultadoProveedorMaterial<ResultadoCargueDto>.Ok(
+                new ResultadoCargueDto(nuevos, nuevos, preciosActualizados, omitidos, avisos, unificados));
+        }
+        catch (DbUpdateException excepcion) when (EsIndiceCodigoProveedor(excepcion))
+        {
+            return ResultadoProveedorMaterial<ResultadoCargueDto>.Duplicado(MensajeCargueCambio);
+        }
+    }
+
+    private async Task<bool> AdquirirBloqueoCargueAsync(int proveedorId, CancellationToken cancellationToken)
+    {
+        if (!_context.Database.IsSqlServer())
+        {
+            return true;
+        }
+
+        var conexion = _context.Database.GetDbConnection();
+        await using var comando = conexion.CreateCommand();
+        comando.Transaction = _context.Database.CurrentTransaction!.GetDbTransaction();
+        comando.CommandText = """
+            DECLARE @resultado int;
+            EXEC @resultado = sp_getapplock
+                @Resource = @recurso,
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = 30000;
+            SELECT @resultado;
+            """;
+        var parametro = comando.CreateParameter();
+        parametro.ParameterName = "@recurso";
+        parametro.Value = "CargueProductos:" + proveedorId.ToString(CultureInfo.InvariantCulture);
+        comando.Parameters.Add(parametro);
+        var valor = await comando.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt32(valor, CultureInfo.InvariantCulture) >= 0;
+    }
+
+    private static bool EsIndiceCodigoProveedor(DbUpdateException excepcion)
+    {
+        for (Exception? actual = excepcion; actual is not null; actual = actual.InnerException)
+        {
+            if (actual.Message.Contains("UX_ProveedorMateriales_Proveedor_CodigoProveedor", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (actual.Message.Contains("ProveedorMateriales.ProveedorId", StringComparison.Ordinal)
+                && actual.Message.Contains("ProveedorMateriales.CodigoProveedor", StringComparison.Ordinal))
+            {
+                return true;
             }
         }
 
-        var omitidos = plan.Filas.Count(fila => fila.Accion == "Omitido");
-        if (lista.ProductosNuevos > 0 || lista.PreciosCambiados > 0 || lista.Unificados > 0)
-        {
-            _context.ListasPrecioProveedor.Add(lista);
-        }
-
-        _context.Auditorias.Add(new Domain.Entidades.Auditoria
-        {
-            Fecha = DateTime.UtcNow,
-            Entidad = nameof(Proveedor),
-            EntidadId = proveedorId.ToString(CultureInfo.InvariantCulture),
-            Accion = AccionAuditoria.Importar,
-            CambiosJson = JsonSerializer.Serialize(new
-            {
-                productosNuevos = nuevos,
-                preciosNuevos = nuevos,
-                preciosActualizados,
-                unificados,
-                omitidos,
-                codigosAsignados = asignados
-            }),
-            Origen = "web"
-        });
-
-        proveedor.MapeoProductos = JsonSerializer.Serialize(new MapeoProductosDto
-        {
-            Hoja = tabla.Hoja.Trim(),
-            Codigo = mapeo.Codigo.Trim(),
-            Descripcion = mapeo.Descripcion.Trim(),
-            Unidad = mapeo.Unidad.Trim(),
-            Precio = mapeo.Precio.Trim(),
-            CodigoProveedor = mapeo.CodigoProveedor.Trim()
-        }, JsonMapeo);
-        _context.OmitirAuditoriaDetallada = true;
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-            await transaccion.CommitAsync(cancellationToken);
-        }
-        finally
-        {
-            _context.OmitirAuditoriaDetallada = false;
-        }
-
-        return ResultadoProveedorMaterial<ResultadoCargueDto>.Ok(
-            new ResultadoCargueDto(nuevos, nuevos, preciosActualizados, omitidos, avisos, unificados));
+        return false;
     }
 
     private async Task<PlanCargue> PlanificarAsync(

@@ -49,6 +49,27 @@ Menú: «Materiales por proveedor», «Cargue de productos» y «Listas de preci
 
 Menú: migración de datos idempotente que reusa el Id de «Materiales por proveedor» para la nueva opción y quita las otras dos de `MenuOpcionTipoUsuario` (sin borrar Ids).
 
+## Menú
+
+La migración `MenuCatalogoCompras` (`20261214223518`) no formaba parte de esta especificación y no se modifica. Pasa de Administración (padre 1) a Compras (padre 28) las opciones del catálogo que se usan al comprar: insumos, unidades de medida y el catálogo del proveedor. Solo cambia padre y orden; no renombra ni quita permisos. El nombre «Productos por proveedor» y la baja de acceso a «Cargue de productos» y «Listas de precios» los aplica después `ProductosProveedorLlaveCodigo`.
+
+Quedaron bajo el padre 28, en este orden:
+
+| Id | Orden | Nombre |
+| --- | --- | --- |
+| 8 | 5 | Insumos |
+| 9 | 6 | Unidades de medida |
+| 27 | 7 | Cargue de productos |
+| 33 | 8 | Listas de precios |
+| 10 | 9 | Productos por proveedor |
+
+Los ids 27 y 33 siguen en `MenuOpciones`. Antes solo el administrador los tenía en `MenuOpcionTipoUsuario`; esa migración de llave les borra el acceso. El administrador ve «Productos por proveedor» (id 10, que ya tenía) y deja de ver las otras dos. Arquitecto, contratista, revisor y almacenista no tenían esas opciones: conservan las mismas que antes del traslado.
+
+## Detalles de revisión
+
+1. Alta manual: si el `(proveedor, insumo)` quedó inactivo y sin `CodigoProveedor` al unificar, se reactiva con el código y el precio nuevos. Si el precio cambió, queda una fila en `ProveedorMaterialHistorial` (la lista asociada se llama «Alta manual», porque el historial exige `ListaPrecioProveedor`). Un registro activo sigue respondiendo «El insumo ya está agregado al proveedor.». El 409 por código repetido se mantiene.
+2. Cargues del mismo proveedor: dentro de la transacción, `sp_getapplock` exclusivo sobre `CargueProductos:{proveedorId}` (30 s, dueño la transacción). Si no lo obtiene, 409 «Hay otro cargue de este proveedor en curso; intente de nuevo en unos segundos.». Si el índice `UX_ProveedorMateriales_Proveedor_CodigoProveedor` rechaza la escritura, 409 «Otro cargue cambió los productos de este proveedor; vuelva a cargar el archivo.». La pestaña Cargar Excel muestra ese texto y conserva el archivo y el mapeo.
+
 ## Pruebas
 
 | Prueba | Archivo |
@@ -72,3 +93,6 @@ Menú: migración de datos idempotente que reusa el Id de «Materiales por prove
 - [x] Una sola opción de menú «Productos por proveedor» con tres pestañas; rutas viejas redirigen.
 - [x] Órdenes de compra, recepciones y facturas siguen funcionando (pruebas existentes en verde).
 - [x] `verificar` en verde.
+- [x] Menú `MenuCatalogoCompras` documentado: el administrador ve «Productos por proveedor» y no ve «Cargue de productos» ni «Listas de precios»; los demás perfiles conservan sus opciones.
+- [x] El alta manual reactiva el producto unificado (inactivo, sin código) con el código y el precio nuevos.
+- [x] Dos cargues del mismo proveedor no duplican productos; el 409 se muestra en Cargar Excel.

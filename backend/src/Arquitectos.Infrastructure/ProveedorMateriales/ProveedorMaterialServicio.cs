@@ -103,15 +103,16 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
             return ResultadoProveedorMaterial<bool>.Invalido(MensajeMateriales);
         }
 
-        var yaAgregados = await _context.ProveedorMateriales
+        var asignados = await _context.ProveedorMateriales
             .Where(item => item.ProveedorId == proveedorId && ids.Contains(item.InsumoId))
-            .Select(item => item.InsumoId)
             .ToListAsync(cancellationToken);
 
-        if (yaAgregados.Count > 0)
+        if (asignados.Any(item => item.Activo || !string.IsNullOrWhiteSpace(item.CodigoProveedor)))
         {
             return ResultadoProveedorMaterial<bool>.Duplicado(MensajeDuplicado);
         }
+
+        var reactivar = asignados.ToDictionary(item => item.InsumoId);
 
         if (materiales.Any(item => string.IsNullOrWhiteSpace(item.CodigoProveedor)))
         {
@@ -134,17 +135,58 @@ public sealed partial class ProveedorMaterialServicio : IProveedorMaterialServic
             return ResultadoProveedorMaterial<bool>.Duplicado(MensajeCodigoRepetido);
         }
 
+        var ahora = DateTime.UtcNow;
+        ListaPrecioProveedor? lista = null;
         foreach (var material in materiales)
         {
+            var precio = decimal.Round(material.Precio, 2, MidpointRounding.AwayFromZero);
+            var codigo = material.CodigoProveedor.Trim();
+            if (reactivar.TryGetValue(material.InsumoId, out var fila))
+            {
+                var anterior = fila.Precio;
+                fila.CodigoProveedor = codigo;
+                fila.Precio = precio;
+                fila.Activo = true;
+                fila.FechaPrecio = ahora;
+                if (anterior != precio)
+                {
+                    lista ??= new ListaPrecioProveedor
+                    {
+                        ProveedorId = proveedorId,
+                        VigenteDesde = DateOnly.FromDateTime(ahora),
+                        Archivo = "Alta manual",
+                        UsuarioId = SemillaInicial.UsuarioAdminId,
+                        FechaRegistro = ahora
+                    };
+                    lista.PreciosCambiados++;
+                    _context.ProveedorMaterialHistorial.Add(new ProveedorMaterialHistorial
+                    {
+                        ProveedorId = proveedorId,
+                        InsumoId = material.InsumoId,
+                        PrecioAnterior = anterior,
+                        PrecioNuevo = precio,
+                        Lista = lista,
+                        Fecha = ahora
+                    });
+                }
+
+                continue;
+            }
+
             _context.ProveedorMateriales.Add(new ProveedorMaterial
             {
                 ProveedorId = proveedorId,
                 InsumoId = material.InsumoId,
-                Precio = decimal.Round(material.Precio, 2, MidpointRounding.AwayFromZero),
-                CodigoProveedor = material.CodigoProveedor.Trim(),
+                Precio = precio,
+                CodigoProveedor = codigo,
                 Activo = true,
-                FechaPrecio = DateTime.UtcNow
+                FechaPrecio = ahora
             });
+        }
+
+        if (lista is not null)
+        {
+            _context.ListasPrecioProveedor.Add(lista);
         }
 
         try

@@ -229,6 +229,71 @@ public sealed class CargueProductosProveedorTests : IDisposable
         Assert.Equal(EstadoProveedorMaterial.Duplicado, repetido.Estado);
     }
 
+    [Fact]
+    public async Task El_alta_manual_reactiva_el_producto_que_quedo_inactivo_al_unificar()
+    {
+        var proveedor = await ProveedorAsync("Homec");
+        var viejo = Insumo("VIEJO", "Viejo", 10);
+        var nuevo = Insumo("NUEVO", "Nuevo", 10);
+        _context.Insumos.AddRange(viejo, nuevo);
+        await _context.SaveChangesAsync();
+        await _context.Database.ExecuteSqlRawAsync(
+            """DROP INDEX IF EXISTS "UX_ProveedorMateriales_Proveedor_CodigoProveedor";""");
+        _context.ProveedorMateriales.AddRange(
+            new ProveedorMaterial
+            {
+                ProveedorId = proveedor,
+                InsumoId = viejo.Id,
+                Precio = 10,
+                CodigoProveedor = "SKU",
+                Activo = true,
+                FechaPrecio = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new ProveedorMaterial
+            {
+                ProveedorId = proveedor,
+                InsumoId = nuevo.Id,
+                Precio = 20,
+                CodigoProveedor = "SKU",
+                Activo = true,
+                FechaPrecio = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc)
+            });
+        await _context.SaveChangesAsync();
+
+        await ProductosProveedorLlave.AplicarAsync(_context);
+        var perdedor = await _context.ProveedorMateriales.SingleAsync(item => item.InsumoId == viejo.Id);
+        Assert.False(perdedor.Activo);
+        Assert.Null(perdedor.CodigoProveedor);
+
+        var alta = await _servicio.AgregarAsync(
+            proveedor,
+            [new AgregarMaterialSolicitud { InsumoId = viejo.Id, Precio = 50, CodigoProveedor = "SKU-NUEVO" }],
+            CancellationToken.None);
+        Assert.Equal(EstadoProveedorMaterial.Ok, alta.Estado);
+
+        await _context.Entry(perdedor).ReloadAsync();
+        Assert.True(perdedor.Activo);
+        Assert.Equal("SKU-NUEVO", perdedor.CodigoProveedor);
+        Assert.Equal(50m, perdedor.Precio);
+        var historial = await _context.ProveedorMaterialHistorial.SingleAsync(item => item.InsumoId == viejo.Id);
+        Assert.Equal(10m, historial.PrecioAnterior);
+        Assert.Equal(50m, historial.PrecioNuevo);
+
+        var activo = await _servicio.AgregarAsync(
+            proveedor,
+            [new AgregarMaterialSolicitud { InsumoId = nuevo.Id, Precio = 30, CodigoProveedor = "OTRO" }],
+            CancellationToken.None);
+        Assert.Equal(EstadoProveedorMaterial.Duplicado, activo.Estado);
+        Assert.Equal("El insumo ya está agregado al proveedor.", activo.Mensaje);
+
+        var codigo = await _servicio.AgregarAsync(
+            proveedor,
+            [new AgregarMaterialSolicitud { InsumoId = viejo.Id, Precio = 60, CodigoProveedor = "SKU" }],
+            CancellationToken.None);
+        Assert.Equal(EstadoProveedorMaterial.Duplicado, codigo.Estado);
+        Assert.Equal("El insumo ya está agregado al proveedor.", codigo.Mensaje);
+    }
+
     public void Dispose()
     {
         _context.Dispose();

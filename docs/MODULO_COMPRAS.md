@@ -270,8 +270,8 @@ La llave del producto es `(ProveedorId, CodigoProveedor)`, con el índice único
    - Por cada precio que cambia: inserta `ProveedorMaterialHistorial` y actualiza `ProveedorMaterial.Precio`, `FechaPrecio` y `CodigoProveedor`.
    - Los que no vienen siguen activos. No se borran.
    - Una unidad que no existe en Unidades de medida no rechaza la fila: el producto se carga y queda un aviso.
-   - Todo en una transacción.
-4. El alta manual (`POST /api/proveedores/{id}/materiales`) exige `CodigoProveedor` y responde 409 si ese código ya existe en el proveedor.
+   - Todo en una transacción. Al empezarla toma `sp_getapplock` exclusivo de `CargueProductos:{proveedorId}` (30 s). Si no lo obtiene, responde 409 «Hay otro cargue de este proveedor en curso; intente de nuevo en unos segundos.». Si el índice único rechaza la escritura, responde 409 «Otro cargue cambió los productos de este proveedor; vuelva a cargar el archivo.».
+4. El alta manual (`POST /api/proveedores/{id}/materiales`) exige `CodigoProveedor` y responde 409 si ese código ya existe en el proveedor. Si el `(proveedor, insumo)` está inactivo y sin código (quedó así al unificar), lo reactiva con el código y el precio nuevos y, si el precio cambió, lo anota en `ProveedorMaterialHistorial`. Si está activo, responde «El insumo ya está agregado al proveedor.».
 5. Una OC en Borrador **no** cambia sola cuando cambia la lista; el editor de OC muestra un aviso "precio de lista cambió" con botón para actualizar la línea.
 
 Endpoints (en `ProveedorMaterialesController`):

@@ -1,3 +1,4 @@
+using Arquitectos.Application.Usuarios;
 using Arquitectos.Domain.Entidades;
 using Arquitectos.Infrastructure.Persistence;
 using Arquitectos.Infrastructure.ProveedorMateriales;
@@ -119,6 +120,45 @@ public sealed class ProductosProveedorMigracionTests : IDisposable
         comando.CommandText = "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'UX_ProveedorMateriales_Proveedor_CodigoProveedor'";
         var nombre = (string?)await comando.ExecuteScalarAsync();
         Assert.Equal("UX_ProveedorMateriales_Proveedor_CodigoProveedor", nombre);
+    }
+
+    [Fact]
+    public async Task El_administrador_ve_productos_por_proveedor_y_los_demas_perfiles_conservan_sus_opciones()
+    {
+        var opciones = await _context.MenuOpciones.AsNoTracking().ToListAsync();
+        var permisos = await _context.MenuOpcionTipoUsuario.AsNoTracking().ToListAsync();
+        var nombres = opciones.ToDictionary(opcion => opcion.Id, opcion => opcion.Descripcion);
+
+        var admin = permisos
+            .Where(permiso => permiso.TipoUsuarioId == PerfilesUsuario.Administrador)
+            .Select(permiso => nombres[permiso.MenuOpcionId])
+            .ToHashSet();
+        Assert.Contains("Productos por proveedor", admin);
+        Assert.DoesNotContain("Cargue de productos", admin);
+        Assert.DoesNotContain("Listas de precios", admin);
+        Assert.Contains("Insumos", admin);
+        Assert.Contains("Unidades de medida", admin);
+        Assert.Equal(0, permisos.Count(permiso => permiso.MenuOpcionId is 27 or 33));
+
+        var bajoCompras = opciones.Where(opcion => opcion.Id is 8 or 9 or 10 or 27 or 33).OrderBy(opcion => opcion.Orden).ToList();
+        Assert.Equal([5, 6, 7, 8, 9], bajoCompras.Select(opcion => opcion.Orden).ToArray());
+        Assert.All(bajoCompras, opcion => Assert.Equal(28, opcion.PadreId));
+        Assert.Equal(
+            ["Insumos", "Unidades de medida", "Cargue de productos", "Listas de precios", "Productos por proveedor"],
+            bajoCompras.Select(opcion => opcion.Descripcion).ToArray());
+
+        var conservados = new Dictionary<int, int[]>
+        {
+            [PerfilesUsuario.Arquitecto] = [11, 16, 18, 19, 24, 28, 29],
+            [PerfilesUsuario.Contratista] = [11, 16, 24],
+            [PerfilesUsuario.Revisor] = [11, 16, 24, 28, 29],
+            [PerfilesUsuario.Almacenista] = [16, 28, 30],
+        };
+        foreach (var (tipo, esperados) in conservados)
+        {
+            var actuales = permisos.Where(permiso => permiso.TipoUsuarioId == tipo).Select(permiso => permiso.MenuOpcionId).OrderBy(id => id).ToArray();
+            Assert.Equal(esperados.OrderBy(id => id).ToArray(), actuales);
+        }
     }
 
     public void Dispose()

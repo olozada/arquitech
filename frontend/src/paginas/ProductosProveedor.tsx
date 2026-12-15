@@ -13,6 +13,7 @@ import { useSesion } from '../auth/contextoSesion'
 import {
   filtrarProductos,
   mensajeAltaProducto,
+  mensajeConflictoCargue,
   textoAccionCargue,
   textoResultadoCargue,
   textoTotalResultante,
@@ -272,7 +273,10 @@ export function ProductosProveedor() {
         confirmButtonColor: '#1abb9c',
       })
     } catch (error) {
-      await avisarFallo(error)
+      const detalle = axios.isAxiosError(error)
+        ? mensajeConflictoCargue(error.response?.status, mensajeError(error))
+        : null
+      await avisarTexto(detalle ?? mensajeError(error))
     } finally {
       setCargandoArchivo(false)
     }

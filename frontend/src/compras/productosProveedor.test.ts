@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   filtrarProductos,
   mensajeAltaProducto,
+  mensajeConflictoCargue,
   mensajeCodigoRepetido,
   textoAccionCargue,
   textoResultadoCargue,
@@ -36,6 +37,18 @@ describe('alta manual', () => {
     expect(mensajeCodigoRepetido).toBe('Ese código ya existe para este proveedor')
     expect(mensajeAltaProducto(409)).toBe(mensajeCodigoRepetido)
     expect(mensajeAltaProducto(400)).toBeNull()
+  })
+})
+
+describe('conflicto de cargue', () => {
+  it('muestra el 409 del servidor tal cual', () => {
+    const enCurso = 'Hay otro cargue de este proveedor en curso; intente de nuevo en unos segundos.'
+    const cambio = 'Otro cargue cambió los productos de este proveedor; vuelva a cargar el archivo.'
+
+    expect(mensajeConflictoCargue(409, enCurso)).toBe(enCurso)
+    expect(mensajeConflictoCargue(409, cambio)).toBe(cambio)
+    expect(mensajeConflictoCargue(409, cambio)).not.toBe(mensajeCodigoRepetido)
+    expect(mensajeConflictoCargue(400, cambio)).toBeNull()
   })
 })
 

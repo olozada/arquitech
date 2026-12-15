@@ -36,6 +36,15 @@ export function mensajeAltaProducto(estadoHttp: number | undefined) {
   return null
 }
 
+export function mensajeConflictoCargue(estadoHttp: number | undefined, detalle: string | undefined) {
+  if (estadoHttp !== 409) {
+    return null
+  }
+
+  const texto = detalle?.trim() ?? ''
+  return texto.length > 0 ? texto : null
+}
+
 export function filtrarProductos<T extends { codigo: string; descripcion: string }>(productos: T[], busqueda: string) {
   const texto = busqueda.trim().toLowerCase()
   if (texto.length === 0) {
